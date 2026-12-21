@@ -469,7 +469,7 @@ try {
     return (
       ['/data/lend.json', '/brand/aave.svg', '/brand/variational.svg', '/brand/models/claude.svg'].every((path) =>
         resources.includes(path),
-      ) && resources.filter((path) => path.startsWith('/brand/collections/')).length >= 32
+      ) && resources.filter((path) => path.startsWith('/brand/collections/')).length >= 50
     )
   })
   await save('login')
@@ -725,14 +725,14 @@ try {
   await page.getByRole('heading', { name: 'Collect and publish on Ethereum' }).waitFor()
   const art = page.locator('.nft-prints img')
   const bands = page.locator('.nft-band')
-  assert.equal(await bands.count(), 4)
-  assert.equal(await art.evaluateAll((imgs) => new Set(imgs.map((img) => img.src)).size), 32)
+  assert.equal(await bands.count(), 5)
+  assert.equal(await art.evaluateAll((imgs) => new Set(imgs.map((img) => img.src)).size), 50)
   await art.evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
   assert.ok(
     await art.evaluateAll((images) =>
       images.every((img) => {
         const { borderRadius, objectFit } = getComputedStyle(img)
-        return img.width === img.height && img.width <= 48 && borderRadius === '50%' && objectFit === 'cover'
+        return img.width === img.height && img.width <= 36 && borderRadius === '50%' && objectFit === 'cover'
       }),
     ),
   )

@@ -46,12 +46,32 @@ const works = [
   ['Redacted Remilio Babies', 'remilio-babies'],
   ['PrePunks (Wrapped)', 'prepunks-wrapped'],
   ['My Curio Cards', 'curiocardswrapper'],
+  ['Creatures', 'creatures'],
+  ['Sappy Seals', 'sappy-seals'],
+  ['PhantaBear', 'phantabear'],
+  ['Checks - VV Edition', 'vv-checks'],
+  ['goblintown.wtf', 'goblintownwtf'],
+  ['PXN: Ghost Division', 'pxnghostdivision'],
+  ['CyberKongz VX', 'cyberkongz-vx'],
+  ['Nakamigos', 'nakamigos'],
+  ['Memeland Potatoz', 'memelandpotatoz'],
+  ['CyberBrokers', 'cyberbrokers'],
+  ['Deadfellaz', 'deadfellaz'],
+  ['The Doge Pound', 'the-doge-pound'],
+  ['CyberKongz', 'cyberkongz'],
+  ['alien frens', 'alienfrensnft'],
+  ['Cool Pets NFT', 'coolpetsnft'],
+  ['VeeFriends Series 2', 'veefriends-series-2'],
+  ['Psychedelics Anonymous', 'psychedelics-anonymous-genesis'],
+  ['RENGA', 'renga'],
 ].map(([name, slug]) => [name, '/brand/collections/' + slug + '.webp'])
 
 // Start the highest-volume portraits near the center, clear of the edge fades.
-const gallery = Array.from({ length: 4 }, (_, row) => {
-  const portraits = works.filter((_, index) => index % 4 === row)
-  return [...portraits.slice(-4), ...portraits.slice(0, -4)]
+const rowCount = 5
+const gallery = Array.from({ length: rowCount }, (_, row) => {
+  const portraits = works.filter((_, index) => index % rowCount === row)
+  const center = Math.floor(portraits.length / 2)
+  return [...portraits.slice(-center), ...portraits.slice(0, -center)]
 })
 
 export function preloadGallery() {
@@ -99,7 +119,7 @@ function ArtCarousel() {
         <svg width="0" height="0" aria-hidden="true">
           <filter id="gallery-lens" x="-15%" width="130%" y="0" height="100%" colorInterpolationFilters="sRGB">
             <feImage href={map} x="0" y="0" width="380" height="230" result="lens" />
-            <feDisplacementMap in="SourceGraphic" in2="lens" scale="40" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="52" xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </svg>
       )}
