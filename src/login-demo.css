@@ -93,6 +93,11 @@
   height: 32px;
   border-radius: 50%;
 }
+@media (prefers-reduced-motion: reduce) {
+  .demo-pulse {
+    display: none;
+  }
+}
 .demo-routes {
   display: block;
   color: var(--muted);

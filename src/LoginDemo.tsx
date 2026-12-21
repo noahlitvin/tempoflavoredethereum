@@ -19,6 +19,7 @@ import { TokenLogo, tokenLogoUrl } from './shared'
 import { useMedia } from './useMedia'
 import CollectiblesSlide, { preloadGallery } from './CollectiblesSlide'
 import LendingSlide, { preloadLending } from './LendingSlide'
+import DemoRoute from './DemoRoute'
 import VenueHelp from './VenueHelp'
 import './login-demo.css'
 
@@ -112,7 +113,7 @@ function TokenSlide({ playing, quotes, error, retry }: SlideProps) {
             </div>
           ))}
         </div>
-        <Routes names={tokens.map((t) => t.symbol)} active={active} playing={playing} />
+        <Routes names={tokens.map((t) => t.symbol)} active={active} />
         {error ? (
           <button className="demo-retry" onClick={retry}>
             Prices unavailable. Retry
@@ -174,7 +175,7 @@ const derivativeVenues = [
   ['Derive', 'Predict'],
 ]
 
-function DerivativesSlide({ playing }: SlideProps) {
+function DerivativesSlide() {
   const mobile = useMedia('(max-width: 1023px)')
   // Venue and account centers in the SVG viewBox. Meridian connects to both accounts.
   const [perps, predict] = mobile ? [85.5, 280.25] : [93, 287]
@@ -196,14 +197,7 @@ function DerivativesSlide({ playing }: SlideProps) {
       </div>
       <svg viewBox="0 0 380 68" className="demo-routes" aria-hidden="true">
         {routes.map((d, i) => (
-          <g key={d}>
-            <path d={d} fill="none" stroke="currentColor" strokeDasharray="2 4" strokeLinecap="round" />
-            {playing && (
-              <circle r="3" fill="var(--primary)">
-                <animateMotion dur="3s" begin={-i * 0.5 + 's'} repeatCount="indefinite" path={d} />
-              </circle>
-            )}
-          </g>
+          <DemoRoute key={d} d={d} delay={i * 0.8} />
         ))}
       </svg>
       <div className="derivatives-examples">
@@ -247,46 +241,34 @@ function DerivativesSlide({ playing }: SlideProps) {
 function Routes({
   names,
   active,
-  playing,
   layer = 'tokens',
 }: {
   names: string[]
   active: number
-  playing: boolean
   layer?: 'tokens' | 'permissions'
 }) {
   const permissions = layer === 'permissions'
   const height = permissions ? 38 : 64
   return (
-    <svg className="demo-routes" aria-hidden="true" viewBox={`0 0 380 ${height}`} preserveAspectRatio="none">
+    <svg
+      key={names[active]}
+      className="demo-routes"
+      aria-hidden="true"
+      viewBox={`0 0 380 ${height}`}
+      preserveAspectRatio="none"
+    >
       {names.map((name, i) => {
         const x = permissions ? 190 + (i - 0.5) * 140 : (i + 0.5) * (380 / names.length)
         const d = `M${x} 0 C${x} ${height * 0.55} 190 ${height * 0.45} 190 ${height}`
         return (
-          <g key={name}>
-            <path
-              d={d}
-              opacity={permissions && i !== active ? 0.45 : 1}
-              fill="none"
-              stroke={permissions && i === active ? 'var(--primary)' : 'currentColor'}
-              strokeDasharray="2 4"
-              strokeLinecap="round"
-            />
-            {i === active && playing && (
-              <circle r="3" fill="var(--primary)">
-                <animateMotion dur={permissions ? '1.9s' : quoteDuration / 2 + 'ms'} repeatCount="indefinite" path={d} />
-                {!permissions && (
-                  <animate
-                    attributeName="opacity"
-                    values="0;1;1;0"
-                    keyTimes="0;0.1;0.9;1"
-                    dur={quoteDuration / 2 + 'ms'}
-                    repeatCount="indefinite"
-                  />
-                )}
-              </circle>
-            )}
-          </g>
+          <DemoRoute
+            key={name}
+            d={d}
+            delay={((i - active + names.length) % names.length) * (permissions ? 3 : 1.25)}
+            duration={permissions ? 1.1 : 1.8}
+            selected={i === active}
+            variant={permissions ? 'permissions' : undefined}
+          />
         )
       })}
     </svg>
@@ -305,7 +287,7 @@ const providers = [
 ]
 
 // Each half has a direct route on the outside and a provider serving two models.
-function InferenceRoutes({ playing }: { playing: boolean }) {
+function InferenceRoutes() {
   return (
     <div className="agent-network">
       <svg className="demo-routes" viewBox="0 0 380 144" preserveAspectRatio="none" aria-hidden="true">
@@ -316,35 +298,14 @@ function InferenceRoutes({ playing }: { playing: boolean }) {
               'M190 0 C190 20 95 18 95 44',
               'M95 100 C95 122 47.5 119 47.5 144',
               'M95 100 C95 122 142.5 119 142.5 144',
-            ].map((d, i) => {
-              const begin = -(right ? 2 : 0) - [0, 3, 2, 0][i] + 's'
-              return (
-                <g key={d}>
-                  <path d={d} fill="none" stroke="currentColor" strokeDasharray="2 4" strokeLinecap="round" />
-                  {playing && (
-                    <circle r="2.5" fill="var(--primary)">
-                      <animateMotion
-                        dur="4s"
-                        begin={begin}
-                        repeatCount="indefinite"
-                        path={d}
-                        keyTimes={i ? '0;0.22;1' : '0;0.6;1'}
-                        keyPoints="0;1;1"
-                        calcMode="linear"
-                      />
-                      <animate
-                        attributeName="opacity"
-                        values="0;1;1;0;0"
-                        keyTimes={i ? '0;0.04;0.18;0.22;1' : '0;0.04;0.56;0.6;1'}
-                        begin={begin}
-                        dur="4s"
-                        repeatCount="indefinite"
-                      />
-                    </circle>
-                  )}
-                </g>
-              )
-            })}
+            ].map((d, i) => (
+              <DemoRoute
+                key={d}
+                d={d}
+                delay={(right ? 2.4 : 0) + [0, 0.7, 1.85, 2.4][i]}
+                duration={i ? 1 : 2.4}
+              />
+            ))}
           </g>
         ))}
       </svg>
@@ -360,7 +321,7 @@ function InferenceRoutes({ playing }: { playing: boolean }) {
   )
 }
 
-function AgentSlide({ playing }: SlideProps) {
+function AgentSlide() {
   const [limited, setLimited] = useState(true)
   return (
     <div className="demo-summary demo-agents">
@@ -416,14 +377,13 @@ function AgentSlide({ playing }: SlideProps) {
       <Routes
         names={['Daily limit', 'Review each']}
         active={limited ? 0 : 1}
-        playing={playing}
         layer="permissions"
       />
       <div className="derivatives-source">
         <Bot size={18} strokeWidth={1.6} />
         Your agent
       </div>
-      <InferenceRoutes playing={playing} />
+      <InferenceRoutes />
       <div className="agent-marks">
         {models.map(([label, id]) => (
           <div key={id}>

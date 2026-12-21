@@ -4,6 +4,7 @@ import { Ghost } from './ExplorerTable'
 import { catalog } from './catalog'
 import { TokenLogo, tokenLogoUrl } from './shared'
 import type { Quote, Rates } from './snapshots'
+import DemoRoute from './DemoRoute'
 import VenueHelp from './VenueHelp'
 import './lending-slide.css'
 
@@ -37,7 +38,9 @@ function LendDiagram({ rates }: { rates: Rates | null | undefined }) {
   return (
     <div className="lend-diagram demo-panel" aria-busy={loading}>
       <svg viewBox="0 0 380 104" aria-hidden="true">
-        <path d="M0 6H380 M0 52H380 M0 98H380" stroke="var(--border)" strokeDasharray="2 4" />
+        {[6, 52, 98].map((y, i) => (
+          <DemoRoute key={y} d={`M0 ${y}H380`} variant="grid" delay={i * 2} duration={2.6} />
+        ))}
         {Array.from({ length: 12 }, (_, i) => (
           <rect
             key={i}
@@ -80,11 +83,9 @@ function LendDiagram({ rates }: { rates: Rates | null | undefined }) {
   )
 }
 
-type Props = { playing: boolean; quotes?: Price[] }
+type Props = { quotes?: Price[] }
 
-const loopPath = 'M89 15H164 M216 15H291 M317 90V101Q317 111 307 111H73Q63 111 63 101V90'
-
-function LoopDiagram({ playing, quotes }: Props) {
+function LoopDiagram({ quotes }: Props) {
   const price = (address: string) => quotes?.find((row) => row.address === address)?.price
   // Borrow enough to buy one more wstETH at spot, ignoring fees and slippage.
   const addedValue = price(collateral.address)
@@ -114,18 +115,11 @@ function LoopDiagram({ playing, quotes }: Props) {
           <strong>{amount(price(wrappedEth.address), 3)}</strong>
         </div>
         <svg viewBox="0 0 380 132" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
-          <path d={loopPath} strokeDasharray="2 4" />
+          <DemoRoute d="M89 15H164" duration={0.8} />
+          <DemoRoute d="M216 15H291" delay={0.95} duration={0.8} />
+          <DemoRoute d="M317 90V101Q317 111 307 111H73Q63 111 63 101V90" delay={1.9} duration={2.5} />
           <path d="M159 10L164 15L159 20 M286 10L291 15L286 20" />
           <path d="M58 95L63 90L68 95" />
-          {playing && (
-            <circle r="2.5" fill="var(--primary)" stroke="none">
-              <animateMotion
-                dur="4s"
-                repeatCount="indefinite"
-                path={loopPath}
-              />
-            </circle>
-          )}
         </svg>
         <span className="loop-return">
           Stake &amp; resupply <b>+1.00 wstETH</b>

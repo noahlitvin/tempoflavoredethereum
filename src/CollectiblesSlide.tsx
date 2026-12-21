@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { preload } from 'react-dom'
 import { FilePenLine, Globe } from 'lucide-react'
+import DemoRoute from './DemoRoute'
 
 const items = [
   { label: 'NFTs', caption: 'Collect the most valuable digital art.' },
@@ -99,7 +100,7 @@ function ArtCarousel() {
   )
 }
 
-function Attestations({ playing }: { playing: boolean }) {
+function Attestations() {
   return (
     <div className="attestation-routes">
       <div className="attestation-paths">
@@ -124,19 +125,9 @@ function Attestations({ playing }: { playing: boolean }) {
         </span>
       </div>
       <svg viewBox="0 0 280 52" width="280" height="52" className="demo-routes" aria-hidden="true">
-        {[70, 210].map((x) => {
-          const path = 'M' + x + ' 0 C' + x + ' 36 140 16 140 52'
-          return (
-            <g key={x}>
-              <path d={path} fill="none" stroke="currentColor" strokeDasharray="2 4" strokeLinecap="round" />
-              {playing && (
-                <circle r="2.5" fill="var(--primary)">
-                  <animateMotion dur="2s" path={path} repeatCount="indefinite" />
-                </circle>
-              )}
-            </g>
-          )
-        })}
+        {[70, 210].map((x, i) => (
+          <DemoRoute key={x} d={`M${x} 0 C${x} 36 140 16 140 52`} delay={i * 3} />
+        ))}
       </svg>
       <img alt="" src="/brand/eth.svg" width="18" height="30" />
       <span>Stored on Ethereum</span>
@@ -178,7 +169,7 @@ export default function CollectiblesSlide({ playing }: { playing: boolean }) {
               ))}
             </dl>
           )}
-          {selected === 2 && <Attestations playing={playing} />}
+          {selected === 2 && <Attestations />}
         </div>
       </div>
     </div>
