@@ -19,6 +19,7 @@ import { TokenLogo, tokenLogoUrl } from './shared'
 import { useMedia } from './useMedia'
 import CollectiblesSlide, { preloadGallery } from './CollectiblesSlide'
 import LendingSlide, { preloadLending } from './LendingSlide'
+import PrivacySlide, { preloadPrivacy } from './PrivacySlide'
 import DemoRoute from './DemoRoute'
 import VenueHelp from './VenueHelp'
 import './login-demo.css'
@@ -402,6 +403,7 @@ const slides = [
   { name: 'Derivatives', View: DerivativesSlide },
   { name: 'Collectibles', View: CollectiblesSlide },
   { name: 'AI agents', View: AgentSlide },
+  { name: 'Privacy', View: PrivacySlide },
 ]
 export default function LoginDemo() {
   const swipe = useRef<React.Touch | null>(null)
@@ -424,6 +426,7 @@ export default function LoginDemo() {
     for (const [, id] of [...models, ...providers]) preload('/brand/models/' + id + '.svg', { as: 'image' })
     preload('/brand/models/anthropic.svg', { as: 'image' })
     preloadGallery()
+    preloadPrivacy()
   }, [])
   useEffect(() => {
     if (!playing) return

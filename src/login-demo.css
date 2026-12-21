@@ -189,6 +189,7 @@
 }
 .demo-agents p,
 .demo-derivatives p,
+.demo-privacy p,
 .demo-lending p {
   font-size: 14px;
   line-height: 20px;
@@ -754,7 +755,7 @@
     bottom: auto;
   }
   .demo-pages button {
-    width: clamp(26px, 7.6vw, 34px);
+    width: clamp(23px, 7.4vw, 34px);
     height: 40px;
   }
   .demo-controls button {

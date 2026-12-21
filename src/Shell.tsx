@@ -22,7 +22,7 @@ const pages = [
   { label: 'Activity', icon: Hash, hint: 'Latest transactions on Ethereum' },
   { label: 'Blocks', icon: Layers, hint: 'New blocks as they arrive' },
   { label: 'Tokens', icon: Coins, hint: 'Token prices, market caps and volume' },
-  { label: 'Protocols', icon: ChartNoAxesCombined, hint: 'DeFi on Ethereum and its L2s' },
+  { label: 'Protocols', icon: ChartNoAxesCombined, hint: 'Decentralized finance on Ethereum and L2s' },
 ]
 
 function LoginLink() {
