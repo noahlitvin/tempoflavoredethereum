@@ -280,6 +280,9 @@
   .wallet-filter input {
     font-size: 16px;
   }
+  .wallet-filter input::placeholder {
+    font-size: 13px;
+  }
 }
 @media (max-width: 359px) {
   .wallet-detected span {

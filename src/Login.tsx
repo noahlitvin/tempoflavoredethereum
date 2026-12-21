@@ -8,7 +8,7 @@ import LoginDemo from './LoginDemo'
 import './login.css'
 
 type Provider = { request: unknown }
-type PreviewProps = { preview: () => void }
+type LoginSectionProps = { preview: () => void; mobile: boolean }
 type Announcement = {
   info: { uuid: string; name: string; icon?: string; rdns?: string }
   provider: Provider
@@ -102,7 +102,7 @@ function GoogleMark() {
   )
 }
 
-function Hosted({ preview }: PreviewProps) {
+function Hosted({ preview, mobile }: LoginSectionProps) {
   preload('/brand/turnkey.svg', { as: 'image' })
   const [provider, setProvider] = useState('Privy')
   const next = provider === 'Privy' ? 'Turnkey' : 'Privy'
@@ -120,7 +120,7 @@ function Hosted({ preview }: PreviewProps) {
           <button
             type="button"
             aria-label={`${provider}, switch to ${next}`}
-            data-tooltip={`Switch to ${next}`}
+            data-tooltip={mobile ? undefined : `Switch to ${next}`}
             onClick={() => setProvider(next)}
           >
             <ArrowRightLeft size={13} aria-hidden="true" />
@@ -144,7 +144,7 @@ function Hosted({ preview }: PreviewProps) {
   )
 }
 
-function WalletPicker({ preview, mobile }: PreviewProps & { mobile: boolean }) {
+function WalletPicker({ preview, mobile }: LoginSectionProps) {
   const wallets: Announcement[] = useWallets()
   const [query, setQuery] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -280,7 +280,7 @@ export default function Login() {
           <h1>Welcome to Ethereum</h1>
           <p>Choose or create an account.</p>
           <WalletPicker preview={preview} mobile={!desktop} />
-          <Hosted preview={preview} />
+          <Hosted preview={preview} mobile={!desktop} />
         </div>
       </div>
       {!desktop && (
