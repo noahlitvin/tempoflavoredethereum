@@ -12,16 +12,50 @@ const items = [
   },
 ]
 
+// OpenSea Ethereum collections by all-time USD trading volume. Sources in docs/branding.md.
 const works = [
-  ['CryptoPunks', '/brand/collections/cryptopunks.avif'],
-  ['Milady Maker', '/brand/collections/milady.avif'],
-  ['Chromie Squiggle by Snowfro', '/brand/collections/squiggle.webp'],
-  ['Bored Ape Yacht Club', '/brand/collections/bayc.avif'],
-]
+  ['Bored Ape Yacht Club', 'boredapeyachtclub'],
+  ['CryptoPunks', 'cryptopunks'],
+  ['Mutant Ape Yacht Club', 'mutant-ape-yacht-club'],
+  ['Azuki', 'azuki'],
+  ['Pudgy Penguins', 'pudgypenguins'],
+  ['Otherdeed for Otherside', 'otherdeed'],
+  ['CLONE X - X TAKASHI MURAKAMI', 'clonex'],
+  ['Doodles', 'doodles-official'],
+  ['Bored Ape Kennel Club', 'bored-ape-kennel-club'],
+  ['Meebits', 'meebits'],
+  ['Milady Maker', 'milady'],
+  ['Cool Cats', 'cool-cats-nft'],
+  ['BEANZ Official', 'beanzofficial'],
+  ['Lil Pudgys', 'lilpudgys'],
+  ['Audioglyphs', 'audioglyphs'],
+  ['Hashmasks', 'hashmasks'],
+  ['Loot (for Adventurers)', 'lootproject'],
+  ['CrypToadz by GREMPLIN', 'cryptoadz-by-gremplin'],
+  ['Memeland Captainz', 'memelandcaptainz'],
+  ['World of Women', 'world-of-women-nft'],
+  ['Chromie Squiggle by Snowfro', 'chromie-squiggle-by-snowfro'],
+  ['Azuki Elementals', 'azukielementals'],
+  ['Bored Ape Chemistry Club', 'bored-ape-chemistry-club'],
+  ['mfers', 'mfers'],
+  ['HYTOPIA Worlds', 'topia-worlds'],
+  ['ENS: Ethereum Name Service', 'ens'],
+  ['Opepen Edition', 'opepen-edition'],
+  ['HAPE PRIME', 'hapeprime'],
+  ['Creepz by OVERLORD', 'genesis-creepz'],
+  ['Redacted Remilio Babies', 'remilio-babies'],
+  ['PrePunks (Wrapped)', 'prepunks-wrapped'],
+  ['My Curio Cards', 'curiocardswrapper'],
+].map(([name, slug]) => [name, '/brand/collections/' + slug + '.webp'])
+
+// Start the highest-volume portraits near the center, clear of the edge fades.
+const gallery = Array.from({ length: 4 }, (_, row) => {
+  const portraits = works.filter((_, index) => index % 4 === row)
+  return [...portraits.slice(-3), ...portraits.slice(0, -3)]
+})
 
 export function preloadGallery() {
   for (const [, url] of works) preload(url, { as: 'image', fetchPriority: 'low' })
-  galleryCurve()
 }
 
 const names = [
@@ -30,72 +64,20 @@ const names = [
   ['wei', 'Wei Name Service'],
 ]
 
-// Project the strip onto a rounded surface. A fixed displacement map lets the
-// artwork move underneath it without rebuilding geometry on each frame.
-let curveMap: string
-function galleryCurve() {
-  if (curveMap) return curveMap
-  const canvas = document.createElement('canvas')
-  canvas.width = 508
-  canvas.height = 200
-  const ctx = canvas.getContext('2d')!
-  const pixels = ctx.createImageData(canvas.width, canvas.height)
-  for (let x = 0; x < canvas.width; x++) {
-    const u = (x + 0.5 - canvas.width / 2) / 190
-    const depth = u * u
-    for (let y = 0; y < canvas.height; y++) {
-      const v = (y + 0.5 - canvas.height / 2) / 100
-      const i = (y * canvas.width + x) * 4
-      pixels.data[i] = 127.5 + 108 * u * depth
-      pixels.data[i + 1] = 127.5 + 72 * v * depth
-      pixels.data[i + 3] = 255
-    }
-  }
-  ctx.putImageData(pixels, 0, 0)
-  curveMap = canvas.toDataURL()
-  return curveMap
-}
-
 function ArtCarousel() {
   return (
     <div className="nft-prints">
-      <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-        <filter
-          id="art-curve"
-          filterUnits="userSpaceOnUse"
-          x="0"
-          y="0"
-          width="508"
-          height="200"
-          colorInterpolationFilters="sRGB"
-        >
-          <feImage
-            x="0"
-            y="0"
-            width="508"
-            height="200"
-            href={galleryCurve()}
-            result="curve"
-            preserveAspectRatio="none"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="curve"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            scale="8"
-          />
-        </filter>
-      </svg>
-      <div className="nft-band">
-        {[0, 1].map((copy) => (
-          <div key={copy} aria-hidden={copy === 1}>
-            {works.map(([name, url]) => (
-              <img key={name} src={url} alt={name} draggable={false} />
-            ))}
-          </div>
-        ))}
-      </div>
+      {gallery.map((row) => (
+        <div key={row[0][0]} className="nft-band">
+          {[0, 1].map((copy) => (
+            <div key={copy} aria-hidden={copy === 1}>
+              {row.map(([name, url]) => (
+                <img key={name} src={url} alt={name} draggable={false} />
+              ))}
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

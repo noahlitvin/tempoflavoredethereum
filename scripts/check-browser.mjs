@@ -164,6 +164,7 @@ try {
     )
   }
   await checkRanks(rows)
+  assert.equal(await page.locator('.snapshot-date').evaluate((el) => getComputedStyle(el).cursor), 'help')
   await save('tokens')
   const stageButton = page.locator('.stage-control > button')
   const stageMenu = page.locator('#stage-options')
@@ -213,6 +214,14 @@ try {
       (await page.locator('.dir-tools + .panel').boundingBox()).y - tabs.y - tabs.height,
       page.viewportSize().width < 1024 ? 8 : 16,
     )
+    await stageButton.hover()
+    const tooltip = page.getByRole('tooltip')
+    await tooltip.locator('li').first().waitFor()
+    assert.deepEqual(await tooltip.locator('li').allTextContents(), markets.groups.all)
+    const list = await tooltip.boundingBox()
+    if (page.viewportSize().width < 1024) assert.ok(list.y >= networks.y + networks.height)
+    else assert.ok(list.x + list.width <= networks.x)
+    await page.keyboard.press('Escape')
   }
   await checkNetworkAlignment()
   await page.locator('.metrics').getByText('Swap Volume, 24h').waitFor()
@@ -458,7 +467,7 @@ try {
     return (
       ['/data/lend.json', '/brand/aave.svg', '/brand/veranta.svg', '/brand/models/claude.svg'].every((path) =>
         resources.includes(path),
-      ) && resources.filter((path) => path.startsWith('/brand/collections/')).length >= 4
+      ) && resources.filter((path) => path.startsWith('/brand/collections/')).length >= 32
     )
   })
   await save('login')
@@ -692,11 +701,16 @@ try {
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Collect and publish on Ethereum' }).waitFor()
   const art = page.locator('.nft-prints img')
-  assert.equal(await art.evaluateAll((imgs) => new Set(imgs.map((img) => img.src)).size), 4)
+  const bands = page.locator('.nft-band')
+  assert.equal(await bands.count(), 4)
+  assert.equal(await art.evaluateAll((imgs) => new Set(imgs.map((img) => img.src)).size), 32)
   await art.evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
   assert.ok(
     await art.evaluateAll((images) =>
-      images.every((img) => img.naturalWidth === img.naturalHeight && getComputedStyle(img).objectFit === 'cover'),
+      images.every((img) => {
+        const { borderRadius, objectFit } = getComputedStyle(img)
+        return img.width === img.height && img.width <= 48 && borderRadius === '50%' && objectFit === 'cover'
+      }),
     ),
   )
   const galleryTabs = page.locator('.demo-collectibles .demo-groups')
@@ -713,19 +727,18 @@ try {
     await save(name)
   }
   await page.getByText('Collect the most valuable digital art.', { exact: true }).waitFor()
-  assert.equal(await page.locator('#art-curve feDisplacementMap').getAttribute('scale'), '8')
-  assert.equal((await art.first().boundingBox()).width, 184)
   await checkCaption('login-collectibles')
-  const strip = page.locator('.nft-band > div').first()
   assert.equal(await page.locator('.nft-prints button').count(), 0)
-  assert.equal(await strip.evaluate((el) => getComputedStyle(el).animationTimingFunction), 'linear')
-  const initial = (await strip.boundingBox()).x
+  const initial = await bands.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().x))
   await page.waitForFunction(
-    (x) => document.querySelector('.nft-band > div').getBoundingClientRect().x < x - 3,
+    (start) => [...document.querySelectorAll('.nft-band')].every((row, i) => {
+      const delta = row.getBoundingClientRect().x - start[i]
+      return i % 2 ? delta > 3 : delta < -3
+    }),
     initial,
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  assert.equal(await strip.evaluate((el) => el.getAnimations().length), 0)
+  assert.ok(await bands.evaluateAll((rows) => rows.every((row) => !row.getAnimations().length)))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button('Domains').click()
   for (const suffix of ['eth', 'gwei', 'wei']) {

@@ -20,3 +20,28 @@
 #explorer-tooltip.wide {
   max-width: min(440px, 100vw - 24px);
 }
+#explorer-tooltip.networks {
+  max-width: min(564px, 100vw - 24px);
+  padding: 10px 14px;
+  text-align: left;
+  pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#explorer-tooltip ul {
+  margin: 0;
+  padding: 0;
+  column-gap: 16px;
+}
+#explorer-tooltip li {
+  list-style: disc inside;
+  break-inside: avoid;
+}
+#explorer-tooltip li::marker {
+  color: #83838b;
+}
+[data-network-list] {
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}

@@ -409,55 +409,52 @@
   text-wrap: balance;
 }
 .nft-prints {
-  --art-size: 184px;
-  --art-inset: calc((200px - var(--art-size)) / 2);
+  --art-size: 42px;
+  --art-gap: 10px;
+  display: grid;
+  gap: var(--art-gap);
   width: 380px;
-  position: relative;
-  margin-block: calc(-1 * var(--art-inset));
+  min-width: 0;
   overflow: clip;
-  mask-image: linear-gradient(to right, transparent, #000 16% 84%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14% 86%, transparent);
   pointer-events: none;
   user-select: none;
 }
-.nft-band {
-  display: flex;
-  /* Overscan the visible strip so the curved edges can sample beyond the mask. */
-  margin-left: -64px;
-  width: 508px;
-  overflow: clip;
-  padding-block: var(--art-inset);
-  filter: url(#art-curve);
-}
+.nft-band,
 .nft-band > div {
   display: flex;
-  flex: none;
-  gap: 16px;
-  padding-right: 16px;
-  transform: translateX(-38px);
+  width: max-content;
+}
+.nft-band > div {
+  gap: var(--art-gap);
+  padding-right: var(--art-gap);
+}
+.nft-band:nth-child(even) {
+  margin-left: calc((var(--art-size) + var(--art-gap)) / -2);
 }
 .nft-prints img {
   width: var(--art-size);
   height: var(--art-size);
   object-fit: cover;
-  border-radius: 6px;
-  background: white;
-  box-shadow:
-    0 6px 14px -4px #13152b29,
-    0 1px 3px #13152b17;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  box-shadow: 0 2px 6px #0003;
 }
-.nft-prints img:first-child {
+.nft-prints img[alt='CryptoPunks'] {
   background: #638596;
   image-rendering: pixelated;
 }
-
 @media (prefers-reduced-motion: no-preference) {
-  .nft-band > div {
+  .nft-band {
     animation: art-drift 32s linear infinite;
+  }
+  .nft-band:nth-child(even) {
+    animation-direction: reverse;
   }
 }
 @keyframes art-drift {
   to {
-    transform: translateX(calc(-100% - 38px));
+    transform: translateX(-50%);
   }
 }
 .domain-names {

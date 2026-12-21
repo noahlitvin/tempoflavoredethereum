@@ -12,6 +12,11 @@ export type Stage = (typeof stages)[number][0]
 
 export type NetworkGroups = Record<Stage, string[]>
 
+function networkTip(chains?: string[]) {
+  if (!chains?.length) return { 'data-tooltip': chains ? 'No matching L2s' : 'Select networks' }
+  return { 'data-tooltip': chains.join('\n'), 'data-network-list': true }
+}
+
 export function useChainScope() {
   const [params] = useSearchParams()
   if (params.get('scope') === 'mainnet') return null
@@ -59,6 +64,7 @@ export function ChainSelector({ groups }: { groups?: NetworkGroups }) {
   useEffect(() => {
     if (!open) return
     function outside(event: Event) {
+      if (event.target instanceof Element && event.target.closest('#explorer-tooltip.networks')) return
       if (!root.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', outside)
@@ -83,7 +89,7 @@ export function ChainSelector({ groups }: { groups?: NetworkGroups }) {
         className="btn"
         ref={trigger}
         type="button"
-        data-tooltip={stage && groups ? groups[stage].join(', ') : 'Select networks'}
+        {...networkTip(stage ? groups?.[stage] : undefined)}
         aria-label={[network, qualifier].filter(Boolean).join(' · ')}
         aria-controls="stage-options"
         aria-expanded={open}
@@ -107,7 +113,7 @@ export function ChainSelector({ groups }: { groups?: NetworkGroups }) {
             className="btn"
             key={key}
             aria-pressed={stage === key}
-            data-tooltip={groups && (groups[key].join(', ') || 'No matching L2s')}
+            {...networkTip(groups?.[key])}
             disabled={groups?.[key].length === 0}
             onClick={() => choose(key)}
           >

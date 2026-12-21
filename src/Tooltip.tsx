@@ -1,6 +1,25 @@
 import { useEffect, useRef } from 'react'
 import './tooltip.css'
 
+function positionNetworks(tip: HTMLElement, rect: DOMRect, names: string[]) {
+  const list = document.createElement('ul')
+  for (const name of names) {
+    const item = document.createElement('li')
+    item.textContent = name
+    list.append(item)
+  }
+  tip.replaceChildren(list)
+  tip.scrollTop = 0
+  const below = matchMedia('(max-width: 1023px)').matches
+  const columns = names.length > 30 ? (below ? 2 : 4) : names.length > 10 ? 2 : 1
+  list.style.columnCount = String(columns)
+  tip.style.maxHeight = (below ? innerHeight - rect.bottom - 16 : innerHeight - 16) + 'px'
+  const { offsetWidth: width, offsetHeight: height } = tip
+  const top = below ? rect.bottom + 8 : Math.min(rect.top + (rect.height - height) / 2, innerHeight - height - 8)
+  tip.style.left = Math.max(8, (below ? rect.right : rect.left - 8) - width) + 'px'
+  tip.style.top = Math.max(8, top) + 'px'
+}
+
 // One viewport-level bubble stays outside the clipping bounds of scrollable tables.
 export default function Tooltip() {
   const ref = useRef<HTMLDivElement>(null)
@@ -18,14 +37,18 @@ export default function Tooltip() {
       active?.removeAttribute('aria-describedby')
       active = null
       tip.hidden = true
+      tip.style.maxHeight = ''
     }
     function position() {
       const text = active?.dataset.tooltip
       if (!active?.isConnected || !text || !active.getClientRects().length) return close()
-      tip.textContent = text
-      tip.classList.toggle('wide', text.length > 200)
+      const networks = active.hasAttribute('data-network-list')
+      tip.classList.toggle('networks', networks)
+      tip.classList.toggle('wide', !networks && text.length > 200)
       tip.hidden = false
       const rect = active.getBoundingClientRect()
+      if (networks) return positionNetworks(tip, rect, text.split('\n'))
+      tip.textContent = text
       const { offsetWidth: width, offsetHeight: height } = tip
       const center = rect.left + (rect.width - width) / 2
       const above = rect.top - height - 6
@@ -62,8 +85,13 @@ export default function Tooltip() {
     document.addEventListener(
       'pointerout',
       (event) => {
-        if (event.pointerType !== 'touch' && active && !active.contains(event.relatedTarget as Node | null))
-          close()
+        if (event.pointerType === 'touch' || !active) return
+        const next = event.relatedTarget as Node | null
+        if (active.contains(next) || tip.contains(next)) return
+        if (!tip.hidden && active.hasAttribute('data-network-list')) {
+          window.clearTimeout(pending)
+          pending = window.setTimeout(close, 100)
+        } else close()
       },
       options,
     )
@@ -75,12 +103,44 @@ export default function Tooltip() {
       },
       options,
     )
-    document.addEventListener('focusout', close, options)
-    document.addEventListener('pointerdown', close, options)
+    document.addEventListener(
+      'focusout',
+      (event) => {
+        if (event.target === active && !tip.contains(event.relatedTarget as Node | null)) close()
+      },
+      options,
+    )
+    tip.addEventListener('pointerenter', () => window.clearTimeout(pending), options)
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (tip.contains(event.target as Node)) {
+          event.preventDefault()
+          return
+        }
+        close()
+        // A hold previews the list on touchscreens. A tap still selects the network.
+        const el = trigger(event.target)
+        if (event.pointerType === 'touch' && el?.hasAttribute('data-network-list')) show(el, 450)
+      },
+      options,
+    )
+    document.addEventListener(
+      'pointercancel',
+      () => {
+        if (tip.hidden) close()
+      },
+      options,
+    )
     document.addEventListener(
       'click',
       (event) => {
         const el = trigger(event.target)
+        if (el && el === active && el.hasAttribute('data-network-list') && event.pointerType === 'touch') {
+          if (tip.hidden) close()
+          else event.stopPropagation()
+          return
+        }
         if (el && !el.closest('a, [aria-expanded], #stage-options')) show(el)
       },
       options,
@@ -92,7 +152,13 @@ export default function Tooltip() {
       },
       options,
     )
-    window.addEventListener('scroll', close, options)
+    window.addEventListener(
+      'scroll',
+      (event) => {
+        if (event.target !== tip) close()
+      },
+      options,
+    )
     window.addEventListener('resize', close, options)
     window.addEventListener('blur', close, { signal: controller.signal })
     return () => {
