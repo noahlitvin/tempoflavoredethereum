@@ -37,7 +37,7 @@ test('metrics use one feed per measure and only the selected chain breakdowns', 
   assert.deepEqual(chainTvls, { Ethereum: 100, 'OP Mainnet': 32, Base: 5 })
   const mainnet = scope(new Set())
   const combined = scope(ethereumL2s)
-  assert.equal(mock.mock.callCount(), 7)
+  assert.equal(mock.mock.callCount(), 10)
   assert.deepEqual(mainnet, {
     tvl: 100,
     volume24h: 10,
@@ -112,7 +112,7 @@ test('changing L2 stages reuses chain figures and resolves adapter aliases', asy
   const op = scope(new Set(['OP Mainnet', 'World Chain']))
   const zk = scope(new Set(['ZKsync Era']))
   const mainnet = scope(new Set())
-  assert.equal(mock.mock.callCount(), 7)
+  assert.equal(mock.mock.callCount(), 10)
   assert.equal(mainnet.tvl, 20)
   assert.equal(mainnet.volume24h, 1)
   assert.equal(all.tvl, 52)
@@ -123,6 +123,24 @@ test('changing L2 stages reuses chain figures and resolves adapter aliases', asy
   assert.equal(op.interestBySlug.get('dex'), 7)
   assert.equal(zk.tvl, 27)
   assert.equal(zk.openInterest, 9)
+})
+
+test('perps, options and interest-rate markets reconcile by venue without overlapping open interest', async () => {
+  const venue = (slug, amount) => ({ slug, breakdown24h: { derive_v3: { amount } } })
+  const metrics = {
+    'open-interest': [venue('perps', 7)],
+    'open-interest?category=options': [venue('options', 9)],
+    'open-interest?category=interest-rate-derivatives': [venue('rate', 6)],
+    'derivatives?category=interest-rate-derivatives': [venue('rate', 8)],
+  }
+  const { scope } = await loadNetworkMetrics(marketSource({ metrics }))
+  assert.equal(scope(new Set()).openInterest, null)
+  const all = scope(ethereumL2s)
+  assert.equal(all.openInterest, 22)
+  assert.deepEqual(Object.fromEntries(all.interestBySlug), { perps: 7, options: 9, rate: 6 })
+  assert.equal(all.derivativeVolumes.get('rate'), 8)
+  metrics['open-interest'].push(venue('options', 9))
+  await assert.rejects(loadNetworkMetrics(marketSource({ metrics })), /Overlapping open interest/)
 })
 
 test('perps and options use selected-chain notional volume, separate from DEX trades', async () => {

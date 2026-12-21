@@ -186,8 +186,8 @@ function DerivativesSlide() {
   })
   return (
     <div className="demo-summary demo-derivatives">
-      <h2>Trade perpetuals and event&nbsp;contracts on Ethereum</h2>
-      <p>Go long or short with leverage and trade event contracts.</p>
+      <h2>Trade perpetual futures, binary options, and event&nbsp;contracts on Ethereum</h2>
+      <p>Go long or short with leverage or predict events.</p>
       <div className="derivatives-venues">
         {derivativeVenues.map(([name, accounts]) => (
           <div className="derivatives-source" key={name} tabIndex={0} data-tooltip={name + ' · ' + accounts}>

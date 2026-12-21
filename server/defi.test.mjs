@@ -4,6 +4,35 @@ import { loadDefi } from './defi.ts'
 import { marketSource, rated } from './market-fixtures.mjs'
 import { catalog } from '../src/catalog.ts'
 
+test('protocols and pools link to the project site, its social profile or neither', async () => {
+  const protocols = [
+    { slug: 'lido-liquid-staking', url: 'https://lido.fi', twitter: 'LidoFinance' },
+    { slug: 'market', url: 'https://market.example/supply?chainId=1&utm_source=ref#eth' },
+    { slug: 'invite', url: 'http://project.example/r/source' },
+    { slug: 'social', url: ' ', twitter: '@Project_1' },
+    { slug: 'credentials', url: 'https://alice:pw@invalid.example', twitter: 'Project_2' },
+    { slug: 'non-web', url: 'javascript:alert(1)', twitter: 'bad/handle' },
+    { slug: 'relative', url: '//project.example/' },
+    { slug: 'missing' },
+  ].map((p) => ({ ...p, chainTvls: { Ethereum: 1 } }))
+  const pools = ['lido', 'social', 'absent'].map((project) => ({
+    project, symbol: 'STETH', chain: 'Ethereum', tvlUsd: 10,
+  }))
+  const { markets } = await loadDefi(marketSource({ protocols, pools }))
+  const data = markets('all').combined
+  assert.deepEqual(data.protocols.map((p) => p.url), [
+    'https://lido.fi/',
+    'https://market.example/supply?chainId=1#eth',
+    'http://project.example/',
+    'https://x.com/Project_1',
+    'https://x.com/Project_2',
+    null,
+    null,
+    null,
+  ])
+  assert.deepEqual(data.pools.map((p) => p.url), ['https://lido.fi/', 'https://x.com/Project_1', null])
+})
+
 test('lending and token stats share a single pool feed and use the Aave Core base rate', async (t) => {
   const usdc = { chain: 'Ethereum', project: 'aave-v3', symbol: 'USDC' }
   const pools = [

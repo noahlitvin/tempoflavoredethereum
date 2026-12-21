@@ -29,9 +29,15 @@ function validateMarket(market, stage) {
   check(Math.abs(total - market.combined.tvl) < 0.01, 'Network TVL mismatch in stage ' + stage)
   for (const scope of [market, market.combined]) {
     check([scope.tvl, scope.volume24h, scope.openInterest].every(positive), 'Missing network summary')
+    const interest = scope.derivatives.protocols.reduce((sum, row) => sum + (row.openInterest ?? 0), 0)
+    check(Math.abs(interest - scope.openInterest) < 0.01, 'Open interest missing from derivative rows in stage ' + stage)
+    const swaps = scope.protocols.reduce((sum, row) =>
+      sum + (row.volumeLabel === 'DEX trades' ? row.volume24h ?? 0 : 0), 0)
+    check(Math.abs(swaps - scope.volume24h) < 0.01, 'Swap volume missing from protocol rows in stage ' + stage)
     check(scope.count === scope.protocols.length && scope.count > 0, 'Missing protocols')
     check(scope.pools.length > 0, 'Missing pools')
     for (const row of scope.protocols) {
+      check(Math.abs((row.mainnet ?? 0) + (row.l2 ?? 0) - (row.tvl ?? 0)) < 0.01, 'TVL mismatch for ' + row.slug)
       check(
         [row.name, row.slug, row.category].every(label) &&
           typeof row.logo === 'string' && row.logo.startsWith('https://icons.llamao.fi/') &&
@@ -52,11 +58,36 @@ function validateMarket(market, stage) {
   }
 }
 
+// Reconcile positive upstream figures by product, not by brand. A sibling
+// with a TVL adapter is a review cue, never a reason to copy its balance.
+export function auditVenues(rows, metrics, parents) {
+  const bySlug = new Map(rows.map((row) => [row.slug, row]))
+  const gaps = []
+  for (const [feed, values] of Object.entries(metrics)) {
+    if (!(values instanceof Map) || feed === 'transfers') continue
+    const field = feed === 'interestBySlug' ? 'openInterest' : 'volume24h'
+    for (const [slug, value] of values) {
+      if (value > 0 && bySlug.get(slug)?.[field] !== value) gaps.push({ slug, feed, value })
+    }
+  }
+  const families = Map.groupBy(rows, (row) => parents.get(row.slug))
+  const split = []
+  for (const [parent, products] of families) {
+    if (!parent || !products.some((p) => p.tvl > 0)) continue
+    const missing = products.filter((p) => p.tvl == null).map((p) => p.slug)
+    if (missing.length) split.push({ parent, missing })
+  }
+  return { gaps, split }
+}
+
 export async function collectData() {
   const coverage = {}
   const { source, drain } = snapshotSource(coverage)
-  const [quotes, { stats, rates, markets }] = await Promise.all([tokens(source), loadDefi(source)]).finally(drain)
+  const [quotes, { stats, rates, markets, parents, scopeMetrics }] =
+    await Promise.all([tokens(source), loadDefi(source)]).finally(drain)
   const views = stages.map(markets)
+  const all = views[0]
+  const audit = auditVenues(all.combined.protocols, scopeMetrics(new Set(all.groups.all)), parents)
   check(positive(quotes.eth), 'Missing ETH price')
   for (const token of [...quotes.rows, ...quotes.stockQuotes]) {
     check(positive(token.price) && Number.isFinite(token.change), 'Missing quote for ' + (token.symbol ?? token.address))
@@ -87,7 +118,7 @@ export async function collectData() {
   }
   const manifest = { updatedAt, files, coverage: Object.fromEntries(Object.entries(coverage).sort()) }
   contents['manifest.json'] = JSON.stringify(manifest, null, 2) + '\n'
-  return { manifest, contents }
+  return { manifest, contents, audit }
 }
 
 // Stage beside the target so the final rename stays on the same filesystem.
@@ -134,6 +165,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const dir = resolve(values.out ?? defaultDir)
     console.log('Fetching prices, lending rates, network stages and protocol metrics…')
     const data = await collectData()
+    for (const { parent, missing } of data.audit.split)
+      console.log('Review ' + parent + ' for shared TVL. No separate figure for ' + missing.join(', '))
+    for (const { slug, feed, value } of data.audit.gaps)
+      console.warn('Unmatched ' + feed + ' for ' + slug + ' ($' + value + ')')
     publishData(dir, data)
     console.log('Saved ' + data.manifest.coverage['protocols-all'] + ' protocols and ' +
       (catalog.length + l2Stocks.length) + ' token quotes in ' + dir + ' at ' + data.manifest.updatedAt)

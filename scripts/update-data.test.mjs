@@ -5,13 +5,26 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { catalog, l2Stocks } from '../src/catalog.ts'
-import { collectData, publishData } from './update-data.mjs'
+import { auditVenues, collectData, publishData } from './update-data.mjs'
+
+test('venue audit distinguishes shared TVL candidates from missing source metrics', () => {
+  const rows = [
+    { slug: 'options', tvl: 100, openInterest: 70 },
+    { slug: 'perps', tvl: null, openInterest: 20 },
+    { slug: 'zero', tvl: 0 },
+  ]
+  const metrics = { interestBySlug: new Map([['options', 70], ['perps', 20], ['unmatched', 9]]) }
+  const audit = auditVenues(rows, metrics, new Map(rows.map(({ slug }) => [slug, 'venue'])))
+  assert.deepEqual(audit.split, [{ parent: 'venue', missing: ['perps'] }])
+  assert.deepEqual(audit.gaps, [{ slug: 'unmatched', feed: 'interestBySlug', value: 9 }])
+  assert.equal(rows[1].tvl, null)
+})
 
 const tokens = [...catalog, ...l2Stocks]
 const ids = [...tokens.map((token) => (token.chain ?? 'ethereum') + ':' + token.address), 'coingecko:ethereum']
 const categories = ['Dexs', 'Lending', 'Derivatives', 'Prediction Market', 'NFT Marketplace']
 
-function fixture({ hostname, pathname }) {
+function fixture({ hostname, pathname, searchParams }) {
   if (hostname === 'coins.llama.fi') {
     const value = pathname.startsWith('/prices/') ? { price: 4 } : 1
     return { coins: Object.fromEntries(ids.map((id) => [id, value])) }
@@ -64,8 +77,14 @@ function fixture({ hostname, pathname }) {
     { name: 'Scroll', tvl: 0 },
     { name: 'Solana', tvl: 300 },
   ]
-  if (pathname.startsWith('/v2/metrics/'))
-    return { protocols: [{ slug: 'usdc', breakdown24h: { ethereum: { spot: 5 }, base: { spot: 1 } } }] }
+  if (pathname.startsWith('/v2/metrics/')) {
+    const category = searchParams.get('category')
+    const slug = pathname.endsWith('/dexs') ? (category ? 'weth' : 'usdc')
+      : category === 'interest-rate-derivatives' ? 'reth'
+      : category === 'options' || pathname.endsWith('/options') ? 'link'
+      : 'eurc'
+    return { protocols: [{ slug, breakdown24h: { ethereum: { spot: 5 }, base: { spot: 1 } } }] }
+  }
   throw new Error('Unexpected feed ' + pathname)
 }
 
@@ -87,8 +106,8 @@ test('one request per feed builds a complete set of public snapshots with matchi
   const request = mockFeeds(t)
   const dir = tempDir(t)
   publishData(dir, await collectData())
-  assert.equal(request.mock.callCount(), 14)
-  assert.equal(new Set(request.mock.calls.map((c) => c.arguments[0])).size, 14)
+  assert.equal(request.mock.callCount(), 17)
+  assert.equal(new Set(request.mock.calls.map((c) => c.arguments[0])).size, 17)
   const read = (name) => readFileSync(join(dir, name), 'utf8')
   const { updatedAt, files } = JSON.parse(read('manifest.json'))
   assert.equal(new Date(updatedAt).toISOString(), updatedAt)
@@ -112,7 +131,7 @@ test('one request per feed builds a complete set of public snapshots with matchi
     assert.equal(data.combined.tvl, { all: 130, 0: 120, 1: 120, 2: 100 }[stage])
   }
   publishData(dir, await collectData())
-  assert.equal(request.mock.callCount(), 28)
+  assert.equal(request.mock.callCount(), 34)
   assert.deepEqual(readdirSync(join(dir, '..')), ['data'])
 })
 
@@ -137,6 +156,10 @@ test('a coverage drop, failed write or unrelated file preserves the previous set
 for (const [path, replace, expected] of [
   ['/protocols', () => [], /no usable rows/],
   ['/v2/metrics/options', () => ({ protocols: [] }), /no usable rows/],
+  ['/v2/metrics/open-interest', (data) => {
+    data.protocols[0].slug += '-missing'
+    return data
+  }, /Open interest missing/],
   ['/v1/projects', () => [], /Unexpected ETHBEAT/],
   ['/pools', (d) => ({ data: d.data.slice(0, 1) }), /Missing USDC/],
   ['/prices/', (d) => ({ coins: { ...d.coins, [ids[0]]: { price: '4' } } }), /Missing quote/],

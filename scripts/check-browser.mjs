@@ -251,13 +251,10 @@ try {
     const expected = [...scope[key].protocols]
     if (label === 'Derivatives') expected.sort((a, b) => (b.openInterest ?? -1) - (a.openInterest ?? -1))
     assert.ok(expected.length && expected.every((row) => pattern.test(row.category)))
-    const links = await ranked
-      .locator('td:nth-child(2) a')
-      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
-    assert.deepEqual(
-      links,
-      expected.slice(0, 100).map((row) => 'https://defillama.com/protocol/' + row.slug),
+    const links = await ranked.evaluateAll((rows) =>
+      rows.map((row) => row.cells[1].querySelector('a')?.getAttribute('href') ?? null),
     )
+    assert.deepEqual(links, expected.slice(0, 100).map((row) => row.url))
     const primary = protocols.locator('th:nth-child(3)')
     assert.equal(
       (await primary.textContent()).trim(),
@@ -651,7 +648,7 @@ try {
   assert.equal(await page.locator('.loop-metrics').count(), 0)
   await page.getByText('+1.00 wstETH').waitFor()
   await button('Next slide').click()
-  await page.getByRole('heading', { name: 'Trade perpetuals and event contracts on Ethereum' }).waitFor()
+  await page.getByRole('heading', { name: 'Trade perpetual futures, binary options, and event contracts on Ethereum' }).waitFor()
   const venues = page.locator('.derivatives-venues img')
   await venues.evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
   assert.deepEqual(await venues.evaluateAll((imgs) => imgs.map((img) => img.alt)), [
@@ -699,7 +696,7 @@ try {
     'Republican US president in 2028?',
   ])
   assert.deepEqual(await events.locator('.derivatives-event span').allTextContents(), ['Yes', 'No'])
-  await page.getByText('Go long or short with leverage and trade event contracts.', { exact: true }).waitFor()
+  await page.getByText('Go long or short with leverage or predict events.', { exact: true }).waitFor()
   await save('login-derivatives')
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Collect and publish on Ethereum' }).waitFor()

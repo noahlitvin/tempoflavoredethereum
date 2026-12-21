@@ -1,33 +1,33 @@
 {
-  "updatedAt": "2026-12-21T18:08:49.267Z",
+  "updatedAt": "2026-12-21T18:17:43.514Z",
   "files": {
     "tokens.json": {
-      "bytes": 4813,
-      "sha256": "5c22cf5f795a55e7308712ab0fde203387f73237bae6135032a6469fbff834c8"
+      "bytes": 4845,
+      "sha256": "6793a42f74397d86112d2fec9a425f078472e963b9c89359580f3ea10cf17a10"
     },
     "token-stats.json": {
       "bytes": 177284,
-      "sha256": "9f09dee84fa5ce33920215b6a8bde8f3a3bb28b43ee5d99ba58a0035f6a289a0"
+      "sha256": "24ace760b15ab2f9caf775ba35ab7c7da4b67823b2f6b2eba3c0e0e25c88d440"
     },
     "lend.json": {
       "bytes": 75,
-      "sha256": "d36681a589e6da4f9d6dc6879173d326b1eb1ee279ed64de4d5b47e883b149fe"
+      "sha256": "09ef85290368d84ca42eacaa4dacf50092d6042ea7b799a04e4b0879593175ab"
     },
     "markets-all.json": {
-      "bytes": 1691789,
-      "sha256": "a02acc2a3abb8034bb350996175873e454d5d0ede22287da1e57735089af3ac1"
+      "bytes": 1917050,
+      "sha256": "c4ca5246df6308cd032f4f07349b43b2042c46be976149678ccd819c7d58a350"
     },
     "markets-0.json": {
-      "bytes": 1411159,
-      "sha256": "01183f15423eabca44a455fb90f7d502a6d6b3d470dbdfa909ceef3e50ac8496"
+      "bytes": 1600086,
+      "sha256": "ddea184f1e0776eff362be90114132504dd6d9c6b56f2455263cb640cf9403bc"
     },
     "markets-1.json": {
-      "bytes": 1306198,
-      "sha256": "7acf4b5ca6bc753eb55e8fe56f553cda688ca1f187ede64daf363f3cc880961e"
+      "bytes": 1481285,
+      "sha256": "8cb953e251bcbb205d4a9534d2e8a74dda133e94b6818295c813977229291913"
     },
     "markets-2.json": {
-      "bytes": 1095970,
-      "sha256": "d0235fd70c4e03dd32f9f624676aec298efda11996c236c898957571bfde317a"
+      "bytes": 1245244,
+      "sha256": "effc04d357af322ebc83dc09f03b342346b5ac5914742873dcffcda7295ddfaa"
     }
   },
   "coverage": {
@@ -37,9 +37,12 @@
     "api.llama.fi/v2/chains": 61,
     "api.llama.fi/v2/metrics/bridges": 94,
     "api.llama.fi/v2/metrics/derivatives": 53,
+    "api.llama.fi/v2/metrics/derivatives?category=interest-rate-derivatives": 2,
     "api.llama.fi/v2/metrics/dexs": 364,
     "api.llama.fi/v2/metrics/dexs?category=prediction-market": 20,
     "api.llama.fi/v2/metrics/open-interest": 30,
+    "api.llama.fi/v2/metrics/open-interest?category=interest-rate-derivatives": 2,
+    "api.llama.fi/v2/metrics/open-interest?category=options": 3,
     "api.llama.fi/v2/metrics/options?dataType=dailyNotionalVolume": 15,
     "coins.llama.fi/percentage": 31,
     "coins.llama.fi/prices": 31,

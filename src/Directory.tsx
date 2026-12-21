@@ -186,11 +186,11 @@ export function Tokens() {
     </>
   )
 }
-function ProtocolLink({ name, slug, logo }: { name: string; slug: string; logo: string }) {
+function ProjectLink({ url, children }: { url: string | null; children: ReactNode }) {
+  if (!url) return <span className="asset">{children}</span>
   return (
-    <a className="asset" href={'https://defillama.com/protocol/' + slug} target="_blank" rel="noreferrer">
-      <Logo url={logo ? logo + '?w=48&h=48' : ''} name={name} />
-      {name}
+    <a className="asset" href={url} target="_blank" rel="noreferrer">
+      {children}
       <ArrowUpRight size={14} />
     </a>
   )
@@ -228,15 +228,7 @@ function PoolYields({ pools }: Pick<MarketRows, 'pools'>) {
           id: p.pool,
           values: [p.symbol, p.project, p.tvlUsd, p.apy, p.volumeUsd1d, p.chain],
           render: () => [
-            <a
-              className="asset"
-              href={'https://defillama.com/yields/pool/' + p.pool}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {p.symbol}
-              <ArrowUpRight size={14} />
-            </a>,
+            <ProjectLink url={p.url}>{p.symbol}</ProjectLink>,
             p.project,
             money(p.tvlUsd),
             p.apy == null ? missing : p.apy.toFixed(2) + '%',
@@ -332,7 +324,7 @@ export function Protocols() {
         ]}
         notes={{
           Protocol: 'Protocols with TVL, trading volume or open interest on the selected networks.',
-          'Open Interest': 'Value of open positions reported by each venue on the selected networks.',
+          'Open Interest': 'Reported notional value of open perpetuals, options and interest-rate derivatives on the selected networks.',
           'Volume, 24h':
             'Swap and prediction market trades, derivatives notional volume or bridge transfers on the selected networks. A dash means unavailable or overlapping data.',
           'L2 TVL': 'Total value locked on the selected L2s, excluding mainnet.',
@@ -350,12 +342,19 @@ export function Protocols() {
           ],
           render: () => [
             <>
-              <ProtocolLink {...p} />
+              <ProjectLink url={p.url}>
+                <Logo url={p.logo ? p.logo + '?w=48&h=48' : ''} name={p.name} />
+                {p.name}
+              </ProjectLink>
               {showCategory && <small className="compact-category muted">{p.category}</small>}
             </>,
             ...(showCategory ? [p.category] : []),
             ...(showInterest ? [money(p.openInterest)] : []),
-            money(p.tvl),
+            p.slug.startsWith('derive-v3-') ? (
+              <span tabIndex={0} data-tooltip="Derive V3 shares collateral across markets. DefiLlama counts the vault once under Derive V3 Options.">
+                {money(p.tvl)}
+              </span>
+            ) : money(p.tvl),
             ...(showVolume
               ? [
                   <span tabIndex={0} data-tooltip={p.volume24h == null ? 'No comparable volume' : p.volumeLabel}>

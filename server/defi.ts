@@ -6,10 +6,13 @@ import { fallbackCaps } from './market-caps.ts'
 import { loadNetworkMetrics } from './network-metrics.ts'
 
 type Protocol = {
+  parentProtocol?: string
   name: string
   slug: string
   category: string
   logo: string
+  url?: string | null
+  twitter?: string | null
   chainTvls?: Record<string, number>
   address?: string
   mcap?: number
@@ -20,15 +23,36 @@ function ethAddress(raw?: string) {
   return address && /^0x[0-9a-f]{40}$/.test(address) ? address : null
 }
 
+function projectUrl(website: Protocol['url'], twitter: Protocol['twitter']) {
+  const raw = typeof website === 'string' ? website.trim() : ''
+  const url = /^https?:\/\//i.test(raw) ? URL.parse(raw) : null
+  if (
+    url && !url.username && !url.password &&
+    /\.[a-z]{2,}$/i.test(url.hostname) && !/(^|\.)defillama\.com$/i.test(url.hostname)
+  ) {
+    // Keep project-specific routes and network selectors, but drop referral codes.
+    if (/\/(join|referral|ref|r|invite|share)(\/|$)/i.test(url.pathname) || /^#\/ref\//i.test(url.hash))
+      return url.origin + '/'
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_.*|ref|referrer|join|invite|anchorRef|channelId|code|tid|f)$/i.test(key)) url.searchParams.delete(key)
+    }
+    return url.href
+  }
+  const handle = typeof twitter === 'string' && twitter.trim().match(/^@?([a-z0-9_]{1,15})$/i)
+  return handle ? 'https://x.com/' + handle[1] : null
+}
+
 function protocolRows(rows: Protocol[]) {
   const caps = new Map<string, number>()
+  const parents = new Map<string, string>()
   for (const row of rows) {
+    if (row.parentProtocol) parents.set(row.slug, row.parentProtocol)
     const address = ethAddress(row.address)
     if (address && typeof row.mcap === 'number' && row.mcap >= 0) caps.set(address, row.mcap)
   }
   const catalog = rows
     .filter((row) => row.category !== 'CEX')
-    .map(({ name, slug, category, logo, chainTvls }) => {
+    .map(({ name, slug, category, logo, url, twitter, chainTvls }) => {
       // Exact matches exclude borrowed, staking and other supplemental buckets.
       const eth = chainTvls?.Ethereum
       const mainnet = typeof eth === 'number' && Number.isFinite(eth) && eth >= 0 ? eth : null
@@ -39,10 +63,10 @@ function protocolRows(rows: Protocol[]) {
           if (network === chain || !balances.has(network)) balances.set(network, value)
         }
       }
-      return { name, slug, category, logo, mainnet, balances }
+      return { name, slug, category, logo, url: projectUrl(url, twitter), mainnet, balances }
     })
   // Keep protocols with no TVL until volume and interest can be scoped to the selected networks.
-  return { bySlug: new Map(catalog.map((p) => [p.slug, p])), caps }
+  return { bySlug: new Map(catalog.map((p) => [p.slug, p])), caps, parents }
 }
 
 type Pool = {
@@ -112,7 +136,7 @@ function tokenStats(caps: Map<string, number>, volumes: Map<string, number>, fal
 
 // Project each provider response once, then derive every stage from the same data.
 export async function loadDefi(source: SnapshotSource) {
-  const [stages, { bySlug, caps }, pools, fallback, networkMetrics] = await Promise.all([
+  const [stages, { bySlug, caps, parents }, pools, fallback, networkMetrics] = await Promise.all([
     getStages(source),
     source('https://api.llama.fi/protocols', protocolRows),
     source('https://yields.llama.fi/pools', poolRows),
@@ -140,7 +164,7 @@ export async function loadDefi(source: SnapshotSource) {
       const [volume, volumeLabel] = bridge.test(p.category)
         ? [transfers, 'Bridge transfers']
         : derivative.test(p.category)
-          ? [derivativeVolumes, 'Perpetuals and options notional volume']
+          ? [derivativeVolumes, 'Notional trading volume for ' + p.category.toLowerCase()]
           : p.category === 'Prediction Market'
             ? [predictionVolumes, 'Prediction market trading volume']
             : [volumes, 'DEX trades']
@@ -159,7 +183,14 @@ export async function loadDefi(source: SnapshotSource) {
       return {
         count: entries.length,
         protocols: entries,
-        pools: yieldPools.filter((p) => matches(bySlug.get(p.project)?.category ?? '')).slice(0, 100),
+        pools: yieldPools
+          .filter((p) => matches(bySlug.get(p.project)?.category ?? ''))
+          .slice(0, 100)
+          .map((p) => {
+            // The stETH pool still uses Lido's original project slug.
+            const slug = p.project === 'lido' && p.symbol === 'STETH' ? 'lido-liquid-staking' : p.project
+            return { ...p, url: bySlug.get(slug)?.url ?? null }
+          }),
       }
     }
     return {
@@ -177,5 +208,12 @@ export async function loadDefi(source: SnapshotSource) {
   function markets(stage: keyof typeof groups) {
     return { ...mainnet, combined: rankings(new Set(groups[stage])), stage, groups, chainTvls: networkMetrics.chainTvls }
   }
-  return { stats: tokenStats(caps, pools.volumes, fallback), rates: pools.rates, markets }
+  return {
+    stats: tokenStats(caps, pools.volumes, fallback),
+    rates: pools.rates,
+    markets,
+    // For local reconciliation only. Parent relationships don't establish shared balances.
+    parents,
+    scopeMetrics: networkMetrics.scope,
+  }
 }

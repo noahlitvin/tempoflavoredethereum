@@ -99,17 +99,28 @@ function bridgeVolumes(rows: ReturnType<typeof venueRows>, networks: Set<string>
 }
 
 export async function loadNetworkMetrics(source: SnapshotSource) {
-  const [chains, dexs, oi, transfers, perpRows, optionRows, events] = await Promise.all([
+  const [chains, dexs, perpOI, optionOI, rateOI, transfers, perpRows, optionRows, rateRows, events] = await Promise.all([
     source('https://api.llama.fi/v2/chains', chainTvl),
     source('https://api.llama.fi/v2/metrics/dexs', venueRows),
     source('https://api.llama.fi/v2/metrics/open-interest', venueRows),
+    source('https://api.llama.fi/v2/metrics/open-interest?category=options', venueRows),
+    source('https://api.llama.fi/v2/metrics/open-interest?category=interest-rate-derivatives', venueRows),
     source('https://api.llama.fi/v2/metrics/bridges', venueRows),
     source('https://api.llama.fi/v2/metrics/derivatives', venueRows),
     // The default options measure is premiums, not the value traded.
     source('https://api.llama.fi/v2/metrics/options?dataType=dailyNotionalVolume', venueRows),
+    source('https://api.llama.fi/v2/metrics/derivatives?category=interest-rate-derivatives', venueRows),
     source('https://api.llama.fi/v2/metrics/dexs?category=prediction-market', venueRows),
   ])
-  const derivativeRows = [...perpRows, ...optionRows]
+  // The default OI feed is perpetuals only. Keep the three product sets
+  // disjoint so a change in upstream grouping can't inflate the headline.
+  const oi = [...perpOI, ...optionOI, ...rateOI]
+  const seen = new Set<string>()
+  for (const { slug } of oi) {
+    if (seen.has(slug)) throw Error('Overlapping open interest feeds for ' + slug)
+    seen.add(slug)
+  }
+  const derivativeRows = [...perpRows, ...optionRows, ...rateRows]
   function scope(selected: Set<string>) {
     const eth = chains.get('Ethereum') ?? null
     const l2s = [...chains].filter(([name]) => selected.has(name) && name !== 'Ethereum')

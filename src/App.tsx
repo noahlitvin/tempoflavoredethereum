@@ -4,16 +4,18 @@ import { Atrium } from './Atrium'
 import Login from './Login'
 import { Tokens, Protocols } from './Directory'
 import Token from './Token'
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, ViewTransition } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Shell from './Shell'
 import { Activity, Blocks, Block, Tx } from './Chain'
 import AddressPage from './Address'
 import Search from './Search'
 
+// Only a new pathname swaps the page. Keep polling, pagination and filters local.
 export default function App() {
   const { pathname, search } = useLocation()
   const home = pathname === '/'
+  const login = pathname === '/login' || pathname === '/login/'
   useLayoutEffect(() => {
     for (const { property, name, content } of socialTags(new URL(location.href))) {
       const selector = property ? `meta[property="${property}"]` : `meta[name="${name}"]`
@@ -25,32 +27,36 @@ export default function App() {
     const title = segment === 'login' ? 'Log in' : segment
     document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
-  if (pathname === '/login' || pathname === '/login/') return <Login />
   return (
-    <Shell>
-      {home ? (
-        <div className="home">
-          <h1>{cards.home[1]}</h1>
-          <Search />
-          <Atrium />
-        </div>
-      ) : (
-        <div className="page" key={pathname}>
-          <Routes>
-            <Route path="/blocks" element={<Blocks />} />
-            <Route path="/activity" element={<Activity />} />
-            <Route path="/block/:id" element={<Block />} />
-            <Route path="/tx/:id" element={<Tx />} />
-            <Route path="/tokens" element={<Tokens />} />
-            <Route path="/protocols" element={<Protocols />} />
-            <Route path="/markets" element={<Navigate replace to={'/protocols' + search} />} />
-            <Route path="/token/:id" element={<Token />} />
-            <Route path="/address/:id" element={<AddressPage />} />
-            <Route path="*" element={<Link to="/">Back to search</Link>} />
-          </Routes>
-        </div>
-      )}
-      {!home && <Search footer key={'search' + pathname} />}
-    </Shell>
+    <>
+      {!login && <Shell />}
+      <ViewTransition key={pathname} enter="page-fade" exit="page-fade" update="none">
+        {login ? (
+          <Login />
+        ) : home ? (
+          <main id="explorer-content" className="home">
+            <h1>{cards.home[1]}</h1>
+            <Search />
+            <Atrium />
+          </main>
+        ) : (
+          <main id="explorer-content" className="page">
+            <Routes>
+              <Route path="/blocks" element={<Blocks />} />
+              <Route path="/activity" element={<Activity />} />
+              <Route path="/block/:id" element={<Block />} />
+              <Route path="/tx/:id" element={<Tx />} />
+              <Route path="/tokens" element={<Tokens />} />
+              <Route path="/protocols" element={<Protocols />} />
+              <Route path="/markets" element={<Navigate replace to={'/protocols' + search} />} />
+              <Route path="/token/:id" element={<Token />} />
+              <Route path="/address/:id" element={<AddressPage />} />
+              <Route path="*" element={<Link to="/">Back to search</Link>} />
+            </Routes>
+          </main>
+        )}
+      </ViewTransition>
+      {!login && !home && <Search footer key={'search' + pathname} />}
+    </>
   )
 }

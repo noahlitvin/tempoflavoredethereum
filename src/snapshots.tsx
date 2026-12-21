@@ -41,11 +41,13 @@ export type MarketRows = {
     l2: number | null
     slug: string
     logo: string
+    url: string | null
   }[]
   pools: {
     chain: string
     symbol: string
     project: string
+    url: string | null
     tvlUsd: number
     apy: number | null
     volumeUsd1d: number | null

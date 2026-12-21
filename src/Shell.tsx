@@ -33,7 +33,7 @@ function LoginLink() {
   )
 }
 
-export default function Shell({ children }: { children: React.ReactNode }) {
+export default function Shell() {
   const [showProducts, setShowProducts] = useState(false)
   const products = useRef<HTMLButtonElement>(null)
   const drawer = useRef<HTMLDialogElement>(null)
@@ -166,7 +166,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <LoginLink />
         </div>
       </dialog>
-      <main id="explorer-content">{children}</main>
     </>
   )
 }
