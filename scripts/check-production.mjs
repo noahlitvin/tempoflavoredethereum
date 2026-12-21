@@ -36,9 +36,14 @@ try {
     'protocols?stage=1', 'protocols?stage=2', 'login']) {
     await page.goto(origin + '/' + path, { waitUntil: 'domcontentloaded' })
     const date = page.locator('time.snapshot-date')
-    await date.waitFor()
-    assert.equal(await date.getAttribute('datetime'), updatedAt)
-    if (path !== 'login') await page.locator('tbody tr td a').nth(5).waitFor()
+    if (path === 'login') {
+      await page.locator('.demo-values strong').first().filter({ hasText: /\$/ }).waitFor()
+      assert.equal(await date.count(), 0)
+    } else {
+      await date.waitFor()
+      assert.equal(await date.getAttribute('datetime'), updatedAt)
+      await page.locator('tbody tr td a').nth(5).waitFor()
+    }
     console.log('Snapshot loaded without live requests on /' + path)
   }
   assert.deepEqual(unexpected, [])

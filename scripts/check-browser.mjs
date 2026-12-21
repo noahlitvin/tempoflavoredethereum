@@ -446,6 +446,7 @@ try {
   assert.equal(await page.locator('.eth-header, .footer-box').count(), 0)
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))
   await page.locator('.demo-values strong').first().filter({ hasText: /\$/ }).waitFor()
+  assert.equal(await page.locator('.login-demo .snapshot-date').count(), 0)
   assert.equal(await page.locator('.wallet-list h3').count(), 0)
   await page.locator('.wallet-list[data-more=true]').waitFor()
   assert.equal(await page.locator('.wallet-row bdi').first().textContent(), 'Ambire')
@@ -589,6 +590,7 @@ try {
   assert.equal(await page.locator('.loop-diagram').count(), 0)
   assert.equal(await page.locator('.lend-values strong').first().innerText(), '1,000 USDC')
   await page.locator('.lend-diagram[aria-busy=false]').waitFor()
+  assert.equal(await page.locator('.login-demo .snapshot-date').count(), 0)
   const { apy, morphoApy } = await (await page.request.get(url + '/data/lend.json')).json()
   assert.ok(Number.isFinite(apy) && Number.isFinite(morphoApy))
   const averageApy = (apy + morphoApy) / 2
@@ -874,13 +876,13 @@ try {
   await page.locator('.demo-values strong').first().filter({ hasText: /\$/ }).waitFor()
   const dots = await page.locator('.demo-pages').boundingBox()
   const controls = await page.locator('.demo-controls').boundingBox()
-  const asOf = await page.locator('.login-demo time').boundingBox()
   assert.ok(dots.x < 24 && dots.y < 32 && dots.x + dots.width < controls.x)
-  assert.ok(asOf.y > dots.y + dots.height)
+  assert.equal(await page.locator('.login-demo .snapshot-date').count(), 0)
   await save('login-features-mobile')
   for (const slide of ['Lending', 'Derivatives', 'Collectibles', 'AI agents']) {
     await button('Show ' + slide).click()
     await page.getByRole('group', { name: slide, exact: true }).waitFor()
+    assert.equal(await page.locator('.login-demo .snapshot-date').count(), 0)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     if (slide === 'Derivatives') {
       assert.ok((await events.boundingBox()).width > (await positions.boundingBox()).width)

@@ -12,7 +12,7 @@ For an optional private HTTPS proxy, set `EXPLORER_DEV_ORIGIN` in the ignored `.
 
 ## Refresh market data
 
-The repo includes [seven JSON files and a manifest](public/data/). Builds use those files directly. Visitors can read Tokens, Protocols, search quotes and login examples without calling a market API. “As of” shows the refresh date. Prices, rates, stages, 24-hour changes and volumes stay fixed between updates. Market views recheck the files hourly while open.
+The repo includes [seven JSON files and a manifest](public/data/). Builds use those files directly. Visitors can read Tokens, Protocols, search quotes and login examples without calling a market API. Tokens, Protocols and token details display the refresh date. The login carousel uses the same snapshots without displaying a date. Prices, rates, stages, 24-hour changes and volumes stay fixed between updates. Market views recheck the files hourly while open.
 
 Run `npm run update-data` whenever you want new figures. The [updater](scripts/update-data.mjs) shares requests across views, limits concurrency to three, retries transient failures and stops on rate limits. It validates prices, market caps, rates and protocol data before replacing the directory. Missing required data or a drop of more than 25% in any monitored feed or stage count leaves the previous files in place. Check the failed feed before retrying.
 

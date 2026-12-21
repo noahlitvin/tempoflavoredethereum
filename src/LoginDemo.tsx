@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { catalog, l2Stocks } from './catalog'
 import { Ghost } from './ExplorerTable'
-import { SnapshotDate, useSnapshot, type Quote } from './snapshots'
+import { useSnapshot, type Quote } from './snapshots'
 import { TokenLogo, tokenLogoUrl } from './shared'
 import { useMedia } from './useMedia'
 import CollectiblesSlide, { preloadGallery } from './CollectiblesSlide'
@@ -493,7 +493,6 @@ export default function LoginDemo() {
           show(index + (dx < 0 ? 1 : -1))
       }}
     >
-      {index < 2 && <SnapshotDate value={index === 0 ? data?.updatedAt : lending.data?.updatedAt} />}
       <div className="demo-controls">
         <button
           aria-label={playing ? 'Pause carousel' : 'Play carousel'}
