@@ -111,7 +111,8 @@
 .dir-tools .tabs {
   background: var(--panel);
 }
-.dir-tools .tabs button.active {
+.dir-tools .market-filters button:hover,
+.dir-tools .market-filters button.active {
   background: transparent;
   color: var(--text);
 }
