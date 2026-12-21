@@ -639,7 +639,7 @@ try {
   assert.equal(await page.locator('.loop-metrics').count(), 0)
   await page.getByText('+1.00 wstETH').waitFor()
   await button('Next slide').click()
-  await page.getByRole('heading', { name: 'Trade derivatives and event contracts on Ethereum' }).waitFor()
+  await page.getByRole('heading', { name: 'Trade perpetuals and event contracts on Ethereum' }).waitFor()
   const venues = page.locator('.derivatives-venues img')
   await venues.evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
   assert.deepEqual(await venues.evaluateAll((imgs) => imgs.map((img) => img.alt)), [

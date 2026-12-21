@@ -185,7 +185,7 @@ function DerivativesSlide({ playing }: SlideProps) {
   })
   return (
     <div className="demo-summary demo-derivatives">
-      <h2>Trade derivatives and event&nbsp;contracts on Ethereum</h2>
+      <h2>Trade perpetuals and event&nbsp;contracts on Ethereum</h2>
       <p>Go long or short with leverage and trade event contracts.</p>
       <div className="derivatives-venues">
         {derivativeVenues.map(([name, accounts]) => (
