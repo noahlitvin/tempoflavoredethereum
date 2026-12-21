@@ -772,7 +772,7 @@ try {
     assert.equal((await galleryTabs.boundingBox()).y, galleryY)
     await save(name)
   }
-  await page.getByText('Collect and create the most valuable digital art.', { exact: true }).waitFor()
+  await page.getByText('Create and collect the most valuable digital art.', { exact: true }).waitFor()
   await checkCaption('login-collectibles')
   assert.equal(await page.locator('.nft-prints button').count(), 0)
   assert.match(await page.locator('.nft-surface').evaluate((el) => getComputedStyle(el).filter), /gallery-lens/)
