@@ -143,6 +143,9 @@ try {
   await rows.nth(19).waitFor()
   await rows.first().locator('td').last().filter({ hasText: /\$/ }).waitFor()
   await waitForTableImages()
+  const usdsIcon = page.getByRole('link', { name: 'USDS', exact: true }).locator('img')
+  assert.equal(await usdsIcon.getAttribute('src'), '/brand/tokens/USDS.png')
+  await usdsIcon.evaluate((img) => img.decode())
   assert.equal(await page.locator('table[aria-label=Tokens] tfoot, .page .credit').count(), 0)
   assert.equal(
     await page.locator('table[aria-label=Tokens] th').nth(5).getAttribute('aria-sort'),

@@ -10,6 +10,8 @@ The explorer adapts ethereum.org’s semantic tokens, retaining the light-theme 
 
 ## Images
 
+The [USDS logo](../public/brand/tokens/USDS.png) comes from [Trust Wallet’s Ethereum asset registry](https://github.com/trustwallet/assets/tree/master/blockchains/ethereum/assets/0xdC035D45d973E3EC169d2276DDab16f1e407384F) for [Sky](https://sky.money/). It is stored locally for the token list, search results and token details.
+
 [Ethereum.org's terms](https://ethereum.org/terms-of-use/) distinguish code from non-code content. Unless otherwise marked, images are available under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
 - The [Ethereum diamond](https://github.com/ethereum/ethereum-org-website/blob/0434b3a79565a46319c2450e3db22968335b18ce/src/components/icons/eth-home-icon.svg) from ethereum.org is saved as `public/brand/eth.svg` for the header, favicon and Log in page.

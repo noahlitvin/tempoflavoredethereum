@@ -221,8 +221,10 @@ export function Logo({ url, name }: { url: string; name: string }) {
 }
 
 type LogoToken = { address: string; symbol: string }
-// Keep the login carousel's small token images available without third-party redirects.
-const localPngs = new Set(['AAVE', 'ENA', 'EURC', 'GOOGLc', 'LDO', 'NVDAon', 'TSLAx', 'UNI', 'USDC', 'USDT', 'wstETH'])
+// Bundle carousel icons and tokens with unreliable third-party image URLs.
+const localPngs = new Set([
+  'AAVE', 'ENA', 'EURC', 'GOOGLc', 'LDO', 'NVDAon', 'TSLAx', 'UNI', 'USDC', 'USDS', 'USDT', 'wstETH',
+])
 
 export function tokenLogoUrl({ symbol, address }: LogoToken) {
   if (localPngs.has(symbol)) return '/brand/tokens/' + symbol + '.png'
