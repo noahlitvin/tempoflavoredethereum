@@ -62,8 +62,8 @@ function LendDiagram({ rates }: { rates: Rates | null | undefined }) {
           Supplied
         </div>
         <VenueHelp
-          label="How lending interest is estimated"
-          description="The estimate averages USDC supply rates from Aave’s V3 Core pool and the Gauntlet USDC Prime vault on Morpho."
+          label="How Aave and Morpho work"
+          description="Aave lends your USDC through a shared pool. On Morpho, Gauntlet allocates it across lending markets."
         >
           {venues.map(({ src, size }) => (
             <img key={src} src={src} width={size} height={size} alt="" />
