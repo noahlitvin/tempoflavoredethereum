@@ -1,5 +1,5 @@
 export const cards = {
-  home: ['Ethereum', 'The platform for an uncensored and neutral internet'],
+  home: ['Ethereum', 'The platform for a neutral and uncensored internet'],
   blocks: ['Blocks', 'Explore blocks on Ethereum'],
   activity: ['Activity', 'Follow transactions on Ethereum'],
   tokens: ['Tokens', 'Explore tokens on Ethereum'],
