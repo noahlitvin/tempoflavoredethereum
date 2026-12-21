@@ -270,10 +270,26 @@
 .derivatives-event {
   justify-content: space-between;
   gap: 6px;
+  padding-inline-start: 9px;
 }
 .derivatives-event strong {
+  position: relative;
   font-weight: 470;
   text-wrap: balance;
+}
+.derivatives-event strong::before {
+  content: '';
+  position: absolute;
+  inset: 1px auto 1px -9px;
+  width: 2px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+.bitcoin-event strong::before {
+  background: #f7931a;
+}
+.election-event strong::before {
+  background: linear-gradient(#ef626c 10%, #f3f4fa 50%, #608fff 90%);
 }
 .derivatives-examples .position-badge {
   border-radius: 6px;

@@ -230,11 +230,11 @@ function DerivativesSlide({ playing }: SlideProps) {
         </div>
         <div role="group" aria-label="Predict Account">
           <span>Predict Account</span>
-          <div className="derivatives-event">
+          <div className="derivatives-event bitcoin-event">
             <strong>BTC over $100k in 2027?</strong>
             <span className="position-badge">Yes</span>
           </div>
-          <div className="derivatives-event">
+          <div className="derivatives-event election-event">
             <strong>Republican US president in 2028?</strong>
             <span className="position-badge negative">No</span>
           </div>
