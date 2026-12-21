@@ -1,6 +1,8 @@
-.demo-lending .loop-preview,
+.demo-lending .strategy-preview,
 .demo-lending .lend-diagram {
-  min-height: 236px;
+  min-height: 268px;
+}
+.demo-lending .lend-diagram {
   padding-top: 32px;
 }
 .venue-help img {

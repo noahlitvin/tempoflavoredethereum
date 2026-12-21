@@ -10,7 +10,7 @@ import './lending-slide.css'
 
 type Price = Pick<Quote, 'address' | 'price'>
 const collateral = catalog.find((t) => t.symbol === 'wstETH')!
-const borrowed = catalog.find((t) => t.symbol === 'USDC')!
+const usdc = catalog.find((t) => t.symbol === 'USDC')!
 const wrappedEth = catalog.find((t) => t.symbol === 'WETH')!
 
 const venues = [
@@ -20,7 +20,7 @@ const venues = [
 
 export function preloadLending() {
   for (const { src } of venues) preload(src, { as: 'image' })
-  for (const token of [collateral, borrowed]) {
+  for (const token of [collateral, usdc]) {
     preload(tokenLogoUrl(token), { as: 'image', referrerPolicy: 'no-referrer' })
   }
 }
@@ -85,65 +85,96 @@ function LendDiagram({ rates }: { rates: Rates | null | undefined }) {
 
 type Props = { quotes?: Price[] }
 
-function LoopDiagram({ quotes }: Props) {
+// Fixed example from Ethereum block 26,680,527. See docs/looper.md for the rate inputs.
+const stakingApy = 3.41355
+const ethBorrowApy = 1.95639
+const loopApy = 2 * stakingApy - ethBorrowApy
+
+const modes = ['Lend', 'Loop', 'Short'] as const
+type Mode = (typeof modes)[number]
+
+function BorrowDiagram({ mode, quotes }: Props & { mode: Exclude<Mode, 'Lend'> }) {
+  const short = mode === 'Short'
+  const token = short ? usdc : collateral
   const price = (address: string) => quotes?.find((row) => row.address === address)?.price
-  // Borrow enough to buy one more wstETH at spot, ignoring fees and slippage.
-  const addedValue = price(collateral.address)
-  function amount(unitPrice?: number | null, digits = 2) {
-    if (!addedValue || !unitPrice) return '—'
-    return (addedValue / unitPrice).toLocaleString('en-US', {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    })
-  }
+  // The Loop balances include all rounds. Half the staked position is financed.
+  const stakedPrice = price(collateral.address)
+  const ethPrice = price(wrappedEth.address)
+  const debt = stakedPrice && ethPrice ? (stakedPrice / ethPrice).toFixed(3) : '—'
+  const values = short
+    ? [['2,000', 'Sold for'], ['1,800', 'Bought back'], ['+200 USDC', 'Gross profit']]
+    : [
+        [stakingApy.toFixed(2) + '%', 'Staking'],
+        [ethBorrowApy.toFixed(2) + '%', 'Borrow cost'],
+        [loopApy.toFixed(2) + '%', '2× loop'],
+      ]
   return (
-    <div className="loop-preview demo-panel">
-      <div className="loop-diagram">
+    <div className="strategy-preview demo-panel">
+      <div className="strategy-diagram">
         <div>
-          <TokenLogo token={collateral} />
-          <span>Supply wstETH</span>
-          <strong>2.00</strong>
-        </div>
-        <div>
-          <TokenLogo token={borrowed} />
-          <span>Borrow USDC</span>
-          <strong>{amount(price(borrowed.address))}</strong>
+          <TokenLogo token={token} />
+          <span>Supply {token.symbol}</span>
+          <strong>{short ? '4,000' : '2.00'}</strong>
         </div>
         <div>
           <img src="/brand/eth.svg" alt="" />
-          <span>Swap for ETH</span>
-          <strong>{amount(price(wrappedEth.address), 3)}</strong>
+          <span>Borrow ETH</span>
+          <strong>{short ? '1.00' : debt}</strong>
         </div>
-        <svg viewBox="0 0 380 132" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
+        <div>
+          <TokenLogo token={token} />
+          <span>{short ? 'Sell for USDC' : 'Stake & wrap'}</span>
+          <strong>{short ? '+2,000' : '+1.00 wstETH'}</strong>
+        </div>
+        <svg viewBox="0 0 380 132" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
           <DemoRoute d="M89 15H164" duration={0.8} />
           <DemoRoute d="M216 15H291" delay={0.95} duration={0.8} />
           <DemoRoute d="M317 90V101Q317 111 307 111H73Q63 111 63 101V90" delay={1.9} duration={2.5} />
-          <path d="M159 10L164 15L159 20 M286 10L291 15L286 20" />
-          <path d="M58 95L63 90L68 95" />
+          <path d="M159 10L164 15L159 20 M286 10L291 15L286 20 M58 95L63 90L68 95" />
         </svg>
-        <span className="loop-return">
-          Stake &amp; resupply <b>+1.00 wstETH</b>
+        <span className="strategy-return">
+          {short ? <>Buy back &amp; <b>repay ETH</b></> : <>Resupply for <b>2× exposure</b></>}
         </span>
       </div>
+      <div className="strategy-values">
+        {values.map(([amount, label]) => (
+          <div key={label}>
+            <strong>{amount}</strong>
+            {label}
+          </div>
+        ))}
+      </div>
+      <div className="strategy-caption">
+        {short
+          ? 'Sell borrowed ETH. If the price falls, buy it back for less and repay the loan.'
+          : 'Stake more ETH with borrowed ETH. Earn the spread while staking pays more than borrowing costs.'}
+      </div>
+      <button
+        className="strategy-assumptions"
+        data-tooltip={short
+          ? 'If ETH rises, buying it back costs more. Borrowing interest and fees reduce returns. A large price rise can trigger liquidation.'
+          : 'At 2×, two units earn staking rewards and one incurs interest. This example holds Dec 21, 2026 rates and relative prices fixed. Higher borrowing costs can erase the spread. Falling collateral value can trigger liquidation.'}
+      >
+        {short ? 'Example in USDC before interest and fees' : 'Example APYs in ETH before fees'}
+      </button>
     </div>
   )
 }
 
-export default function LendingSlide(props: Props & { rates: Rates | null | undefined }) {
-  const [looping, setLooping] = useState(false)
+export default function LendingSlide({ rates, quotes }: Props & { rates: Rates | null | undefined }) {
+  const [mode, setMode] = useState<Mode>('Lend')
   return (
     <div className="demo-summary demo-lending">
       <h2>Lend and borrow on Ethereum</h2>
-      <p>Lend tokens to earn passive yield, or borrow them for advanced strategies with swaps.</p>
+      <p>Lend to earn interest, or borrow to increase your stake or sell short.</p>
       <div className="demo-groups">
-        <button aria-pressed={!looping} onClick={() => setLooping(false)}>
-          Lend
-        </button>
-        <button aria-pressed={looping} onClick={() => setLooping(true)}>
-          Loop
-        </button>
+        {modes.map((name) => (
+          <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>
+            {name}
+          </button>
+        ))}
       </div>
-      {looping ? <LoopDiagram {...props} /> : <LendDiagram rates={props.rates} />}
+      {mode === 'Lend' ? <LendDiagram rates={rates} /> : <BorrowDiagram key={mode} mode={mode} quotes={quotes} />}
     </div>
   )
 }

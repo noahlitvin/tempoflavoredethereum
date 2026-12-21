@@ -51,7 +51,7 @@ const works = [
 // Start the highest-volume portraits near the center, clear of the edge fades.
 const gallery = Array.from({ length: 4 }, (_, row) => {
   const portraits = works.filter((_, index) => index % 4 === row)
-  return [...portraits.slice(-3), ...portraits.slice(0, -3)]
+  return [...portraits.slice(-4), ...portraits.slice(0, -4)]
 })
 
 export function preloadGallery() {
@@ -64,22 +64,58 @@ const names = [
   ['wei', 'Wei Name Service'],
 ]
 
+// One stationary lens samples the entire moving grid. The red and green
+// channels encode the horizontal and vertical offsets from the flat image.
+let lens: string | undefined
+function galleryLens() {
+  if (lens) return lens
+  const canvas = document.createElement('canvas')
+  canvas.width = 380
+  canvas.height = 230
+  const { width, height } = canvas
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const map = ctx.createImageData(width, height)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const u = (2 * x + 1) / width - 1
+      const v = (2 * y + 1) / height - 1
+      const i = (y * width + x) * 4
+      map.data[i] = 127.5 + u * (60 * v * v + 58 * u * u - 20)
+      map.data[i + 1] = 127.5 + v * (112 * u * u + 14 * v * v - 15)
+      map.data[i + 3] = 255
+    }
+  }
+  ctx.putImageData(map, 0, 0)
+  lens = canvas.toDataURL()
+  return lens
+}
+
 function ArtCarousel() {
+  const map = galleryLens()
   return (
     <div className="nft-prints">
-      {gallery.map((row) => (
-        <div key={row[0][0]} className="nft-band">
-          {row.map(([name, url], index) => (
-            <img
-              key={name}
-              src={url}
-              alt={name}
-              draggable={false}
-              style={{ animationDelay: '-' + (index + 1) * 4 + 's' }}
-            />
-          ))}
-        </div>
-      ))}
+      {map && (
+        <svg width="0" height="0" aria-hidden="true">
+          <filter id="gallery-lens" x="-15%" width="130%" y="0" height="100%" colorInterpolationFilters="sRGB">
+            <feImage href={map} preserveAspectRatio="none" result="lens" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="84" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+      )}
+      <div className="nft-surface">
+        {gallery.map((row) => (
+          <div key={row[0][0]} className="nft-band">
+            {[0, 1, 2].map((copy) => (
+              <div key={copy} aria-hidden={copy !== 1}>
+                {row.map(([name, url]) => (
+                  <img key={name} src={url} alt={name} draggable={false} />
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

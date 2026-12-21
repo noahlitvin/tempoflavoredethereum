@@ -593,12 +593,17 @@ try {
   await toast.waitFor({ state: 'detached', timeout: 5500 })
   await button('Next slide').click()
   const leverage = page.getByRole('slider', { name: 'Leverage' })
-  const lendingTabs = await button('Lend').boundingBox()
-  const lendingIntro = 'Lend tokens to earn passive yield, or borrow them for advanced strategies with swaps.'
-  assert.equal(await page.locator('.demo-lending p').innerText(), lendingIntro)
-  assert.equal(await button('Lend').getAttribute('aria-pressed'), 'true')
-  assert.equal(await leverage.count(), 0)
-  assert.equal(await page.locator('.loop-diagram').count(), 0)
+  const lendingTabs = page.locator('.demo-lending .demo-groups')
+  const lendingY = (await lendingTabs.boundingBox()).y
+  const lendingIntro = 'Lend to earn interest, or borrow to increase your stake or sell short.'
+  async function checkLendingTab(name) {
+    assert.equal(await lendingTabs.locator('[aria-pressed=true]').innerText(), name)
+    assert.equal((await lendingTabs.boundingBox()).y, lendingY)
+    assert.equal(await page.locator('.demo-lending > p').innerText(), lendingIntro)
+    assert.equal(await leverage.count(), 0)
+  }
+  await checkLendingTab('Lend')
+  assert.equal(await page.locator('.strategy-diagram').count(), 0)
   assert.equal(await page.locator('.lend-values strong').first().innerText(), '1,000 USDC')
   await page.locator('.lend-diagram[aria-busy=false]').waitFor()
   assert.equal(await page.locator('.login-demo .snapshot-date').count(), 0)
@@ -632,23 +637,35 @@ try {
   await save('login-lending-rates')
   await lendHelp.press('Escape')
   assert.equal(await page.getByRole('tooltip').count(), 0)
-  await button('Loop').click()
-  assert.equal(await leverage.count(), 0)
-  await page.locator('.loop-diagram img').evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
-  assert.deepEqual(await page.locator('.loop-diagram > div > span').allTextContents(), [
-    'Supply wstETH',
-    'Borrow USDC',
-    'Swap for ETH',
-  ])
-  assert.equal(await page.locator('.demo-lending p').innerText(), lendingIntro)
-  const loopAmounts = page.locator('.loop-diagram strong')
-  await page.getByText('Borrow USDC', { exact: true }).waitFor()
-  await page.getByText('Swap for ETH', { exact: true }).waitFor()
-  assert.equal(await loopAmounts.count(), 3)
-  await save('login-looper')
-  assert.equal((await button('Lend').boundingBox()).y, lendingTabs.y)
-  assert.equal(await page.locator('.loop-metrics').count(), 0)
+  async function checkStrategy(name, steps, values) {
+    await button(name).click()
+    await checkLendingTab(name)
+    const diagram = page.locator('.strategy-diagram')
+    await diagram.locator('img').evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
+    assert.deepEqual(await page.locator('.strategy-diagram > div > span').allTextContents(), steps)
+    assert.deepEqual(await page.locator('.strategy-values strong').allTextContents(), values)
+  }
+  async function checkRiskTooltip(label) {
+    await button(label).hover()
+    assert.match(await page.getByRole('tooltip').innerText(), /liquidation/i)
+    await button(label).press('Escape')
+    assert.equal(await page.getByRole('tooltip').count(), 0)
+  }
+  await checkStrategy('Loop', ['Supply wstETH', 'Borrow ETH', 'Stake & wrap'], ['3.41%', '1.96%', '4.87%'])
+  await page
+    .getByText('Stake more ETH with borrowed ETH. Earn the spread while staking pays more than borrowing costs.')
+    .waitFor()
+  assert.match(await page.locator('.strategy-diagram strong').nth(1).innerText(), /^\d+\.\d{3}$/)
   await page.getByText('+1.00 wstETH').waitFor()
+  await save('login-looper')
+  await checkRiskTooltip('Example APYs in ETH before fees')
+  await checkStrategy('Short', ['Supply USDC', 'Borrow ETH', 'Sell for USDC'], ['2,000', '1,800', '+200 USDC'])
+  await save('login-short')
+  await checkRiskTooltip('Example in USDC before interest and fees')
+  await button('Lend').click()
+  await checkLendingTab('Lend')
+  assert.equal(await page.locator('.strategy-diagram').count(), 0)
+  assert.equal(await page.locator('.lend-diagram rect').count(), 12)
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Trade perpetual futures, binary options, and event contracts on Ethereum' }).waitFor()
   const venues = page.locator('.derivatives-venues img')
@@ -720,7 +737,7 @@ try {
     await bands.evaluateAll((rows) =>
       rows.every((row) => {
         const { left, right } = row.parentElement.getBoundingClientRect()
-        const portraits = [...row.children].map((img) => img.getBoundingClientRect())
+        const portraits = [...row.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
         return portraits.some((r) => r.left < left + 50) && portraits.some((r) => r.right > right - 50)
       }),
     ),
@@ -741,17 +758,18 @@ try {
   await page.getByText('Collect and create the most valuable digital art.', { exact: true }).waitFor()
   await checkCaption('login-collectibles')
   assert.equal(await page.locator('.nft-prints button').count(), 0)
-  const centers = bands.locator('img:nth-child(4)')
-  const initial = await centers.evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().x))
+  assert.match(await page.locator('.nft-surface').evaluate((el) => getComputedStyle(el).filter), /gallery-lens/)
+  assert.equal(await art.evaluateAll((imgs) => imgs.some((img) => img.getAnimations().length)), false)
+  const initial = await bands.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().x))
   await page.waitForFunction(
-    (start) => [...document.querySelectorAll('.nft-band img:nth-child(4)')].every((img, i) => {
-      const delta = img.getBoundingClientRect().x - start[i]
+    (start) => [...document.querySelectorAll('.nft-band')].every((row, i) => {
+      const delta = row.getBoundingClientRect().x - start[i]
       return i % 2 ? delta > 3 : delta < -3
     }),
     initial,
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  assert.ok(await art.evaluateAll((imgs) => imgs.every((img) => getComputedStyle(img).animationPlayState === 'paused')))
+  assert.ok(await bands.evaluateAll((rows) => rows.every((row) => !row.getAnimations().length)))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button('Domains').click()
   for (const suffix of ['eth', 'gwei', 'wei']) {

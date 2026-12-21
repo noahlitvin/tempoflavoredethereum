@@ -346,38 +346,39 @@
   color: var(--muted);
   margin-bottom: 20px;
 }
-.loop-diagram {
+.strategy-diagram {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   height: 132px;
   align-items: start;
 }
-.loop-diagram > div {
+.strategy-diagram > div {
   display: grid;
   justify-items: center;
   gap: 5px;
 }
-.loop-diagram img {
+.strategy-diagram img {
   width: 30px;
   height: 30px;
   border-radius: 50%;
   object-fit: contain;
 }
-.loop-diagram strong {
+.strategy-diagram strong {
   font-weight: 510;
-  font-size: 19px;
+  font-size: clamp(13px, 4.1vw, 17px);
   line-height: 23px;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.loop-diagram svg {
+.strategy-diagram svg {
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
   color: var(--muted);
 }
-.loop-return {
+.strategy-return {
   position: absolute;
   top: 111px;
   left: 50%;
@@ -386,9 +387,42 @@
   padding: 0 9px;
   background: var(--surface);
 }
-.loop-return b {
+.strategy-return b {
   font-weight: 510;
   color: var(--primary);
+}
+.strategy-values {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 8px;
+  color: var(--muted);
+}
+.strategy-values strong {
+  display: block;
+  font-size: clamp(14px, 4.3vw, 18px);
+  line-height: 24px;
+  font-weight: 510;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.strategy-values > div:last-child strong {
+  color: var(--primary);
+}
+.strategy-caption {
+  max-width: 340px;
+  margin: 16px auto 0;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.login-demo .strategy-assumptions {
+  display: block;
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 .lend-values > div:last-child strong {
   color: var(--primary);
@@ -417,14 +451,10 @@
   --art-gap: 10px;
   position: relative;
   isolation: isolate;
-  display: grid;
-  gap: var(--art-gap);
   width: 380px;
   min-width: 0;
-  padding-block: 16px;
   margin-block: -16px;
   overflow: clip;
-  grid-template-columns: minmax(0, 1fr);
   mask-image: linear-gradient(to right, transparent, #000 14% 86%, transparent);
   pointer-events: none;
   user-select: none;
@@ -438,40 +468,29 @@
     radial-gradient(ellipse 44% 50% at 65% 50%, #62dfec19, transparent),
     radial-gradient(ellipse 48% 50% at 37% 50%, #956aff24, transparent);
 }
-/* Concentric latitude bands. Compress spacing and scale at the sides
-   to suggest depth without ever stretching a portrait. */
+.nft-prints > svg {
+  position: absolute;
+}
+.nft-surface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 16px;
+  gap: var(--art-gap);
+  filter: url(#gallery-lens);
+}
+.nft-band,
+.nft-band > div {
+  display: flex;
+  width: max-content;
+}
 .nft-band {
-  position: relative;
-  height: var(--art-size);
-  width: 416px;
-  justify-self: center;
-  --arc: path('M0 50 Q208 -22 416 50');
+  margin-left: calc(-1 * (var(--art-size) + var(--art-gap)));
 }
-.nft-band:nth-child(2) {
-  width: 446px;
-  --arc: path('M0 31 Q223 7 446 31');
-}
-.nft-band:nth-child(3) {
-  width: 446px;
-  --arc: path('M0 11 Q223 35 446 11');
-}
-.nft-band:nth-child(4) {
-  --arc: path('M0 -8 Q208 64 416 -8');
-}
-.nft-band:nth-child(even) {
-  --direction: normal;
+.nft-band > div {
+  gap: var(--art-gap);
+  padding-right: var(--art-gap);
 }
 .nft-prints img {
-  position: absolute;
-  inset: 0 auto auto 0;
-  offset-path: var(--arc);
-  offset-rotate: 0deg;
-  animation-name: art-drift, art-depth;
-  animation-duration: 32s;
-  animation-timing-function: cubic-bezier(.333, .23, .667, .77), ease-in-out;
-  animation-iteration-count: infinite;
-  animation-direction: var(--direction, reverse);
-  animation-play-state: paused;
   width: var(--art-size);
   height: var(--art-size);
   object-fit: cover;
@@ -486,8 +505,11 @@
   .nft-prints::before {
     animation: art-mist 8s ease-in-out infinite alternate;
   }
-  .nft-prints img {
-    animation-play-state: running;
+  .nft-band {
+    animation: art-drift 32s linear infinite;
+  }
+  .nft-band:nth-child(even) {
+    animation-direction: reverse;
   }
 }
 @keyframes art-mist {
@@ -501,15 +523,7 @@
 }
 @keyframes art-drift {
   to {
-    offset-distance: 100%;
-  }
-}
-@keyframes art-depth {
-  0%, 100% {
-    transform: scale(.74);
-  }
-  50% {
-    transform: scale(1.08);
+    transform: translateX(calc(-100% / 3));
   }
 }
 .domain-names {
@@ -879,6 +893,9 @@
   }
 }
 @media (max-width: 1023px) and (max-height: 640px) {
+  .login-demo:has(.demo-lending) {
+    padding-block: 54px 10px;
+  }
   .login-demo:has(.demo-derivatives) {
     padding-block: 56px 16px;
   }
