@@ -228,6 +228,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  border-radius: 12px;
+  box-shadow:
+    -18px 3px 40px -14px #956aff10,
+    18px 3px 40px -14px #62dfec0c;
 }
 .derivatives-examples > div {
   padding: 12px 12px 0;
@@ -434,25 +438,25 @@
     radial-gradient(ellipse 44% 50% at 65% 50%, #62dfec19, transparent),
     radial-gradient(ellipse 48% 50% at 37% 50%, #956aff24, transparent);
 }
-/* Four arcs across one rounded surface. The outside rows are slightly
-   shorter, bending the columns inward without distorting the portraits. */
+/* Concentric latitude bands. Compress spacing and scale at the sides
+   to suggest depth without ever stretching a portrait. */
 .nft-band {
   position: relative;
   height: var(--art-size);
-  width: 424px;
+  width: 416px;
   justify-self: center;
-  --arc: path('M0 32 Q212 10 424 32');
+  --arc: path('M0 50 Q208 -22 416 50');
 }
 .nft-band:nth-child(2) {
-  width: 438px;
-  --arc: path('M0 25 Q219 17 438 25');
+  width: 446px;
+  --arc: path('M0 31 Q223 7 446 31');
 }
 .nft-band:nth-child(3) {
-  width: 438px;
-  --arc: path('M0 17 Q219 25 438 17');
+  width: 446px;
+  --arc: path('M0 11 Q223 35 446 11');
 }
 .nft-band:nth-child(4) {
-  --arc: path('M0 10 Q212 32 424 10');
+  --arc: path('M0 -8 Q208 64 416 -8');
 }
 .nft-band:nth-child(even) {
   --direction: normal;
@@ -462,7 +466,12 @@
   inset: 0 auto auto 0;
   offset-path: var(--arc);
   offset-rotate: 0deg;
-  animation: art-drift 32s linear infinite var(--direction, reverse) paused;
+  animation-name: art-drift, art-depth;
+  animation-duration: 32s;
+  animation-timing-function: cubic-bezier(.333, .23, .667, .77), ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: var(--direction, reverse);
+  animation-play-state: paused;
   width: var(--art-size);
   height: var(--art-size);
   object-fit: cover;
@@ -493,6 +502,14 @@
 @keyframes art-drift {
   to {
     offset-distance: 100%;
+  }
+}
+@keyframes art-depth {
+  0%, 100% {
+    transform: scale(.74);
+  }
+  50% {
+    transform: scale(1.08);
   }
 }
 .domain-names {
