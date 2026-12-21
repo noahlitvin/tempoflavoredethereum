@@ -1,6 +1,6 @@
 import { DetailTabs } from './DetailTabs'
 import { ExplorerTable, Ghost, GhostRows, RefreshNotice } from './ExplorerTable'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Address, Copy, Hash, Short, State, Time, api, rpc, short, units, useData } from './shared'
@@ -134,13 +134,26 @@ function LiveControl({ live, toggle, pending }: { live: boolean; toggle: () => v
   )
 }
 
+// Only newly mounted rows attach the stable ref. Restart the stagger after
+// each commit, even when the previous page ended partway through a block.
+function useFeedRowDelay() {
+  const index = useRef(0)
+  useLayoutEffect(() => {
+    index.current = 0
+  })
+  return useCallback((row: HTMLTableRowElement | null) => {
+    if (row) row.style.animationDelay = Math.min(index.current++, 10) * 12 + 'ms'
+  }, [])
+}
+
 function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
+  const delay = useFeedRowDelay()
   const maximum = Math.max(1, ...blocks.map((b) => b.transactionCount))
   return blocks.map((b) => {
     const url = '/block/' + Number(b.number)
     const height = fmt(b.number)
     return (
-      <tr key={b.hash}>
+      <tr key={b.hash} ref={delay}>
         <td>
           <Link to={url}>
             <span>{height.slice(0, -3)}</span>
@@ -169,9 +182,9 @@ function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
 }
 
 function ActivityRows({ transactions }: Pick<Feed, 'transactions'>) {
-  // Stable hashes keep existing rows still when polling or appending history.
-  return transactions.map((t, index) => (
-    <tr key={t.hash} style={{ animationDelay: Math.min(index, 10) * 12 + 'ms' }}>
+  const delay = useFeedRowDelay()
+  return transactions.map((t) => (
+    <tr key={t.hash} ref={delay}>
       <td>
         <Hash value={t.hash} to={'/tx/' + t.hash} compact />
       </td>

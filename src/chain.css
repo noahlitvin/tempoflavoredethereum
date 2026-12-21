@@ -69,11 +69,11 @@
   width: 54%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .chain-activity tbody tr:not(.table-ghost) {
-    animation: activity-arrive 380ms cubic-bezier(0.22, 0.8, 0.25, 1) backwards;
+  :is(.chain-activity, .chain-blocks) tbody tr:not(.table-ghost) {
+    animation: feed-arrive 380ms cubic-bezier(0.22, 0.8, 0.25, 1) backwards;
   }
 }
-@keyframes activity-arrive {
+@keyframes feed-arrive {
   from {
     opacity: 0.16;
     transform: translateY(-12px);

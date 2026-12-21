@@ -692,6 +692,7 @@ tbody tr:hover {
 }
 
 .snapshot-date {
+  cursor: help;
   color: color-mix(in srgb, var(--muted) 84%, var(--surface));
   font-size: 12px;
   line-height: 18px;
