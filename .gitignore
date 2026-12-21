@@ -9,3 +9,4 @@ __pycache__/
 *.blend[0-9]*
 
 .vercel/
+docs/animation/preview/

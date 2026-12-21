@@ -1,6 +1,6 @@
 import { DetailTabs } from './DetailTabs'
 import { ExplorerTable, Ghost, GhostRows, RefreshNotice } from './ExplorerTable'
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Address, Copy, Hash, Short, State, Time, api, rpc, short, units, useData } from './shared'
@@ -169,8 +169,9 @@ function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
 }
 
 function ActivityRows({ transactions }: Pick<Feed, 'transactions'>) {
-  return transactions.map((t) => (
-    <tr key={t.hash}>
+  // Stable hashes keep existing rows still when polling or appending history.
+  return transactions.map((t, index) => (
+    <tr key={t.hash} style={{ animationDelay: Math.min(index, 10) * 12 + 'ms' }}>
       <td>
         <Hash value={t.hash} to={'/tx/' + t.hash} compact />
       </td>
@@ -203,9 +204,14 @@ export function Activity() {
   const end = useScrollEnd(!pending && next, () => load(next))
   const head = useData<Feed>(live ? 'recent' : '', () => api('recent'), 12_000)
   const older = useData<Feed>(pending, () => api(pending))
+  const latest = useRef<Transaction | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (!head.data || !live) return
+    // A tall screen may already show two pages. Keep both when a poll repeats the same head.
+    const first = head.data.transactions[0]
+    if (first && latest.current?.hash === first.hash && latest.current.blockHash === first.blockHash) return
+    latest.current = first
     setRows(head.data.transactions)
     setNext(nextPage(head.data))
     load('')
@@ -230,6 +236,7 @@ export function Activity() {
 
   function toggle() {
     if (!live) {
+      latest.current = undefined
       window.scrollTo(0, 0)
       load('')
       setNext('')
