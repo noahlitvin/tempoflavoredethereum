@@ -472,6 +472,9 @@
   position: absolute;
 }
 .nft-surface {
+  /* Keep the lens centered as the mobile viewport crops the gallery. */
+  width: 380px;
+  margin-inline-start: calc(50% - 190px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding-block: 16px;

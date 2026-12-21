@@ -98,8 +98,8 @@ function ArtCarousel() {
       {map && (
         <svg width="0" height="0" aria-hidden="true">
           <filter id="gallery-lens" x="-15%" width="130%" y="0" height="100%" colorInterpolationFilters="sRGB">
-            <feImage href={map} preserveAspectRatio="none" result="lens" />
-            <feDisplacementMap in="SourceGraphic" in2="lens" scale="84" xChannelSelector="R" yChannelSelector="G" />
+            <feImage href={map} x="0" y="0" width="380" height="230" result="lens" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="40" xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </svg>
       )}
