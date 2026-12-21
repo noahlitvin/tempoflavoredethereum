@@ -63,6 +63,17 @@ try {
     assert.equal(await rows.last().evaluate((row) => getComputedStyle(row).animationName), 'none')
     console.log(name, 'initial rows, two appended batches and reduced motion passed')
   }
+
+  // A tall screen needs three RPC pages. All should share one initial stagger.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await page.goto(origin + '/blocks')
+  await rows.nth(29).waitFor()
+  assert.deepEqual(
+    await rows.evaluateAll((items) => items.map((row) => getComputedStyle(row).animationDelay)),
+    Array.from({ length: 30 }, (_, i) => (Math.min(i, 10) * 12) / 1000 + 's'),
+  )
+  console.log('blocks initial viewport filled in one pass')
 } finally {
   await browser.close()
 }

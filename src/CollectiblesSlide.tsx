@@ -56,7 +56,6 @@ const gallery = Array.from({ length: 4 }, (_, row) => {
 
 export function preloadGallery() {
   for (const [, url] of works) preload(url, { as: 'image', fetchPriority: 'low' })
-  galleryCurve()
 }
 
 const names = [
@@ -65,56 +64,22 @@ const names = [
   ['wei', 'Wei Name Service'],
 ]
 
-// A fixed lens bends the rows and columns while the portraits drift beneath it.
-let curveMap: string
-function galleryCurve() {
-  if (curveMap) return curveMap
-  const canvas = document.createElement('canvas')
-  canvas.width = 380
-  canvas.height = 230
-  const ctx = canvas.getContext('2d')!
-  const pixels = ctx.createImageData(canvas.width, canvas.height)
-  for (let y = 0; y < canvas.height; y++) {
-    const v = (2 * y + 1) / canvas.height - 1
-    for (let x = 0; x < canvas.width; x++) {
-      const u = (2 * x + 1) / canvas.width - 1
-      const i = (y * canvas.width + x) * 4
-      pixels.data[i] = 127.5 + u * (92 * v * v + 32 * u * u)
-      pixels.data[i + 1] = 127.5 + v * (92 * u * u + 32 * v * v)
-      pixels.data[i + 3] = 255
-    }
-  }
-  ctx.putImageData(pixels, 0, 0)
-  curveMap = canvas.toDataURL()
-  return curveMap
-}
-
 function ArtCarousel() {
   return (
     <div className="nft-prints">
       {gallery.map((row) => (
         <div key={row[0][0]} className="nft-band">
-          {[0, 1].map((copy) => (
-            <div key={copy} aria-hidden={copy === 1}>
-              {row.map(([name, url]) => (
-                <img key={name} src={url} alt={name} draggable={false} />
-              ))}
-            </div>
+          {row.map(([name, url], index) => (
+            <img
+              key={name}
+              src={url}
+              alt={name}
+              draggable={false}
+              style={{ animationDelay: '-' + (index + 1) * 4 + 's' }}
+            />
           ))}
         </div>
       ))}
-      <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-        <filter id="art-curve" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feImage href={galleryCurve()} result="curve" preserveAspectRatio="none" />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="curve"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            scale="18"
-          />
-        </filter>
-      </svg>
     </div>
   )
 }

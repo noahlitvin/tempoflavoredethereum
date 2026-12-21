@@ -53,18 +53,19 @@ async function run(name, width, height) {
     await page.goto(origin + '/' + name, { waitUntil: 'domcontentloaded' })
     await ghosts.first().waitFor()
     const initial = await frame('Waiting for data')
+    const filling = name === 'blocks' && page.waitForRequest('**/api/recent?height=*')
     start()
-    await rows.first().waitFor()
+    if (filling) {
+      await filling
+      assert.equal(await rows.count(), 0)
+      assert.deepEqual(await frame('Filling viewport'), initial)
+      fill()
+      await rows.nth(19).waitFor()
+    } else await rows.first().waitFor()
     if (name === 'tokens') {
       assert.deepEqual(await frame('Prices ready'), initial)
       stats()
       await rows.first().locator('td').last().filter({ hasText: /\$/ }).waitFor()
-    }
-    if (name === 'blocks') {
-      await ghosts.first().waitFor()
-      assert.deepEqual(await frame('First 10 blocks'), initial)
-      fill()
-      await rows.nth(19).waitFor()
     }
     await page.waitForFunction(() =>
       [...document.querySelectorAll('tbody img')].slice(0, 10).every((img) => img.complete),

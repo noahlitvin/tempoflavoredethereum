@@ -441,6 +441,8 @@ try {
   assert.equal(new Set(txLinks).size, txLinks.length)
   await button('Continue').click()
   await button('Pause').waitFor()
+  // Leave room in the browser's timing buffer for the login preload checks.
+  await page.evaluate(() => performance.clearResourceTimings())
   await link('Log in').click()
   async function checkLoginMethods() {
     await page.getByText('Choose or create an account.', { exact: true }).waitFor()
@@ -465,7 +467,7 @@ try {
   await page.waitForFunction(() => {
     const resources = performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname)
     return (
-      ['/data/lend.json', '/brand/aave.svg', '/brand/veranta.svg', '/brand/models/claude.svg'].every((path) =>
+      ['/data/lend.json', '/brand/aave.svg', '/brand/variational.svg', '/brand/models/claude.svg'].every((path) =>
         resources.includes(path),
       ) && resources.filter((path) => path.startsWith('/brand/collections/')).length >= 32
     )
@@ -652,7 +654,7 @@ try {
   const venues = page.locator('.derivatives-venues img')
   await venues.evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
   assert.deepEqual(await venues.evaluateAll((imgs) => imgs.map((img) => img.alt)), [
-    'Veranta',
+    'Variational',
     'Lighter',
     'Meridian',
     'Trueo',
@@ -714,11 +716,21 @@ try {
     ),
   )
   const galleryTabs = page.locator('.demo-collectibles .demo-groups')
+  assert.ok(
+    await bands.evaluateAll((rows) =>
+      rows.every((row) => {
+        const { left, right } = row.parentElement.getBoundingClientRect()
+        const portraits = [...row.children].map((img) => img.getBoundingClientRect())
+        return portraits.some((r) => r.left < left + 50) && portraits.some((r) => r.right > right - 50)
+      }),
+    ),
+    'Each portrait row should span the gallery',
+  )
   const galleryY = (await galleryTabs.boundingBox()).y
   async function checkCaption(name, gap = 16) {
     const caption = await page.locator('.demo-collectibles p').boundingBox()
     const example = await page
-      .locator('.nft-prints img, .domain-names, .attestation-routes')
+      .locator('.nft-band, .domain-names, .attestation-routes')
       .first()
       .boundingBox()
     assert.equal(example.y - caption.y - caption.height, gap)
@@ -729,16 +741,17 @@ try {
   await page.getByText('Collect and create the most valuable digital art.', { exact: true }).waitFor()
   await checkCaption('login-collectibles')
   assert.equal(await page.locator('.nft-prints button').count(), 0)
-  const initial = await bands.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().x))
+  const centers = bands.locator('img:nth-child(4)')
+  const initial = await centers.evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().x))
   await page.waitForFunction(
-    (start) => [...document.querySelectorAll('.nft-band')].every((row, i) => {
-      const delta = row.getBoundingClientRect().x - start[i]
+    (start) => [...document.querySelectorAll('.nft-band img:nth-child(4)')].every((img, i) => {
+      const delta = img.getBoundingClientRect().x - start[i]
       return i % 2 ? delta > 3 : delta < -3
     }),
     initial,
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  assert.ok(await bands.evaluateAll((rows) => rows.every((row) => !row.getAnimations().length)))
+  assert.ok(await art.evaluateAll((imgs) => imgs.every((img) => getComputedStyle(img).animationPlayState === 'paused')))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button('Domains').click()
   for (const suffix of ['eth', 'gwei', 'wei']) {

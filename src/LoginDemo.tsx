@@ -168,7 +168,7 @@ function TokenSlide({ playing, quotes, error, retry }: SlideProps) {
 }
 
 const derivativeVenues = [
-  ['Veranta', 'Perps'],
+  ['Variational', 'Perps'],
   ['Lighter', 'Perps'],
   ['Meridian', 'Perps and Predict'],
   ['Trueo', 'Predict'],

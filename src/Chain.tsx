@@ -303,6 +303,24 @@ export function Blocks() {
   const next = Number(rows.at(-1)?.number) - 1
   const end = useScrollEnd(height == null && next >= 0 ? next : null, () => setHeight(next), live ? 0 : 160)
 
+  // The RPC returns ten blocks at a time. Keep their placeholders in place
+  // until the visible pages can enter together, even on tall screens.
+  const [revealed, setRevealed] = useState(false)
+  const staging = !revealed && rows.length > 0
+  useLayoutEffect(() => {
+    if (!staging) return
+    const filled = height == null && end.current && end.current.getBoundingClientRect().top > window.innerHeight
+    if (filled || older.error || next < 0) setRevealed(true)
+  }, [staging, older.error, next, height, end])
+  useEffect(() => {
+    if (!staging || height == null) return
+    // If a history request stalls, show the blocks we already have.
+    const timer = window.setTimeout(() => setRevealed(true), 1200)
+    return () => window.clearTimeout(timer)
+  }, [staging, height])
+  const pending = height != null && !older.error
+  const ghosts = !rows.length ? 20 : (staging ? rows.length : 0) + (pending ? 10 : 0)
+
   useEffect(() => {
     // Keep tall viewports filled when the head advances.
     if (data) setRows((current) => joinBlocks(data.blocks, current).slice(0, Math.max(20, current.length)))
@@ -334,7 +352,7 @@ export function Blocks() {
     <>
       <div className="heading">
         <h1>Blocks</h1>
-        {(!error || !!rows.length) && <LiveControl live={live} toggle={toggle} pending={!rows.length} />}
+        {(!error || !!rows.length) && <LiveControl live={live} toggle={toggle} pending={!revealed} />}
       </div>
       {error && (rows.length ? <RefreshNotice retry={retry} /> : <State error={error} retry={retry} />)}
       {(rows.length > 0 || !error) && (
@@ -342,11 +360,11 @@ export function Blocks() {
           name="Blocks"
           className="chain-blocks"
           columns={['Block', 'Hash', 'Transactions', 'Time']}
-          loading={!rows.length || (height != null && !older.error)}
-          ghostCount={rows.length ? 10 : 20}
+          loading={ghosts > 0}
+          ghostCount={ghosts}
           after={older.error ? <State {...older} /> : <div ref={end} style={{ height: 1 }} />}
         >
-          <BlockRows blocks={rows} />
+          {revealed && <BlockRows blocks={rows} />}
         </ExplorerTable>
       )}
     </>
