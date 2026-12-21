@@ -5,11 +5,3 @@
 .demo-lending .lend-diagram {
   padding-top: 32px;
 }
-.venue-help img {
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.65;
-}
-.venue-help button:is(:hover, :focus) img {
-  opacity: 1;
-}

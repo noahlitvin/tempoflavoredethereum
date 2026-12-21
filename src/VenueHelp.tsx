@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './venue-help.css'
 
 type Props = { label: string; description: string; children: ReactNode }
 

@@ -45,16 +45,14 @@ export default function PrivacySlide() {
       <p>Keep your financial activity private while using a public blockchain.</p>
       <Accounts names={['Alice', 'Bob', 'Carol']} />
       <Paths />
-      <div className="privacy-pool">
-        <VenueHelp
-          label="How Tornado Cash and Privacy Pools work"
-          description="Tornado Cash obscures the link between deposits and withdrawals. Privacy Pools also screens deposits."
-        >
-          {marks.map(({ src, size }) => (
-            <img key={src} src={src} alt="" width={size} height={size} />
-          ))}
-        </VenueHelp>
-      </div>
+      <VenueHelp
+        label="How Tornado Cash and Privacy Pools work"
+        description="Tornado Cash obscures the link between deposits and withdrawals. Privacy Pools also screens deposits."
+      >
+        {marks.map(({ src, size }) => (
+          <img key={src} src={src} alt="" width={size} height={size} />
+        ))}
+      </VenueHelp>
       <Paths outgoing />
       <Accounts names={['Dan', 'Eve', 'Faye']} />
       <div className="demo-values">
@@ -67,14 +65,6 @@ export default function PrivacySlide() {
           Withdrawn
         </div>
       </div>
-      <a
-        className="privacy-advisory"
-        href="https://blog.ethereum.org/2026/12/06/bn254-security-warning"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Security advisory
-      </a>
     </div>
   )
 }

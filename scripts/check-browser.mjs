@@ -474,7 +474,19 @@ try {
   })
   await save('login')
   await button('Pause carousel').click()
+  async function venueGlow(control) {
+    const glow = await control.evaluate((el) => ({
+      size: [el.offsetWidth, el.offsetHeight],
+      shadow: getComputedStyle(el).boxShadow,
+      mist: getComputedStyle(el, '::before').backgroundImage,
+    }))
+    assert.deepEqual(glow.size, [72, 40])
+    assert.notEqual(glow.shadow, 'none')
+    assert.equal(glow.mist.match(/radial-gradient/g)?.length, 2)
+    return glow
+  }
   const help = button('How swap prices work')
+  const swapGlow = await venueGlow(help)
   await help.hover()
   await page.getByRole('tooltip').waitFor()
   await save('login-swap')
@@ -623,8 +635,7 @@ try {
   assert.ok(axis.y + axis.height < lendBounds.y)
   const lendHelp = button('How Aave and Morpho work')
   const lendTip = await lendHelp.boundingBox()
-  assert.equal(lendTip.width, swapBounds.width)
-  assert.equal(lendTip.height, swapBounds.height)
+  assert.deepEqual(await venueGlow(lendHelp), swapGlow)
   assert.ok(Math.abs(lendTip.x + lendTip.width / 2 - lendBounds.x - lendBounds.width / 2) < 1)
   assert.ok(Math.abs(lendTip.y + lendTip.height / 2 - lendBounds.y - lendBounds.height / 2) < 1)
   const lendingMarks = lendHelp.locator('img')
@@ -871,7 +882,9 @@ try {
   async function checkPrivacy() {
     await privacy.getByRole('heading', { name: 'Be incognito on Ethereum', exact: true }).waitFor()
     assert.equal(await button('Show Privacy').getAttribute('aria-pressed'), 'true')
-    assert.equal(await privacy.locator('.privacy-pool .venue-help button').count(), 1)
+    assert.equal(await privacy.locator('.venue-help > button').count(), 1)
+    assert.equal(await privacy.getByRole('link').count(), 0)
+    assert.deepEqual(await venueGlow(privacyHelp), swapGlow)
     assert.deepEqual(await privacy.locator('.privacy-accounts span').allTextContents(), [
       'Alice’s account', 'Bob’s account', 'Carol’s account', 'Dan’s account', 'Eve’s account', 'Faye’s account',
     ])
