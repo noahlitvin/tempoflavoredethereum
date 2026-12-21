@@ -57,16 +57,6 @@ export default function PrivacySlide() {
       </VenueHelp>
       <Paths outgoing />
       <Accounts names={['Bob', 'Carol', 'Alice']} other />
-      <div className="demo-values">
-        <div>
-          <strong>1 ETH</strong>
-          Deposited
-        </div>
-        <div>
-          <strong>1 ETH</strong>
-          Withdrawn
-        </div>
-      </div>
     </div>
   )
 }

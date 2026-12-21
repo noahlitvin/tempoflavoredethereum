@@ -45,17 +45,6 @@
 .demo-privacy .venue-help + .privacy-paths {
   margin-bottom: 8px;
 }
-.demo-privacy .demo-values {
-  margin-top: 30px;
-  grid-template-columns: 1fr 1fr;
-}
-.demo-privacy .demo-values > div,
-.demo-privacy .demo-values > div:last-child {
-  text-align: center;
-}
-.demo-privacy .demo-values > div + div {
-  border-left: 1px solid var(--surface-hover);
-}
 @media (max-width: 410px) {
   .privacy-accounts > div {
     flex-direction: column;

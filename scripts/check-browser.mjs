@@ -71,7 +71,7 @@ try {
   await open('/')
   await page
     .getByRole('heading', {
-      name: 'The platform for a neutral uncensorable internet', exact: true,
+      name: 'An uncensored and neutral internet', exact: true,
     })
     .waitFor()
   await save('home')
@@ -893,9 +893,7 @@ try {
     assert.deepEqual(await privacy.locator('.privacy-accounts span').allTextContents(), [
       'Alice’s account', 'Bob’s account', 'Carol’s account', 'Bob’s other account', 'Carol’s other account', 'Alice’s other account',
     ])
-    const values = privacy.locator('.demo-values')
-    assert.deepEqual(await values.locator('strong').allTextContents(), ['1 ETH', '1 ETH'])
-    assert.match(await values.innerText(), /Deposited[\s\S]*Withdrawn/)
+    assert.equal(await privacy.locator('.demo-values').count(), 0)
     assert.equal(await privacy.locator('[data-tooltip]').count(), 1)
     const icons = privacyHelp.locator('img')
     assert.equal(await icons.count(), 2)
@@ -1057,7 +1055,7 @@ try {
   await open('/')
   await page
     .getByRole('heading', {
-      name: 'The platform for a neutral uncensorable internet', exact: true,
+      name: 'An uncensored and neutral internet', exact: true,
     })
     .waitFor()
   await save('home-mobile')
