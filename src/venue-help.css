@@ -2,15 +2,13 @@
   width: fit-content;
   margin: auto;
 }
-.login-demo .venue-help > button {
+.login-demo .demo-glow {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 40px;
   gap: 8px;
   border-radius: 14px;
   background: #14151d;
@@ -19,6 +17,10 @@
     inset 0 0 0 1px #ffffff1a,
     -12px 0 30px -8px #9678ff26,
     12px 0 30px -8px #58ded91c;
+}
+.venue-help > button {
+  width: 72px;
+  height: 40px;
   cursor: help;
 }
 .venue-help img {
@@ -31,27 +33,27 @@
 .venue-help button:is(:hover, :focus) :is(img, svg) {
   opacity: 1;
 }
-.venue-help > button::before,
-.venue-help > button::after {
+.demo-glow::before,
+.demo-glow::after {
   content: '';
   position: absolute;
   z-index: -1;
   inset: -35%;
 }
-.venue-help > button::before {
+.demo-glow::before {
   background:
     radial-gradient(ellipse 32% 66% at 30% 68%, #9370fa50, transparent),
     radial-gradient(ellipse 35% 70% at 76% 36%, #64e6df36, transparent);
 }
-.venue-help > button::after {
+.demo-glow::after {
   opacity: 0.1;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h96v96H0z'/%3E%3C/svg%3E");
 }
 @media (prefers-reduced-motion: no-preference) {
-  .venue-help > button::before {
+  .demo-glow::before {
     animation: demo-mist 5s ease-in-out infinite alternate;
   }
-  .venue-help > button::after {
+  .demo-glow::after {
     animation: venue-grain 12s linear infinite;
   }
 }

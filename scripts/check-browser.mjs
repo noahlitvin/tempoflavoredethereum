@@ -474,16 +474,18 @@ try {
   })
   await save('login')
   await button('Pause carousel').click()
-  async function venueGlow(control) {
+  async function venueGlow(control, size = [72, 40]) {
     const glow = await control.evaluate((el) => ({
       size: [el.offsetWidth, el.offsetHeight],
+      radius: getComputedStyle(el).borderRadius,
       shadow: getComputedStyle(el).boxShadow,
       mist: getComputedStyle(el, '::before').backgroundImage,
     }))
-    assert.deepEqual(glow.size, [72, 40])
+    assert.deepEqual(glow.size, size)
+    assert.equal(glow.radius, '14px')
     assert.notEqual(glow.shadow, 'none')
     assert.equal(glow.mist.match(/radial-gradient/g)?.length, 2)
-    return glow
+    return [glow.shadow, glow.mist]
   }
   const help = button('How swap prices work')
   const swapGlow = await venueGlow(help)
@@ -807,7 +809,7 @@ try {
       return rect.left + rect.width / 2
     }
     const ports = [
-      center(document.querySelector('.demo-agents .derivatives-source')),
+      center(document.querySelector('.agent-label')),
       ...Array.from(targets, center),
     ]
     return paths.map((path) =>
@@ -835,7 +837,8 @@ try {
   ])
   assert.deepEqual(await page.locator('.agent-providers > div').allTextContents(), ['OpenRouter', 'Venice'])
   await page.getByText('Qwen', { exact: true }).waitFor()
-  await page.getByText('Your agent', { exact: true }).waitFor()
+  const agentLabel = page.getByText('Your agent', { exact: true })
+  assert.deepEqual(await venueGlow(agentLabel, [120, 38]), swapGlow)
   const permissions = page.locator('.agent-permissions + svg path')
   const permissionLabels = ['Daily limit', 'Review each']
   assert.deepEqual(await page.locator('.agent-permissions button').allTextContents(), permissionLabels)
@@ -855,14 +858,15 @@ try {
       return rect.left + rect.width / 2
     }
     const buttons = document.querySelectorAll('.demo-agents .demo-groups button')
-    const agent = document.querySelector('.demo-agents .derivatives-source')
+    const agent = document.querySelector('.agent-label')
     return paths.flatMap((path, i) => {
       const x = (distance) => path.getPointAtLength(distance).matrixTransform(path.getScreenCTM()).x
       return [x(0) - center(buttons[i]), x(path.getTotalLength()) - center(agent)]
     })
   })
   assert.ok(offsets.every((offset) => Math.abs(offset) < 0.5))
-  assert.equal(await permissions.first().getAttribute('stroke'), 'var(--primary)')
+  assert.equal(await permissions.first().getAttribute('stroke'), 'var(--text)')
+  assert.equal(await permissions.last().getAttribute('stroke'), 'currentColor')
   await marks.evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
   assert.equal(await button('Daily limit').getAttribute('aria-pressed'), 'true')
   await page.getByRole('heading', { name: 'Session Key' }).waitFor()
@@ -873,7 +877,8 @@ try {
   )
   await save('login-agents')
   await button('Review each').click()
-  assert.equal(await permissions.last().getAttribute('stroke'), 'var(--primary)')
+  assert.equal(await permissions.first().getAttribute('stroke'), 'currentColor')
+  assert.equal(await permissions.last().getAttribute('stroke'), 'var(--text)')
   await page.getByText('You approve each transaction in the app before it’s sent.', { exact: true }).waitFor()
   await save('login-agent-review')
   await button('Next slide').click()
@@ -886,7 +891,7 @@ try {
     assert.equal(await privacy.getByRole('link').count(), 0)
     assert.deepEqual(await venueGlow(privacyHelp), swapGlow)
     assert.deepEqual(await privacy.locator('.privacy-accounts span').allTextContents(), [
-      'Alice’s account', 'Bob’s account', 'Carol’s account', 'Dan’s account', 'Eve’s account', 'Faye’s account',
+      'Alice’s account', 'Bob’s account', 'Carol’s account', 'Bob’s other account', 'Carol’s other account', 'Alice’s other account',
     ])
     const values = privacy.locator('.demo-values')
     assert.deepEqual(await values.locator('strong').allTextContents(), ['1 ETH', '1 ETH'])
@@ -987,7 +992,7 @@ try {
   await page.setViewportSize({ width: 320, height: 568 })
   for (const mode of ['Daily limit', 'Review each']) {
     await button(mode).click()
-    assert.ok(await showcase.evaluate((el) => el.scrollHeight <= el.clientHeight), mode + ' scrolls')
+    assert.ok(await showcase.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth), mode + ' scrolls')
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await save('login-agent-review-mobile')

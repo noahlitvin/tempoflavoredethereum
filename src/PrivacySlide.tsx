@@ -12,11 +12,13 @@ export function preloadPrivacy() {
   for (const { src } of marks) preload(src, { as: 'image' })
 }
 
-function Accounts({ names }: { names: string[] }) {
+function Accounts({ names, other = false }: { names: string[]; other?: boolean }) {
   return (
     <div className="privacy-accounts">
       {names.map((name) => (
-        <span key={name}>{name}’s account</span>
+        <div key={name}>
+          <span>{name}’s {other ? 'other account' : 'account'}</span>
+        </div>
       ))}
     </div>
   )
@@ -54,7 +56,7 @@ export default function PrivacySlide() {
         ))}
       </VenueHelp>
       <Paths outgoing />
-      <Accounts names={['Dan', 'Eve', 'Faye']} />
+      <Accounts names={['Bob', 'Carol', 'Alice']} other />
       <div className="demo-values">
         <div>
           <strong>1 ETH</strong>

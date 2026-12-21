@@ -562,8 +562,11 @@
   box-shadow: 0 0 0 5px #fff;
   border-radius: 5px;
 }
-.demo-agents .derivatives-source {
+.agent-label {
   width: 120px;
+  margin-inline: auto;
+  padding-block: 10px;
+  font-weight: 510;
 }
 .demo-agents .demo-routes {
   margin-top: 0;
@@ -581,6 +584,10 @@
     0 4px 12px #10101808,
     0 1px 3px #1010180d,
     0 0 0 1px var(--border);
+}
+.agent-permissions + .demo-routes {
+  width: 280px;
+  margin-inline: auto;
 }
 .agent-permissions .demo-groups {
   margin: 0;
@@ -696,7 +703,6 @@
   }
   .agent-permissions + .demo-routes {
     height: 32px;
-    width: 100%;
   }
   .demo-agents .demo-routes path {
     vector-effect: non-scaling-stroke;
@@ -755,11 +761,7 @@
   }
   .agent-permissions + .demo-routes {
     /* Keep the dotted paths centred beneath the two tabs. */
-    width: calc((min(100%, 308px) - 28px) * 380 / 280);
-    max-width: none;
-    position: relative;
-    left: 50%;
-    transform: translateX(-50%);
+    width: calc(min(100%, 308px) - 28px);
     height: clamp(18px, 4cqh, 28px);
   }
   .agent-policy {
@@ -780,7 +782,7 @@
     text-align: right;
     overflow-wrap: anywhere;
   }
-  .demo-agents .derivatives-source {
+  .agent-label {
     padding-block: 7px;
   }
   .agent-network {
@@ -828,7 +830,7 @@
   .agent-permissions {
     padding-block: 12px;
   }
-  .demo-agents .derivatives-source {
+  .agent-label {
     padding-block: 5px;
   }
 }

@@ -11,6 +11,7 @@ type RouteProps = {
 export default function DemoRoute({ d, delay = 0, duration = 1.6, selected, variant }: RouteProps) {
   const grid = variant === 'grid'
   const permissions = variant === 'permissions'
+  const permissionColor = selected ? 'var(--text)' : 'currentColor'
   const end = duration / period
   const fade = 0.16 / period
   const timing = { begin: delay + 's', dur: period + 's', repeatCount: 'indefinite' }
@@ -19,12 +20,12 @@ export default function DemoRoute({ d, delay = 0, duration = 1.6, selected, vari
       <path
         d={d}
         fill="none"
-        stroke={grid ? 'var(--border)' : permissions && selected ? 'var(--primary)' : 'currentColor'}
+        stroke={grid ? 'var(--border)' : permissions ? permissionColor : 'currentColor'}
         strokeDasharray="2 4"
         strokeLinecap={grid ? 'butt' : 'round'}
         opacity={permissions && !selected ? 0.45 : 1}
       />
-      <circle className="demo-pulse" r={grid ? 1.9 : 2.5} fill="var(--primary)" stroke="none" opacity="0">
+      <circle className="demo-pulse" r={grid ? 1.9 : 2.5} fill={permissions ? permissionColor : 'var(--primary)'} stroke="none" opacity="0">
         <animateMotion
           {...timing}
           path={d}

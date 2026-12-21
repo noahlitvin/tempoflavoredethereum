@@ -255,7 +255,7 @@ function Routes({
       key={names[active]}
       className="demo-routes"
       aria-hidden="true"
-      viewBox={`0 0 380 ${height}`}
+      viewBox={permissions ? '50 0 280 38' : '0 0 380 64'}
       preserveAspectRatio="none"
     >
       {names.map((name, i) => {
@@ -380,7 +380,7 @@ function AgentSlide() {
         active={limited ? 0 : 1}
         layer="permissions"
       />
-      <div className="derivatives-source">
+      <div className="agent-label demo-glow">
         <Bot size={18} strokeWidth={1.6} />
         Your agent
       </div>
