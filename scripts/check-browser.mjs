@@ -71,7 +71,7 @@ try {
   await open('/')
   await page
     .getByRole('heading', {
-      name: 'An uncensored and neutral internet', exact: true,
+      name: 'A platform for an uncensored and neutral internet', exact: true,
     })
     .waitFor()
   await save('home')
@@ -1055,7 +1055,7 @@ try {
   await open('/')
   await page
     .getByRole('heading', {
-      name: 'An uncensored and neutral internet', exact: true,
+      name: 'A platform for an uncensored and neutral internet', exact: true,
     })
     .waitFor()
   await save('home-mobile')
