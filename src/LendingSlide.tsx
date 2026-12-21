@@ -102,11 +102,23 @@ function BorrowDiagram({ mode, quotes }: Props & { mode: Exclude<Mode, 'Lend'> }
   const ethPrice = price(wrappedEth.address)
   const debt = stakedPrice && ethPrice ? (stakedPrice / ethPrice).toFixed(3) : '—'
   const values = short
-    ? [['2,000', 'Sold for'], ['1,800', 'Bought back'], ['+200 USDC', 'Gross profit']]
+    ? [
+        ['2,000', 'Sold for'],
+        ['1,800', 'Bought back'],
+        [
+          '+200 USDC',
+          'Gross profit',
+          'The example excludes borrowing interest and fees. If ETH rises, buying it back costs more. A large price rise can trigger liquidation.',
+        ],
+      ]
     : [
-        [stakingApy.toFixed(2) + '%', 'Staking'],
-        [ethBorrowApy.toFixed(2) + '%', 'Borrow cost'],
-        [loopApy.toFixed(2) + '%', '2× loop'],
+        [stakingApy.toFixed(2) + '%', 'Est. Staking'],
+        [ethBorrowApy.toFixed(2) + '%', 'Est. Borrowing Cost'],
+        [
+          loopApy.toFixed(2) + '%',
+          '2× loop',
+          'Estimated annual returns in ETH before fees, using Dec 21, 2026 rates and fixed relative prices. At 2×, two units earn staking rewards and one incurs interest. Rates can change and liquidation is possible.',
+        ],
       ]
   return (
     <div className="strategy-preview demo-panel">
@@ -137,26 +149,24 @@ function BorrowDiagram({ mode, quotes }: Props & { mode: Exclude<Mode, 'Lend'> }
         </span>
       </div>
       <div className="strategy-values">
-        {values.map(([amount, label]) => (
+        {values.map(([amount, label, tooltip]) => (
           <div key={label}>
             <strong>{amount}</strong>
-            {label}
+            {tooltip ? (
+              <button className="strategy-help" data-tooltip={tooltip}>
+                {label}
+              </button>
+            ) : (
+              <span>{label}</span>
+            )}
           </div>
         ))}
       </div>
       <div className="strategy-caption">
         {short
-          ? 'Sell borrowed ETH. If the price falls, buy it back for less and repay the loan.'
+          ? 'Sell borrowed ETH. If the price falls, you can profit by buying back and repaying.'
           : 'Stake more ETH with borrowed ETH. Earn the spread while staking pays more than borrowing costs.'}
       </div>
-      <button
-        className="strategy-assumptions"
-        data-tooltip={short
-          ? 'If ETH rises, buying it back costs more. Borrowing interest and fees reduce returns. A large price rise can trigger liquidation.'
-          : 'At 2×, two units earn staking rewards and one incurs interest. This example holds Dec 21, 2026 rates and relative prices fixed. Higher borrowing costs can erase the spread. Falling collateral value can trigger liquidation.'}
-      >
-        {short ? 'Example in USDC before interest and fees' : 'Example APYs in ETH before fees'}
-      </button>
     </div>
   )
 }

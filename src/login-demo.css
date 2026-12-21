@@ -393,7 +393,7 @@
 }
 .strategy-values {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr minmax(max-content, 1fr) 1fr;
   margin-top: 8px;
   color: var(--muted);
 }
@@ -414,12 +414,8 @@
   text-wrap: balance;
   color: var(--muted);
 }
-.login-demo .strategy-assumptions {
-  display: block;
-  margin: 8px auto 0;
+.login-demo .strategy-help {
   color: var(--muted);
-  font-size: 11px;
-  line-height: 16px;
   cursor: help;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
