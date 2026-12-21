@@ -12,9 +12,20 @@ export type Stage = (typeof stages)[number][0]
 
 export type NetworkGroups = Record<Stage, string[]>
 
-function networkTip(chains?: string[]) {
+const dollars = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumSignificantDigits: 3,
+})
+
+function networkTip(chains?: string[], tvls?: Record<string, number>) {
   if (!chains?.length) return { 'data-tooltip': chains ? 'No matching L2s' : 'Select networks' }
-  return { 'data-tooltip': chains.join('\n'), 'data-network-list': true }
+  const rows = chains
+    .map((chain) => ({ chain, tvl: tvls?.[chain] }))
+    .sort((a, b) => (b.tvl ?? -1) - (a.tvl ?? -1))
+    .map(({ chain, tvl }) => [chain, tvl == null ? '—' : dollars.format(tvl)])
+  return { 'data-tooltip': JSON.stringify(rows), 'data-network-list': true }
 }
 
 export function useChainScope() {
@@ -23,7 +34,9 @@ export function useChainScope() {
   return stages.find(([key]) => key === params.get('stage'))?.[0] ?? 'all'
 }
 
-export function ChainSelector({ groups }: { groups?: NetworkGroups }) {
+type ChainSelectorProps = { groups?: NetworkGroups; chainTvls?: Record<string, number> }
+
+export function ChainSelector({ groups, chainTvls }: ChainSelectorProps) {
   const stage = useChainScope()
   const [, setParams] = useSearchParams()
   function choose(value: Stage | null) {
@@ -89,7 +102,7 @@ export function ChainSelector({ groups }: { groups?: NetworkGroups }) {
         className="btn"
         ref={trigger}
         type="button"
-        {...networkTip(stage ? groups?.[stage] : undefined)}
+        {...networkTip(stage ? groups?.[stage] : undefined, chainTvls)}
         aria-label={[network, qualifier].filter(Boolean).join(' · ')}
         aria-controls="stage-options"
         aria-expanded={open}
@@ -113,7 +126,7 @@ export function ChainSelector({ groups }: { groups?: NetworkGroups }) {
             className="btn"
             key={key}
             aria-pressed={stage === key}
-            {...networkTip(groups?.[key])}
+            {...networkTip(groups?.[key], chainTvls)}
             disabled={groups?.[key].length === 0}
             onClick={() => choose(key)}
           >

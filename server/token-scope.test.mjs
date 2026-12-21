@@ -10,6 +10,30 @@ test('the curated list contains unique mainnet address identifiers', () => {
   assert.equal(new Set(catalog.map((t) => t.address)).size, catalog.length)
 })
 
+test('token quotes use one cutoff and reject unrelated stablecoins with matching symbols', async () => {
+  const urls = []
+  const { rows } = await tokens(async (url, project) => {
+    urls.push(new URL(url))
+    const peggedAssets = []
+    const coins = {}
+    for (const [symbol, id] of [['USDS', '209'], ['BOLD', '269']]) {
+      const address = catalog.find((token) => token.symbol === symbol).address
+      coins['ethereum:' + address] = { price: 1 }
+      for (const value of ['other', id]) {
+        peggedAssets.push({
+          id: value, symbol, pegType: 'peggedUSD', chainCirculating: { Ethereum: {} },
+          circulating: { peggedUSD: value === id ? 7 : 99 },
+        })
+      }
+    }
+    return project({ coins, peggedAssets })
+  })
+  const prices = urls.find((url) => url.pathname.startsWith('/prices/historical/'))
+  const changes = urls.find((url) => url.pathname.startsWith('/percentage/'))
+  assert.equal(prices.pathname.split('/')[3], changes.searchParams.get('timestamp'))
+  for (const symbol of ['USDS', 'BOLD']) assert.equal(rows.find((row) => row.symbol === symbol).mcap, 7)
+})
+
 test('stablecoin caps use token supply in the matching peg and a USD quote', async () => {
   const fixtures = [
     ['EURC', 'peggedEUR', 80, 1.25],

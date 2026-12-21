@@ -21,24 +21,47 @@
   max-width: min(440px, 100vw - 24px);
 }
 #explorer-tooltip.networks {
-  max-width: min(564px, 100vw - 24px);
+  max-width: calc(100vw - 24px);
   padding: 10px 14px;
   text-align: left;
   pointer-events: auto;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#explorer-tooltip ul {
-  margin: 0;
-  padding: 0;
-  column-gap: 16px;
+#explorer-tooltip.networks > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 194px;
+  align-items: start;
+  gap: 24px;
+  border-block: 1px solid #dcdce1;
 }
-#explorer-tooltip li {
-  list-style: disc inside;
-  break-inside: avoid;
+#explorer-tooltip table {
+  font-size: inherit;
+  line-height: inherit;
 }
-#explorer-tooltip li::marker {
-  color: #83838b;
+#explorer-tooltip :is(th, td) {
+  padding: 1px 0;
+  height: auto;
+  box-shadow: none;
+}
+#explorer-tooltip th {
+  padding-block: 4px;
+  color: #63636c;
+}
+#explorer-tooltip :is(th, td):first-child {
+  width: 24px;
+  color: #767680;
+}
+#explorer-tooltip :is(th, td):last-child {
+  padding-left: 8px;
+  text-align: right;
+}
+#explorer-tooltip tr:hover {
+  background: transparent;
+}
+#explorer-tooltip tbody tr:last-child td {
+  padding-bottom: 5px;
 }
 [data-network-list] {
   user-select: none;

@@ -23,6 +23,10 @@ const label = (s) => typeof s === 'string' && s.trim().length > 0
 function validateMarket(market, stage) {
   check(market.stage === stage, 'Wrong stage for ' + stage)
   check(market.groups['0'].length && market.groups['1'].length, 'Missing L2 ratings')
+  const { chainTvls, groups } = market
+  check(chainTvls.Ethereum === market.tvl, 'Mainnet TVL mismatch')
+  const total = groups[stage].reduce((sum, chain) => sum + (chainTvls[chain] ?? 0), chainTvls.Ethereum)
+  check(Math.abs(total - market.combined.tvl) < 0.01, 'Network TVL mismatch in stage ' + stage)
   for (const scope of [market, market.combined]) {
     check([scope.tvl, scope.volume24h, scope.openInterest].every(positive), 'Missing network summary')
     check(scope.count === scope.protocols.length && scope.count > 0, 'Missing protocols')

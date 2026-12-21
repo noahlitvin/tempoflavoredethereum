@@ -411,14 +411,27 @@
 .nft-prints {
   --art-size: 42px;
   --art-gap: 10px;
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: var(--art-gap);
   width: 380px;
   min-width: 0;
+  padding-block: 16px;
+  margin-block: -16px;
   overflow: clip;
   mask-image: linear-gradient(to right, transparent, #000 14% 86%, transparent);
   pointer-events: none;
   user-select: none;
+}
+.nft-prints::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12%;
+  background:
+    radial-gradient(ellipse 36% 48% at 65% 54%, #62dfec20, transparent),
+    radial-gradient(ellipse 42% 48% at 37% 49%, #956aff30, transparent);
 }
 .nft-band,
 .nft-band > div {
@@ -438,18 +451,33 @@
   object-fit: cover;
   border-radius: 50%;
   background: var(--surface-hover);
-  box-shadow: 0 2px 6px #0003;
+  box-shadow:
+    -3px 3px 12px #a17bff28,
+    3px 2px 10px #76dff522,
+    0 1px 3px #0003;
 }
 .nft-prints img[alt='CryptoPunks'] {
   background: #638596;
   image-rendering: pixelated;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .nft-prints::before {
+    animation: art-mist 8s ease-in-out infinite alternate;
+  }
   .nft-band {
     animation: art-drift 32s linear infinite;
   }
   .nft-band:nth-child(even) {
     animation-direction: reverse;
+  }
+}
+@keyframes art-mist {
+  from {
+    transform: translateX(-7%);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateX(7%);
   }
 }
 @keyframes art-drift {

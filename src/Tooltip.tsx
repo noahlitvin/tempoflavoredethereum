@@ -1,18 +1,36 @@
 import { useEffect, useRef } from 'react'
 import './tooltip.css'
 
-function positionNetworks(tip: HTMLElement, rect: DOMRect, names: string[]) {
-  const list = document.createElement('ul')
-  for (const name of names) {
-    const item = document.createElement('li')
-    item.textContent = name
-    list.append(item)
-  }
-  tip.replaceChildren(list)
-  tip.scrollTop = 0
+function positionNetworks(tip: HTMLElement, rect: DOMRect, rows: [string, string][]) {
   const below = matchMedia('(max-width: 1023px)').matches
-  const columns = names.length > 30 ? (below ? 2 : 4) : names.length > 10 ? 2 : 1
-  list.style.columnCount = String(columns)
+  const available = (below ? rect.right : rect.left) - 16
+  const preferred = rows.length > 30 ? 3 : rows.length > 10 ? 2 : 1
+  const columns = Math.min(preferred, Math.max(1, Math.floor(available / 230)))
+  const tables = document.createElement('div')
+  // Keep the rank sequence vertical in each column, balancing the final rows.
+  for (let i = 0; i < columns; i++) {
+    const table = document.createElement('table')
+    const header = table.createTHead().insertRow()
+    for (const label of ['#', 'Chain', 'TVL']) {
+      const th = document.createElement('th')
+      th.scope = 'col'
+      th.textContent = label
+      header.append(th)
+    }
+    const body = table.createTBody()
+    const start = Math.ceil((i * rows.length) / columns)
+    const end = Math.ceil(((i + 1) * rows.length) / columns)
+    for (let rank = start; rank < end; rank++) {
+      const [chain, amount] = rows[rank]
+      const row = body.insertRow()
+      row.insertCell().textContent = String(rank + 1)
+      row.insertCell().textContent = chain
+      row.insertCell().textContent = amount
+    }
+    tables.append(table)
+  }
+  tip.replaceChildren(tables)
+  tip.scrollTop = 0
   tip.style.maxHeight = (below ? innerHeight - rect.bottom - 16 : innerHeight - 16) + 'px'
   const { offsetWidth: width, offsetHeight: height } = tip
   const top = below ? rect.bottom + 8 : Math.min(rect.top + (rect.height - height) / 2, innerHeight - height - 8)
@@ -37,6 +55,7 @@ export default function Tooltip() {
       active?.removeAttribute('aria-describedby')
       active = null
       tip.hidden = true
+      tip.replaceChildren()
       tip.style.maxHeight = ''
     }
     function position() {
@@ -47,7 +66,7 @@ export default function Tooltip() {
       tip.classList.toggle('wide', !networks && text.length > 200)
       tip.hidden = false
       const rect = active.getBoundingClientRect()
-      if (networks) return positionNetworks(tip, rect, text.split('\n'))
+      if (networks) return positionNetworks(tip, rect, JSON.parse(text))
       tip.textContent = text
       const { offsetWidth: width, offsetHeight: height } = tip
       const center = rect.left + (rect.width - width) / 2

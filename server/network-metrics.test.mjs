@@ -33,7 +33,8 @@ test('metrics use one feed per measure and only the selected chain breakdowns', 
     ],
   }
   const mock = t.mock.fn(marketSource({ chains, metrics }))
-  const scope = await loadNetworkMetrics(mock)
+  const { scope, chainTvls } = await loadNetworkMetrics(mock)
+  assert.deepEqual(chainTvls, { Ethereum: 100, 'OP Mainnet': 32, Base: 5 })
   const mainnet = scope(new Set())
   const combined = scope(ethereumL2s)
   assert.equal(mock.mock.callCount(), 7)
@@ -68,7 +69,7 @@ test('metrics use one feed per measure and only the selected chain breakdowns', 
 
 test('missing metrics stay distinct from a reported zero', async () => {
   const metrics = { dexs: [{ slug: 'venue', breakdown24h: { base: { spot: 0 } } }] }
-  const scope = await loadNetworkMetrics(marketSource({ metrics }))
+  const { scope } = await loadNetworkMetrics(marketSource({ metrics }))
   const mainnet = scope(new Set())
   const combined = scope(ethereumL2s)
   assert.deepEqual(mainnet, {
@@ -105,7 +106,8 @@ test('changing L2 stages reuses chain figures and resolves adapter aliases', asy
   }
   const metrics = { dexs: [venue], 'open-interest': [venue] }
   const mock = t.mock.fn(marketSource({ chains, metrics }))
-  const scope = await loadNetworkMetrics(mock)
+  const { scope, chainTvls } = await loadNetworkMetrics(mock)
+  assert.deepEqual(chainTvls, { Ethereum: 20, 'OP Mainnet': 10, 'World Chain': 15, 'ZKsync Era': 7 })
   const all = scope(ethereumL2s)
   const op = scope(new Set(['OP Mainnet', 'World Chain']))
   const zk = scope(new Set(['ZKsync Era']))
@@ -134,7 +136,7 @@ test('perps and options use selected-chain notional volume, separate from DEX tr
       { slug: 'options-only', breakdown24h: { base: { options: 9 } } },
     ],
   }
-  const scope = await loadNetworkMetrics(marketSource({ metrics }))
+  const { scope } = await loadNetworkMetrics(marketSource({ metrics }))
   const mainnet = scope(new Set())
   const combined = scope(new Set(['Base']))
   assert.equal(mainnet.derivativeVolumes.get('venue'), 16)
@@ -149,15 +151,15 @@ test('perps and options use selected-chain notional volume, separate from DEX tr
 test('bridge volume counts a transfer once and omits ambiguous routes', async () => {
   const route = { ethereum: { sent: 5 }, arbitrum: { received: 5 } }
   const bridges = [
-    { slug: 'two', total24h: 5, breakdown24h: route },
-    { slug: 'three', total24h: 8, breakdown24h: { ...route, solana: { volume: 3 } } },
+    { slug: 'two', total24h: 13, totalLastFullDay: 5, breakdown24h: route },
+    { slug: 'three', totalLastFullDay: 8, breakdown24h: { ...route, solana: { volume: 3 } } },
     {
       slug: 'hyperliquid',
       total24h: 4,
       breakdown24h: { arbitrum: { sent: 4 }, hyperliquid: { received: 4 } },
     },
   ]
-  const scope = await loadNetworkMetrics(marketSource({ metrics: { bridges } }))
+  const { scope } = await loadNetworkMetrics(marketSource({ metrics: { bridges } }))
   const mainnet = scope(new Set())
   const combined = scope(ethereumL2s)
   assert.deepEqual(

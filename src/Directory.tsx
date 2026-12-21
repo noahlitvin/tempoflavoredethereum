@@ -314,7 +314,7 @@ export function Protocols() {
             </button>
           ))}
         </div>
-        <ChainSelector groups={data?.groups} />
+        <ChainSelector groups={data?.groups} chainTvls={data?.chainTvls} />
       </div>
       <Directory
         key={category + stage}

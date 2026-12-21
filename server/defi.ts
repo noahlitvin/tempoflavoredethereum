@@ -131,7 +131,7 @@ export async function loadDefi(source: SnapshotSource) {
   const derivative = /^(Derivatives|Options|Interest Rate Derivatives)$/i
   function rankings(networks: Set<string>) {
     const { volumes, transfers, derivativeVolumes, predictionVolumes, interestBySlug, ...summary } =
-      networkMetrics(networks)
+      networkMetrics.scope(networks)
     const eligible = []
     for (const { balances, ...p } of bySlug.values()) {
       let l2: number | null = null
@@ -175,7 +175,7 @@ export async function loadDefi(source: SnapshotSource) {
 
   const mainnet = rankings(new Set())
   function markets(stage: keyof typeof groups) {
-    return { ...mainnet, combined: rankings(new Set(groups[stage])), stage, groups }
+    return { ...mainnet, combined: rankings(new Set(groups[stage])), stage, groups, chainTvls: networkMetrics.chainTvls }
   }
   return { stats: tokenStats(caps, pools.volumes, fallback), rates: pools.rates, markets }
 }

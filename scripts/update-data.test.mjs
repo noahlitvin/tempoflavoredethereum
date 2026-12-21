@@ -57,7 +57,13 @@ function fixture({ hostname, pathname }) {
   }
   if (pathname === '/v1/projects')
     return [{ name: 'Base', id: 'base', layer: 'layer2', isArchived: false, isUnderReview: false, stage: 'Stage 1' }]
-  if (pathname === '/v2/chains') return [{ name: 'Ethereum', tvl: 100 }, { name: 'Base', tvl: 20 }]
+  if (pathname === '/v2/chains') return [
+    { name: 'Ethereum', tvl: 100 },
+    { name: 'Base', tvl: 20 },
+    { name: 'Optimism', tvl: 10 },
+    { name: 'Scroll', tvl: 0 },
+    { name: 'Solana', tvl: 300 },
+  ]
   if (pathname.startsWith('/v2/metrics/'))
     return { protocols: [{ slug: 'usdc', breakdown24h: { ethereum: { spot: 5 }, base: { spot: 1 } } }] }
   throw new Error('Unexpected feed ' + pathname)
@@ -102,7 +108,8 @@ test('one request per feed builds a complete set of public snapshots with matchi
     const data = JSON.parse(read('markets-' + stage + '.json'))
     assert.equal(data.stage, stage)
     assert.equal(data.tvl, 100)
-    assert.equal(data.combined.tvl, stage === '2' ? 100 : 120)
+    assert.deepEqual(data.chainTvls, { Ethereum: 100, Base: 20, 'OP Mainnet': 10, Scroll: 0 })
+    assert.equal(data.combined.tvl, { all: 130, 0: 120, 1: 120, 2: 100 }[stage])
   }
   publishData(dir, await collectData())
   assert.equal(request.mock.callCount(), 28)

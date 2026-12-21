@@ -4,7 +4,7 @@ import type { SnapshotSource } from './feed.ts'
 type Chain = { name: string; tvl: number }
 type Venue = {
   slug: string
-  total24h?: number
+  totalLastFullDay?: number
   protocolType?: string
   breakdown24h?: Record<string, Record<string, number> | null> | null
 }
@@ -62,7 +62,8 @@ function venueRows({ protocols }: { protocols: Venue[] }) {
         slug: p.slug,
         amounts,
         chains: Object.keys(p.breakdown24h ?? {}).length,
-        total: p.total24h,
+        // Only the completed daily total covers the same window as breakdown24h.
+        total: p.totalLastFullDay,
       })
   }
   return rows
@@ -109,7 +110,7 @@ export async function loadNetworkMetrics(source: SnapshotSource) {
     source('https://api.llama.fi/v2/metrics/dexs?category=prediction-market', venueRows),
   ])
   const derivativeRows = [...perpRows, ...optionRows]
-  return function scope(selected: Set<string>) {
+  function scope(selected: Set<string>) {
     const eth = chains.get('Ethereum') ?? null
     const l2s = [...chains].filter(([name]) => selected.has(name) && name !== 'Ethereum')
     const available = eth != null && (selected.size === 0 || l2s.length > 0)
@@ -126,4 +127,6 @@ export async function loadNetworkMetrics(source: SnapshotSource) {
       interestBySlug,
     }
   }
+  // Keep every reported network available when previewing a different stage.
+  return { scope, chainTvls: Object.fromEntries(chains) }
 }

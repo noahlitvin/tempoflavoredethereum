@@ -12,7 +12,12 @@ type TokenQuote = Quote & {
 type Stats = Record<string, { mcap: number | null; volume: number | null }>
 export type Rates = { apy: number | null; morphoApy: number | null }
 
-type Market = Scope & { updatedAt: string; combined: Scope; groups: NetworkGroups }
+type Market = Scope & {
+  updatedAt: string
+  combined: Scope
+  groups: NetworkGroups
+  chainTvls: Record<string, number>
+}
 export type Scope = MarketRows & {
   exchanges: MarketRows
   lending: MarketRows

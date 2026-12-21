@@ -36,7 +36,7 @@ export default function DesignPreview() {
           </header>
           <h2 id="design-title">{projectTitle}</h2>
           <p id="design-invite">
-            Want to help productionize this app?
+            Want to productionize this app?
             <br />
             <a href="https://x.com/noahlitvin" target="_blank" rel="noreferrer">
               DM me

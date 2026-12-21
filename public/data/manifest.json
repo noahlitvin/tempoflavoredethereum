@@ -1,33 +1,33 @@
 {
-  "updatedAt": "2026-12-21T14:49:01.418Z",
+  "updatedAt": "2026-12-21T18:08:49.267Z",
   "files": {
     "tokens.json": {
-      "bytes": 4849,
-      "sha256": "b22e4418152ac9123a751554de9d7887136df86d92c23cc74c399b23011d5725"
+      "bytes": 4813,
+      "sha256": "5c22cf5f795a55e7308712ab0fde203387f73237bae6135032a6469fbff834c8"
     },
     "token-stats.json": {
-      "bytes": 177463,
-      "sha256": "66542213bb98745d69adce2dbe396b027e1cd9a2c116076878e01b2a2bca0f15"
+      "bytes": 177284,
+      "sha256": "9f09dee84fa5ce33920215b6a8bde8f3a3bb28b43ee5d99ba58a0035f6a289a0"
     },
     "lend.json": {
       "bytes": 75,
-      "sha256": "df4734331c66d7156c7ab72906207cec571f083eed0e45ac5d7c46e7428ac4ac"
+      "sha256": "d36681a589e6da4f9d6dc6879173d326b1eb1ee279ed64de4d5b47e883b149fe"
     },
     "markets-all.json": {
-      "bytes": 1690415,
-      "sha256": "db14c116d5d93f7fc71ce9de6c37e93c87fccd4d33777fe1cb35a22773733f40"
+      "bytes": 1691789,
+      "sha256": "a02acc2a3abb8034bb350996175873e454d5d0ede22287da1e57735089af3ac1"
     },
     "markets-0.json": {
-      "bytes": 1409830,
-      "sha256": "da74dd075f727b166ac8e9174b7b401e7dbe58e4936a845a167448e5bb0135ab"
+      "bytes": 1411159,
+      "sha256": "01183f15423eabca44a455fb90f7d502a6d6b3d470dbdfa909ceef3e50ac8496"
     },
     "markets-1.json": {
-      "bytes": 1304845,
-      "sha256": "7fe3153c65cf659c44b5fe083895a13a196e6a6340fe4407da941d691c1f19f9"
+      "bytes": 1306198,
+      "sha256": "7acf4b5ca6bc753eb55e8fe56f553cda688ca1f187ede64daf363f3cc880961e"
     },
     "markets-2.json": {
-      "bytes": 1094763,
-      "sha256": "e750e7baa5df223dda12afd173c286db91af1ce76c8190b1bae4a2709eb4eb24"
+      "bytes": 1095970,
+      "sha256": "d0235fd70c4e03dd32f9f624676aec298efda11996c236c898957571bfde317a"
     }
   },
   "coverage": {
@@ -48,6 +48,6 @@
     "protocols-2": 1480,
     "protocols-all": 2892,
     "stablecoins.llama.fi/stablecoins": 491,
-    "yields.llama.fi/pools": 8645
+    "yields.llama.fi/pools": 8627
   }
 }

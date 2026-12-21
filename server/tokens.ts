@@ -11,6 +11,7 @@ const urls = catalog
 
 type Coins<T> = { coins: Record<string, T> }
 type Stablecoin = {
+  id: string
   symbol: string
   pegType: string
   chainCirculating?: { Ethereum?: unknown }
@@ -18,9 +19,12 @@ type Stablecoin = {
 }
 
 export async function tokens(source: SnapshotSource) {
+  // Bind both endpoints to one cutoff so differently cached "current" feeds
+  // can't pair a fresh price with yesterday's percentage window.
+  const at = Math.floor(Date.now() / 1000)
   const [prices, changes, stable] = await Promise.all([
-    source('https://coins.llama.fi/prices/current/' + urls, (r: Coins<{ price: number }>) => r.coins),
-    source('https://coins.llama.fi/percentage/' + urls + '?period=24h', (r: Coins<number>) => r.coins),
+    source(`https://coins.llama.fi/prices/historical/${at}/${urls}`, (r: Coins<{ price: number }>) => r.coins),
+    source(`https://coins.llama.fi/percentage/${urls}?period=24h&timestamp=${at}`, (r: Coins<number>) => r.coins),
     source(
       'https://stablecoins.llama.fi/stablecoins?includePrices=true',
       (r: { peggedAssets: Stablecoin[] }) => r.peggedAssets,
@@ -29,8 +33,11 @@ export async function tokens(source: SnapshotSource) {
   const rows = catalog.map((token) => {
     const key = 'ethereum:' + token.address
     const peg = token.symbol === 'EURC' ? 'peggedEUR' : 'peggedUSD'
+    // Sky and Liquity share tickers with unrelated stablecoins on mainnet.
+    const id = token.symbol === 'USDS' ? '209' : token.symbol === 'BOLD' ? '269' : undefined
     const asset = stable.find(
-      (s) => s.symbol === token.symbol && s.pegType === peg && s.chainCirculating?.Ethereum,
+      (s) => s.symbol === token.symbol && s.pegType === peg && s.chainCirculating?.Ethereum &&
+        (!id || String(s.id) === id),
     )
     const price = prices[key]?.price ?? null
     const supply = asset?.circulating?.[peg]
