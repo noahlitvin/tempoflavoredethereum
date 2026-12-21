@@ -289,7 +289,7 @@
   background: #f7931a;
 }
 .election-event strong::before {
-  background: linear-gradient(#ef626c 10%, #f3f4fa 50%, #608fff 90%);
+  background: linear-gradient(#ef626c 35%, #f3f4fa 50%, #608fff 65%);
 }
 .derivatives-examples .position-badge {
   border-radius: 6px;
