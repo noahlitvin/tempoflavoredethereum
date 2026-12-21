@@ -4,7 +4,7 @@ import { FilePenLine, Globe } from 'lucide-react'
 import DemoRoute from './DemoRoute'
 
 const items = [
-  { label: 'NFTs', caption: 'Collect the most valuable digital art.' },
+  { label: 'NFTs', caption: 'Collect and create the most valuable digital art.' },
   { label: 'Domains', caption: 'Give your Ethereum account a readable name.' },
   {
     label: 'Attestations',
