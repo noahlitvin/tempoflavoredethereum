@@ -12,10 +12,13 @@ const collateral = catalog.find((t) => t.symbol === 'wstETH')!
 const borrowed = catalog.find((t) => t.symbol === 'USDC')!
 const wrappedEth = catalog.find((t) => t.symbol === 'WETH')!
 
-const venues = ['/brand/aave.svg', '/brand/morpho.svg']
+const venues = [
+  { src: '/brand/aave.svg', size: 20 },
+  { src: '/brand/morpho.svg', size: 16 },
+]
 
 export function preloadLending() {
-  for (const src of venues) preload(src, { as: 'image' })
+  for (const { src } of venues) preload(src, { as: 'image' })
   for (const token of [collateral, borrowed]) {
     preload(tokenLogoUrl(token), { as: 'image', referrerPolicy: 'no-referrer' })
   }
@@ -62,8 +65,8 @@ function LendDiagram({ rates }: { rates: Rates | null | undefined }) {
           label="How lending interest is estimated"
           description="The estimate averages USDC supply rates from Aave’s V3 Core pool and the Gauntlet USDC Prime vault on Morpho."
         >
-          {venues.map((src) => (
-            <img key={src} src={src} width="20" height="20" alt="" />
+          {venues.map(({ src, size }) => (
+            <img key={src} src={src} width={size} height={size} alt="" />
           ))}
         </VenueHelp>
         <div aria-live="polite">
