@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="preload" href="/brand/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      if (location.pathname !== '/') {
+        document.documentElement.style.backgroundColor = '#08090a'
+      } else if (
+        matchMedia('(max-aspect-ratio: 3/4)').matches &&
+        !['1', 'original', 'still'].includes(new URLSearchParams(location.search).get('motion'))
+      ) {
+        // Start the portrait poster before the application bundle arrives.
+        const poster = document.createElement('link')
+        poster.rel = 'preload'
+        poster.as = 'image'
+        poster.fetchPriority = 'high'
+        poster.href = '/brand/atelier-portrait.webp'
+        document.head.append(poster)
+      }
+    </script>
+    <link rel="icon" href="/brand/eth.svg" />
+    <title>Tempo-flavored Ethereum</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

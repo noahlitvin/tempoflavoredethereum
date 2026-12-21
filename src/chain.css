@@ -1,0 +1,279 @@
+.chain-controls,
+.chain-action,
+.chain-count {
+  display: flex;
+  align-items: center;
+}
+.chain-controls {
+  margin-left: auto;
+  gap: 12px;
+}
+.chain-controls:has(.icon) {
+  gap: 4px;
+}
+.chain-controls .btn,
+.token-actions .btn:first-of-type {
+  min-width: 80px;
+}
+.chain-blocks {
+  table-layout: fixed;
+  min-width: 480px;
+}
+.chain-blocks td:first-child {
+  font-weight: 500;
+}
+.chain-blocks .mono {
+  display: flex;
+  align-items: center;
+  line-height: 16px;
+  max-width: 33ch;
+}
+.chain-blocks .mono span {
+  overflow: hidden;
+  width: calc(50% - 0.5ch);
+  width: round(down, calc(50% - 0.5ch), 1ch);
+}
+.chain-blocks .mono span:last-child {
+  text-align: right;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+.chain-blocks th:nth-child(3) {
+  text-align: right;
+}
+.chain-activity th:first-child {
+  width: 21%;
+  min-width: 184px;
+}
+.chain-activity th:last-child {
+  width: 16%;
+  min-width: 123px;
+}
+.chain-activity td:nth-child(2) {
+  padding-right: 28px;
+}
+.chain-activity .chain-action {
+  gap: 8px;
+  color: var(--muted);
+}
+.chain-activity .chain-action > span {
+  color: var(--text);
+}
+.chain-activity .table-ghost td:first-child::before {
+  width: 124px;
+}
+.chain-activity .table-ghost td:nth-child(2)::before {
+  width: 68%;
+}
+.chain-activity .table-ghost:nth-child(odd) td:nth-child(2)::before {
+  width: 54%;
+}
+.split > .panel table th:first-child {
+  width: 11%;
+}
+.live-label {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.01px;
+}
+.live-label::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.chain-count {
+  width: 84px;
+  gap: 8px;
+  justify-content: space-between;
+  margin-left: auto;
+}
+.chain-count span,
+.chain-count i {
+  display: block;
+  border-radius: 8px;
+  height: 4px;
+}
+.chain-count span {
+  background: var(--surface-hover);
+  width: 48px;
+}
+.chain-count i {
+  background: var(--primary);
+}
+.chain-action {
+  gap: 6px;
+}
+.chain-tabs {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chain-tabs .chain-action {
+  margin-top: 12px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.chain-tabs pre {
+  color: var(--text);
+  font: 13px/1.6 var(--mono);
+  margin: 12px 0 0;
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 440px;
+  overflow: auto;
+}
+.chain-event {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--surface-hover);
+}
+.chain-event:last-child {
+  border: 0;
+}
+.chain-event summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.chain-event .address-link,
+.chain-event pre {
+  margin-block: 12px;
+}
+.chain-tabs .panel > p {
+  margin-top: 10px;
+}
+.chain-activity {
+  table-layout: fixed;
+  min-width: 968px;
+}
+.chain-activity .chain-action {
+  flex-wrap: wrap;
+}
+.chain-blocks .table-ghost td:nth-child(2)::before {
+  width: 33ch;
+}
+.block-transactions[aria-busy='true'] {
+  min-width: 648px;
+}
+.block-transactions th:first-child {
+  width: 54px;
+}
+.block-transactions th:last-child {
+  width: 144px;
+}
+.block-transactions .table-ghost td:first-child::before {
+  width: 22px;
+}
+.block-transactions .table-ghost td:nth-child(2)::before {
+  width: min(86%, 430px);
+}
+
+/* Keep full precision in stacked detail cards where the wider layout permits it. */
+.detail-id .id-extra,
+.detail-id .id-middle {
+  display: none;
+}
+@media (min-width: 375px) and (max-width: 1023px) {
+  .detail-id .id-extra {
+    display: inline;
+  }
+}
+@media (min-width: 550px) and (max-width: 1023px) {
+  .address-link .id-gap {
+    display: none;
+  }
+  .address-link .id-middle {
+    display: inline;
+  }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  .detail-id .id-gap {
+    display: none;
+  }
+  .detail-id .id-middle {
+    display: inline;
+  }
+}
+@media (max-width: 1023px) {
+  .compact-id > span {
+    display: none;
+  }
+  .chain-blocks .mono span:first-child {
+    width: round(down, calc(50% + 0.5ch), 1ch);
+  }
+  .chain-blocks .mono span:last-child {
+    width: round(down, calc(50% - 1.5ch), 1ch);
+  }
+  .chain-activity {
+    min-width: 960px;
+  }
+  .chain-activity th:first-child,
+  .chain-activity th:last-child {
+    width: 120px;
+    min-width: 120px;
+  }
+  .chain-activity .table-ghost td:first-child::before {
+    width: 11ch;
+  }
+  .chain-activity td:nth-child(2) {
+    padding-right: 12px;
+  }
+  .chain-activity .chain-action {
+    gap: 6px;
+  }
+  .chain-activity td:first-child a,
+  .chain-blocks td a {
+    color: var(--text);
+  }
+  .chain-blocks td:first-child a span,
+  .heading:has(.chain-id) > a {
+    color: var(--muted);
+  }
+  .chain-id {
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .block-transactions th:last-child {
+    width: 120px;
+  }
+  .chain-tabs .chain-action {
+    row-gap: 4px;
+  }
+}
+
+/* Preserve a full row tap target without obscuring address and token links. */
+@media (max-width: 1023px) {
+  :is(.chain-activity, .chain-blocks, .block-transactions) tbody tr {
+    position: relative;
+  }
+  :is(.chain-activity, .chain-blocks, .block-transactions) td:first-child > a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  :is(.chain-activity, .chain-blocks, .block-transactions) td + td a {
+    position: relative;
+  }
+}
+@media (max-width: 340px) {
+  .page .heading:has(.chain-id) {
+    column-gap: 3px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1120px) {
+  .chain-activity th:first-child {
+    width: 168px;
+    min-width: 168px;
+  }
+  .chain-activity th:last-child {
+    width: 140px;
+  }
+}

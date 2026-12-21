@@ -1,0 +1,6 @@
+blender/
+docs/
+dist/
+.vercel/
+*.log
+.env*

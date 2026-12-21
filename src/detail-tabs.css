@@ -1,0 +1,20 @@
+.tabs.detail-tabs {
+  position: relative;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 4px;
+}
+.detail-tabs > button {
+  flex: none;
+}
+@media (max-width: 1023px) {
+  .tabs.detail-tabs {
+    background: var(--panel);
+  }
+  .tabs.detail-tabs button.active {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+}

@@ -1,0 +1,42 @@
+.preview-toast {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  z-index: 40;
+  pointer-events: none;
+}
+.preview-toast > div {
+  padding: 12px 18px;
+  color: var(--panel);
+  background: var(--text);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  font-size: 13px;
+  line-height: 19px;
+  text-wrap: balance;
+}
+.preview-toast strong {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview-toast > div {
+    animation:
+      toast-in 160ms ease-out,
+      toast-out 1.2s ease-in-out 2.8s forwards;
+  }
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+}

@@ -1,0 +1,102 @@
+.design-preview {
+  position: fixed;
+  z-index: 11;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  right: calc(16px + env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    0 2px 5px #10121a0a,
+    0 4px 16px #10121a0d;
+  font-size: 13px;
+  font-weight: 510;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+html:has(#design-concept[open]) {
+  overflow: hidden;
+}
+#design-concept {
+  width: min(396px, calc(100% - 32px));
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 24px 80px #08090a26;
+}
+#design-concept::backdrop {
+  background: rgb(8 9 10 / 38%);
+  backdrop-filter: blur(4px);
+}
+#design-concept > div {
+  padding: 22px 26px 26px;
+}
+#design-concept header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 560;
+  color: var(--muted);
+}
+#design-concept .icon {
+  margin-left: auto;
+  margin-right: -8px;
+  background: transparent;
+}
+#design-concept .icon:hover {
+  background: var(--surface-hover);
+}
+#design-concept h2 {
+  margin: 18px 0 10px;
+  font-size: clamp(20px, 5vw, 23px);
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  font-weight: 550;
+  text-wrap: balance;
+}
+#design-concept p {
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.55;
+  font-size: 14px;
+  text-wrap: pretty;
+}
+#design-concept a {
+  font-weight: 510;
+  text-underline-offset: 3px;
+}
+@media (max-width: 460px) {
+  .design-preview {
+    font-size: 12px;
+    padding-inline: 10px;
+    gap: 6px;
+    right: calc(12px + env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 856px) {
+  body:has(.footer-box) .design-preview {
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    font-size: 0;
+  }
+  body:has(.footer-box) .design-preview svg {
+    width: 20px;
+    height: 20px;
+  }
+}

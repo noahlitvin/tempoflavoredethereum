@@ -1,0 +1,35 @@
+{
+  "name": "tempo-flavored-ethereum",
+  "version": "1.0.0",
+  "description": "Local prototype: a block explorer with the layout and features of tempo.com/explorer, styled as ethereum.org, backed by public Ethereum RPCs.",
+  "scripts": {
+    "test": "node --test",
+    "og": "node scripts/render-og.mjs",
+    "dev": "vite",
+    "preview": "vite preview --host 127.0.0.1",
+    "update-data": "node scripts/update-data.mjs",
+    "check-data": "node scripts/check-data.mjs",
+    "build": "npm run check-data && tsc --noEmit && vite build",
+    "test:browser": "node scripts/check-browser.mjs",
+    "test:production": "node scripts/check-production.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "ethers": "^6.18.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}

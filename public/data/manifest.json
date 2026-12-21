@@ -1,0 +1,53 @@
+{
+  "updatedAt": "2026-12-21T14:49:01.418Z",
+  "files": {
+    "tokens.json": {
+      "bytes": 4849,
+      "sha256": "b22e4418152ac9123a751554de9d7887136df86d92c23cc74c399b23011d5725"
+    },
+    "token-stats.json": {
+      "bytes": 177463,
+      "sha256": "66542213bb98745d69adce2dbe396b027e1cd9a2c116076878e01b2a2bca0f15"
+    },
+    "lend.json": {
+      "bytes": 75,
+      "sha256": "df4734331c66d7156c7ab72906207cec571f083eed0e45ac5d7c46e7428ac4ac"
+    },
+    "markets-all.json": {
+      "bytes": 1690415,
+      "sha256": "db14c116d5d93f7fc71ce9de6c37e93c87fccd4d33777fe1cb35a22773733f40"
+    },
+    "markets-0.json": {
+      "bytes": 1409830,
+      "sha256": "da74dd075f727b166ac8e9174b7b401e7dbe58e4936a845a167448e5bb0135ab"
+    },
+    "markets-1.json": {
+      "bytes": 1304845,
+      "sha256": "7fe3153c65cf659c44b5fe083895a13a196e6a6340fe4407da941d691c1f19f9"
+    },
+    "markets-2.json": {
+      "bytes": 1094763,
+      "sha256": "e750e7baa5df223dda12afd173c286db91af1ce76c8190b1bae4a2709eb4eb24"
+    }
+  },
+  "coverage": {
+    "api.coingecko.com/api/v3/coins/markets": 30,
+    "api.ethbeat.org/v1/projects": 15,
+    "api.llama.fi/protocols": 9222,
+    "api.llama.fi/v2/chains": 61,
+    "api.llama.fi/v2/metrics/bridges": 94,
+    "api.llama.fi/v2/metrics/derivatives": 53,
+    "api.llama.fi/v2/metrics/dexs": 364,
+    "api.llama.fi/v2/metrics/dexs?category=prediction-market": 20,
+    "api.llama.fi/v2/metrics/open-interest": 30,
+    "api.llama.fi/v2/metrics/options?dataType=dailyNotionalVolume": 15,
+    "coins.llama.fi/percentage": 31,
+    "coins.llama.fi/prices": 31,
+    "protocols-0": 2223,
+    "protocols-1": 1993,
+    "protocols-2": 1480,
+    "protocols-all": 2892,
+    "stablecoins.llama.fi/stablecoins": 491,
+    "yields.llama.fi/pools": 8645
+  }
+}

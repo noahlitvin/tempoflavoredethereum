@@ -1,0 +1,133 @@
+.token-heading h1 {
+  overflow-wrap: anywhere;
+}
+.token-details {
+  min-width: 0;
+}
+.token-symbol :is(img, .letter) {
+  display: none;
+}
+.token-index,
+.token-actions,
+.token-balance form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.token-actions {
+  margin-left: auto;
+  gap: 12px;
+}
+.token-index {
+  gap: 8px 12px;
+}
+.token-index .panel {
+  width: 100%;
+}
+.token-table th:first-child {
+  width: 18%;
+}
+.token-table th + th {
+  width: 27.33%;
+}
+.token-table bdi {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: 10ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.token-table td:last-child a {
+  color: var(--text);
+}
+.token-balance form {
+  flex-wrap: nowrap;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.token-balance form:focus-within {
+  border-color: var(--muted);
+  box-shadow: 0 0 0 2px var(--surface-hover);
+}
+.token-balance input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.token-balance .btn {
+  padding-inline: 12px;
+  background: var(--text);
+  color: var(--panel);
+}
+.token-balance .btn:disabled {
+  opacity: 1;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+.token-balance p {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1023px) {
+  .token-heading > a,
+  .token-heading h1 bdi {
+    color: var(--muted);
+  }
+  .token-symbol :is(img, .letter) {
+    display: inline-block;
+    vertical-align: middle;
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    border-radius: 50%;
+  }
+  .token-index {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .token-index > .panel,
+  .token-index > .detail-tabs:has(+ .panel) {
+    grid-column: 1 / -1;
+  }
+  .token-balance input.mono {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .token-actions {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 439px) {
+  .token-index,
+  .token-actions {
+    gap: 8px;
+  }
+  .token-index .detail-tabs button,
+  .token-actions .btn {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 389px) {
+  .token-actions .btn span {
+    display: none;
+  }
+  .token-details .details > div {
+    gap: 6px;
+  }
+}
+.token-table .table-ghost td:nth-child(3)::before {
+  margin-left: 0;
+  width: 90%;
+}
+.token-table {
+  min-width: 680px;
+}

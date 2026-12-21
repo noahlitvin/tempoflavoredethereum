@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { chromium, devices, webkit } from 'playwright-core'
+
+const origin = process.env.EXPLORER_URL || 'http://127.0.0.1:5193'
+const safari = process.argv.includes('--webkit')
+const browser = await (safari ? webkit.launch() : chromium.launch({ channel: 'chrome' }))
+try {
+  const page = await browser.newPage(devices[safari ? 'iPhone 14' : 'Pixel 7'])
+  page.setDefaultTimeout(15000)
+  const assets = new Set()
+  page.on('request', (request) => assets.add(new URL(request.url()).pathname))
+  await page.addInitScript(() => {
+    document.addEventListener('playing', () => performance.mark('hero-playing'), { capture: true, once: true })
+  })
+  await page.goto(origin, { waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.querySelector('.atelier video')?.currentTime > 0.25)
+  const video = page.locator('.atelier video')
+  assert.ok(await video.evaluate((v) => v.videoWidth === 1044 && v.loop && v.muted && v.playsInline && !v.paused))
+  assert.ok(assets.has('/brand/atelier-portrait.mp4') && assets.has('/brand/atelier-portrait.webp'))
+  for (const file of ['atelier.mp4', 'atelier.webp', 'atelier-loop.webp', 'atelier-portrait-loop.webp', 'atelier-mobile.mp4', 'atelier-lite.mp4'])
+    assert.ok(!assets.has('/brand/' + file), 'Unexpected download of ' + file)
+  const start = await page.evaluate(() => performance.getEntriesByName('hero-playing')[0].startTime)
+  console.log(browser.browserType().name(), 'autoplay started after', Math.round(start), 'ms')
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.querySelector('.atelier video')?.currentTime > 0.15)
+  assert.equal(await video.getAttribute('src'), '/brand/atelier-portrait.mp4')
+
+  await page.getByRole('button', { name: 'Open menu' }).tap()
+  const drawer = page.locator('#eth-drawer')
+  await drawer.waitFor()
+  assert.equal(await drawer.getByText(/Ethereum docs|Network|Mainnet · Chain 1/).count(), 0)
+  assert.ok(await drawer.evaluate((node) => node === document.activeElement))
+  const rows = await drawer.locator('nav a').evaluateAll((links) => links.map((link) => link.getBoundingClientRect()))
+  assert.ok(rows[1].top - rows[0].bottom >= 16)
+  const login = await drawer.locator('.eth-login').boundingBox()
+  assert.equal(Math.round(login.y - rows.at(-1).bottom), 28)
+  assert.ok(login.y + login.height <= page.viewportSize().height)
+  await drawer.getByRole('button', { name: 'Close menu' }).tap()
+  await page.getByRole('button', { name: 'Design Preview' }).tap()
+  const concept = page.locator('#design-concept')
+  assert.ok(await concept.evaluate((node) => node === document.activeElement))
+  await concept.getByRole('button', { name: 'Close', exact: true }).tap()
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForFunction(() => document.querySelector('.atelier video')?.videoWidth === 1920)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForFunction(() => document.querySelector('.atelier video')?.videoWidth === 1044)
+
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('Autoplay blocked', 'NotAllowedError'))
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const fallback = page.locator('.atelier img')
+  await fallback.waitFor()
+  await fallback.evaluate((image) => image.decode())
+  assert.equal(await fallback.getAttribute('src'), '/brand/atelier-portrait-loop.webp')
+  assert.equal(await fallback.evaluate((image) => image.naturalHeight), 1080)
+  assert.equal(await video.count(), 0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await fallback.waitFor({ state: 'detached' })
+  assert.equal(await video.count(), 0)
+  console.log('Mobile menu, rotation, blocked autoplay and reduced motion passed')
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,88 @@
+.address-index {
+  min-width: 0;
+}
+.address-index .heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.address-contract {
+  margin-left: auto;
+  flex: none;
+  gap: 0;
+  color: var(--text);
+}
+.page .address-contract:hover {
+  text-decoration: none;
+}
+@media (max-width: 1070px) {
+  .address-contract span {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .address-index .heading {
+    gap: 8px;
+  }
+  .address-index .btn,
+  .address-index .detail-tabs button {
+    padding-inline: 8px;
+  }
+  .address-index .export-index span {
+    display: none;
+  }
+  .address-index .export-index {
+    width: 32px;
+  }
+}
+.page .address-note {
+  margin: 16px 6px 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.indexed-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.indexed-token {
+  display: inline-block;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.address-index .address-note {
+  margin: 8px 6px;
+}
+@media (min-width: 1024px) {
+  .address-index .address-note {
+    display: none;
+  }
+}
+.export-index {
+  flex-shrink: 0;
+}
+.indexed-history th:first-child {
+  width: 160px;
+}
+.indexed-history th:last-child {
+  width: 128px;
+}
+@media (max-width: 1023px) {
+  aside .address-note {
+    display: none;
+  }
+  .indexed-history th:first-child {
+    width: 126px;
+  }
+  .address-index .table-wrap table {
+    min-width: 620px;
+  }
+  .address-index td:first-child .mono {
+    color: var(--text);
+  }
+}
+.indexed-history .table-ghost td:nth-child(2)::before {
+  width: min(84%, 320px);
+}

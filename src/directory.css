@@ -1,0 +1,489 @@
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 16px;
+  color: var(--muted);
+  line-height: 20px;
+  margin-bottom: 16px;
+}
+.metrics strong {
+  display: block;
+  color: var(--text);
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 23px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.metrics[aria-busy='true'] strong {
+  display: flex;
+  align-items: center;
+  height: 23px;
+}
+.metrics[aria-busy='true'] strong::before {
+  content: '';
+  width: min(8em, 90%);
+  height: 0.8em;
+  border-radius: 4px;
+  background: var(--surface-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metrics[aria-busy='true'] strong::before,
+  .dir-tools small[aria-busy='true'] {
+    animation: table-pulse 1.5s ease-in-out infinite alternate;
+  }
+}
+.dir-tools {
+  font-size: 14px;
+  line-height: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.dir-tools .market-filters {
+  --highlight-color: var(--surface-hover);
+  --highlight-inset: 4px;
+  --highlight-radius: 8px;
+  position: relative;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 4px;
+}
+.asset,
+.letter,
+.directory th button {
+  display: inline-flex;
+  align-items: center;
+}
+.asset {
+  gap: 8px;
+  color: var(--text);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.asset img,
+.letter {
+  border-radius: 50%;
+}
+.asset svg {
+  color: var(--muted);
+}
+.letter {
+  width: 24px;
+  height: 24px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  justify-content: center;
+}
+.directory th button {
+  background: transparent;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+.directory th button:hover,
+.directory th[aria-sort='descending'] button,
+.directory th[aria-sort='ascending'] button {
+  color: var(--text);
+}
+.directory :is(td, th):first-child {
+  width: 42px;
+  padding: 8px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.directory .table-ghost td:first-child::before {
+  width: 2ch;
+  margin-inline: auto;
+}
+.directory .table-ghost td:nth-child(3)::before {
+  margin-left: 0;
+}
+.directory :is(td, th):nth-child(n + 4) {
+  text-align: right;
+}
+.dir-tools .tabs {
+  background: var(--panel);
+}
+.dir-tools .tabs button.active {
+  background: transparent;
+  color: var(--text);
+}
+.dir-tools .tabs button {
+  position: relative;
+  gap: 10px;
+}
+.dir-tools .tabs small {
+  height: 20px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 18px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: inherit;
+}
+.dir-tools small[aria-busy='true'] {
+  width: 3ch;
+  background: var(--border);
+}
+.pool-yields[open] summary svg {
+  transform: rotate(180deg);
+}
+.pool-yields summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 16px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pool-yields summary::-webkit-details-marker {
+  display: none;
+}
+.compact-category {
+  display: none;
+}
+.directory[aria-label='Protocols'] .table-ghost td:nth-child(2)::before {
+  width: 130px;
+}
+.directory.with-category .table-ghost td:nth-child(3)::before {
+  width: 100px;
+}
+.directory[aria-label='Protocols']:not(.with-category) :is(td, th):nth-child(3) {
+  text-align: right;
+}
+.directory[aria-label='Protocols']:not(.with-category) .table-ghost td:nth-child(3)::before {
+  margin-left: auto;
+}
+/* Keep the headers in place as placeholder rows give way to rankings. */
+@media (min-width: 1024px) {
+  .directory[aria-label='Protocols'] {
+    table-layout: fixed;
+    min-width: 744px;
+  }
+  .directory[aria-label='Protocols'] th:nth-child(2) {
+    width: 36%;
+  }
+  .directory.with-category th:nth-child(3) {
+    width: 24%;
+  }
+  .directory[aria-label='Protocols']:has(th:nth-child(6)) {
+    min-width: 1000px;
+  }
+  .directory[aria-label='Protocols']:has(th:nth-child(6)) th:nth-child(2) {
+    width: 25%;
+  }
+  .directory.with-category:has(th:nth-child(6)) th:nth-child(3) {
+    width: 18%;
+  }
+  .directory[aria-label='Protocols'] td:nth-child(2),
+  .directory.with-category td:nth-child(3) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .directory[aria-label='Protocols'] .asset > * {
+    flex: none;
+  }
+}
+.stage-control {
+  position: relative;
+  margin-left: auto;
+}
+.compact-network,
+.network-icon {
+  display: none;
+}
+.stage-control > .btn {
+  height: 32px;
+  border-radius: 8px;
+  gap: 6px;
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 450;
+  background: var(--surface-hover);
+  color: var(--text);
+}
+/* Keep the hit area as tall as the entire filter bar. */
+.stage-control > .btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.stage-control > .btn:hover,
+.stage-control > .btn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--surface-hover), var(--text) 6%);
+}
+.stage-label {
+  padding-left: 8px;
+  border-left: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+}
+.stage-control > button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+#stage-options {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 242px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  padding: 6px;
+}
+.stage-title {
+  margin-top: 5px;
+  padding: 10px 10px 5px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+#stage-options button {
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  height: 36px;
+  padding: 0 10px;
+  color: var(--text);
+  font-weight: 400;
+  background: transparent;
+}
+#stage-options button:hover {
+  background: var(--surface-hover);
+}
+#stage-options button span {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: auto;
+}
+#stage-options button[aria-pressed='false'] svg {
+  visibility: hidden;
+}
+#stage-options button[aria-pressed='true'] {
+  background: var(--surface);
+  font-weight: 500;
+}
+/* Quotes and pool statistics arrive separately. Reserve the final column
+   widths on the first paint so sorting and each response keep headers still. */
+.directory[aria-label='Tokens'] {
+  table-layout: fixed;
+  min-width: 984px;
+}
+/* Extend the token's native link over its row, including the scrolled columns. */
+.directory[aria-label='Tokens'] tbody tr {
+  position: relative;
+}
+.directory[aria-label='Tokens'] .asset::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.directory[aria-label='Tokens'] .asset:focus-visible {
+  outline: none;
+}
+.directory[aria-label='Tokens'] .asset:focus-visible::after {
+  outline: 3px solid var(--primary-hover);
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+.directory[aria-label='Tokens'] th:nth-child(2) {
+  width: 15%;
+}
+.directory[aria-label='Tokens'] th:nth-child(3) {
+  width: 21%;
+}
+.directory[aria-label='Tokens'] th:nth-child(4) {
+  width: 15%;
+}
+.directory[aria-label='Tokens'] th:nth-child(5) {
+  width: 12%;
+}
+.directory[aria-label='Tokens'] td:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.directory[aria-label='Tokens'] .table-ghost td:nth-child(3)::before {
+  width: 132px;
+}
+.directory .asset img {
+  background-color: var(--surface-hover);
+}
+.directory .table-ghost td:nth-child(2)::before {
+  width: 108px;
+  height: 24px;
+  background:
+    radial-gradient(circle at 12px 12px, var(--surface-hover) 11.5px, transparent 12px),
+    linear-gradient(var(--surface-hover) 0 0) 32px center / calc(100% - 32px) 12px no-repeat;
+}
+
+@media (max-width: 1023px), (max-height: 700px) {
+  #stage-options {
+    z-index: 15;
+    max-height: calc(100dvh - 206px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-margin-block: 126px 80px;
+  }
+}
+@media (max-width: 1023px) {
+  .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 163px), 1fr));
+    row-gap: 16px;
+  }
+  .dir-tools {
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .dir-tools .market-filters {
+    overscroll-behavior-x: contain;
+  }
+  .directory :is(td, th):first-child {
+    width: 32px;
+    padding-inline: 2px;
+  }
+  /* Keep the first amount visible and reveal the start of the next metric. */
+  .directory[aria-label='Protocols'] {
+    --identity: clamp(134px, 100vw - 200px, 240px);
+    --amount: 140px;
+    --metrics: 2;
+    table-layout: fixed;
+    min-width: calc(var(--identity) + var(--metrics) * var(--amount) + var(--interest-width, 0px));
+  }
+  .directory[aria-label='Protocols']:has(th:nth-child(6)) {
+    --metrics: 4;
+  }
+  .directory.tvl-only {
+    --metrics: 1;
+  }
+  .directory.tvl-only:has(th:nth-child(5)) {
+    --metrics: 3;
+  }
+  .directory.with-interest {
+    --interest-width: var(--amount);
+  }
+  .directory[aria-label='Protocols'] th:nth-child(2) {
+    width: calc(var(--identity) - 32px);
+  }
+  .directory[aria-label='Protocols'] th:nth-child(n + 3) {
+    width: var(--amount);
+  }
+  .directory[aria-label='Protocols'] :is(td, th):nth-child(n + 2) {
+    padding-inline: 8px;
+  }
+  .directory[aria-label='Protocols'].with-category :is(td, th):nth-child(n + 5),
+  .directory[aria-label='Protocols']:not(.with-category) :is(td, th):nth-child(n + 4) {
+    text-align: left;
+    padding-left: 12px;
+  }
+  .directory[aria-label='Protocols'] .table-ghost td:nth-child(2)::before {
+    max-width: 100%;
+  }
+  .directory.with-category td {
+    height: 57px;
+  }
+  .directory.with-category :is(td, th):nth-child(3) {
+    display: none;
+  }
+  .directory[aria-label='Protocols'] .asset {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .directory[aria-label='Protocols'] .asset :is(img, .letter) {
+    flex: none;
+  }
+  .directory.with-category .asset :is(img, .letter) {
+    transform: translateY(8px);
+  }
+  .directory .asset svg {
+    display: none;
+  }
+  .compact-category {
+    display: block;
+    margin: -2px 0 0 32px;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+  }
+  .directory[aria-label='Tokens'] {
+    min-width: 884px;
+  }
+  .directory[aria-label='Tokens'] th:nth-child(2) {
+    width: 114px;
+  }
+  .directory[aria-label='Tokens'] th:nth-child(3) {
+    width: 210px;
+  }
+  .directory[aria-label='Tokens'] th:nth-child(4) {
+    width: 130px;
+  }
+  .directory[aria-label='Tokens'] th:nth-child(5) {
+    width: 108px;
+  }
+  .directory[aria-label='Tokens'] .asset {
+    gap: 6px;
+  }
+  .directory[aria-label='Tokens'] .asset :is(img, .letter) {
+    width: 16px;
+    height: 16px;
+  }
+  .directory[aria-label='Tokens'] .table-ghost td:nth-child(2)::before {
+    height: 16px;
+    width: 84px;
+    background:
+      radial-gradient(circle at 8px 8px, var(--surface-hover) 8px, transparent 8px),
+      linear-gradient(var(--surface-hover) 0 0) 22px center / calc(100% - 22px) 12px no-repeat;
+  }
+}
+@media (max-width: 620px) {
+  .network-label,
+  .stage-label {
+    display: none;
+  }
+  .compact-network {
+    display: inline;
+  }
+  .stage-control > .btn {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  .directory[aria-label='Protocols'] .asset {
+    gap: 6px;
+  }
+  .directory[aria-label='Protocols'] .asset :is(img, .letter) {
+    width: 20px;
+    height: 20px;
+  }
+  .compact-category {
+    margin-left: 26px;
+  }
+}
+@media (max-width: 379px) {
+  .compact-network {
+    display: none;
+  }
+  .network-icon {
+    display: block;
+  }
+  .directory[aria-label='Protocols'] {
+    --amount: 128px;
+    font-size: 13px;
+  }
+  .compact-category {
+    margin-top: 0;
+  }
+}

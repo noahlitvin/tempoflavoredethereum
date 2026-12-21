@@ -1,0 +1,193 @@
+.interact {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.contract-tools,
+.contract-tools label,
+.contract-heading,
+.contract-source,
+.contract-source > a,
+.contract-result,
+.contract-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.contract-tools {
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.contract-tools .tabs {
+  flex-wrap: nowrap;
+}
+.contract-tools label {
+  width: min(240px, 100%);
+  min-width: 0;
+  padding-inline: 10px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  height: 36px;
+  border-radius: 10px;
+}
+.contract-tools input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  outline: 0;
+}
+.contract-tools label:focus-within {
+  border-color: var(--primary);
+}
+.contract-method {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font: 12px/18px var(--mono);
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.contract-heading .icon {
+  height: 24px;
+  width: 24px;
+  flex-shrink: 0;
+  background: transparent;
+}
+.contract-heading .icon:hover {
+  background: var(--surface-hover);
+}
+.contract-heading .icon svg {
+  height: 14px;
+  width: 14px;
+}
+.contract-heading .icon[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.contract-heading .contract-run {
+  color: var(--primary);
+}
+.contract-signature {
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+}
+.contract-inputs:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding: 8px 10px 0;
+  margin: 8px -10px 0;
+}
+.contract-inputs label {
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.contract-inputs label > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.contract-inputs :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 6px 8px;
+  resize: vertical;
+}
+.contract-inputs .btn {
+  justify-self: end;
+  margin-top: 2px;
+  font:
+    500 13px/18px 'Inter Variable',
+    sans-serif;
+}
+.contract-source {
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.contract-source:empty {
+  display: none;
+}
+.contract-source > a {
+  gap: 4px;
+}
+.contract-result {
+  margin-top: 4px;
+  align-items: flex-start;
+  min-height: 24px;
+}
+.contract-result > svg {
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.contract-result > div {
+  min-width: 0;
+  line-height: 24px;
+}
+.contract-value {
+  align-items: baseline;
+  line-height: 18px;
+}
+.contract-value bdi {
+  min-width: 0;
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+}
+.contract-value .copy {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+@media (max-width: 1023px) {
+  .contract-inputs :is(input, textarea, select),
+  .contract-tools input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .contract-tools .tabs button {
+    padding-inline: 8px;
+  }
+  .contract-inputs label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .contract-tools label {
+    height: 42px;
+  }
+  .contract-tools .tabs {
+    background: var(--panel);
+  }
+  .contract-method {
+    border-radius: 16px;
+  }
+  .contract-source .address-link,
+  .contract-value .address-link {
+    font-size: 12px;
+  }
+  .contract-value {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+}
+@media (max-width: 359px) {
+  .contract-tools {
+    flex-wrap: wrap;
+  }
+  .contract-tools label {
+    width: 100%;
+  }
+}

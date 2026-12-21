@@ -1,0 +1,51 @@
+// A small searchable seed list. The updater fetches prices and metrics for these addresses.
+export const catalog = [
+  ['USDC', 'USD Coin', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'],
+  ['USDT', 'Tether USD', '0xdac17f958d2ee523a2206206994597c13d831ec7'],
+  ['EURC', 'Euro Coin', '0x1abaea1f7c830bd89acc67ec4af516284b1bc33c'],
+  ['WETH', 'Wrapped Ether', '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'],
+  ['WBTC', 'Wrapped Bitcoin', '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599'],
+  ['stETH', 'Lido Staked Ether', '0xae7ab96520de3a18e5e111b5eaab095312d7fe84'],
+  ['DAI', 'Dai Stablecoin', '0x6b175474e89094c44da98b954eedeac495271d0f'],
+  ['LINK', 'Chainlink', '0x514910771af9ca656af840dff83e8264ecf986ca'],
+  ['UNI', 'Uniswap', '0x1f9840a85d5af5bf1d1762f925bdaddc4201f984'],
+  ['AAVE', 'Aave', '0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9'],
+  ['USDe', 'Ethena USDe', '0x4c9edd5852cd905f086c759e8383e09bff1e68b3'],
+  ['wstETH', 'Wrapped stETH', '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0'],
+  ['rETH', 'Rocket Pool Ether', '0xae78736cd615f374d3085123a210448e74fc6393'],
+  ['LDO', 'Lido DAO', '0x5a98fcbea516cf06857215779fd812ca3bef1b32'],
+  ['CRV', 'Curve DAO', '0xd533a949740bb3306d119cc777fa900ba034cd52'],
+  ['ENS', 'Ethereum Name Service', '0xc18360217d8f7ab5e7c516566761ea12ce7f9d72'],
+  ['USDS', 'USDS Stablecoin', '0xdc035d45d973e3ec169d2276ddab16f1e407384f'],
+  ['SHIB', 'Shiba Inu', '0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce'],
+  ['PEPE', 'Pepe', '0x6982508145454ce325ddbe47a25d4ec3d2311933'],
+  ['BOLD', 'Liquity BOLD', '0x6440f144b7e50d6a8439336510312d2f54beb01d'],
+  ['ENA', 'Ethena', '0x57e114b691db790c35207b2e685d4a43181e6061'],
+  ['GRT', 'The Graph', '0xc944e90c64b2c07662a292be6244bdf05cda44a7'],
+  ['COMP', 'Compound', '0xc00e94cb662c3520282e6f5717214004a7f26888'],
+  ['TSLAx', 'Tesla xStock', '0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0'],
+  ['AAPLon', 'Apple (Ondo)', '0x14c3abf95cb9c93a8b82c1cdcb76d72cb87b2d4c'],
+  ['TSLAon', 'Tesla (Ondo)', '0xf6b1117ec07684d3958cad8beb1b302bfd21103f'],
+  ['NVDAon', 'NVIDIA (Ondo)', '0x2d1f7226bd1f780af6b9a49dcc0ae00e8df4bdee'],
+  ['GOOGLon', 'Alphabet Class A (Ondo)', '0xba47214edd2bb43099611b208f75e4b42fdcfedc'],
+].map(([symbol, name, address]) => ({ symbol, name, address }))
+
+// Quote these in the login demo and selected L2 views. Never use L2 contracts in mainnet search or RPC.
+export const l2Stocks = [
+  {
+    symbol: 'AAPL',
+    chain: 'robinhood',
+    network: 'Robinhood Chain',
+    name: 'Apple',
+    address: '0xaf3d76f1834a1d425780943c99ea8a608f8a93f9',
+    explorer: 'https://robinhoodchain.blockscout.com/token/',
+  },
+  {
+    symbol: 'GOOGLc',
+    chain: 'base',
+    network: 'Base',
+    name: 'Alphabet',
+    address: '0xb2000000000000000000002d0ba3164cc74f58b7',
+    explorer: 'https://basescan.org/token/',
+  },
+]
