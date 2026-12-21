@@ -151,7 +151,10 @@ function TokenSlide({ playing, quotes, error, retry }: SlideProps) {
                 ) : change == null ? (
                   '—'
                 ) : (
-                  (change > 0 ? '+' : '') + change.toFixed(2) + '%'
+                  <span className={change > 0 ? 'positive' : change < 0 ? 'negative' : undefined}>
+                    {change > 0 ? '+' : ''}
+                    {change.toFixed(2)}%
+                  </span>
                 )}
               </strong>
               Change, 24h
