@@ -893,7 +893,7 @@ try {
     assert.equal(await privacy.getByRole('link').count(), 0)
     assert.deepEqual(await venueGlow(privacyHelp), swapGlow)
     assert.deepEqual(await privacy.locator('.privacy-accounts span').allTextContents(), [
-      'Alice’s account', 'Bob’s account', 'Carol’s account', 'Dan’s account', 'Alice’s new account', 'Bob’s other account',
+      'Alice’s account', 'Bob’s account', 'Carol’s account', 'Daniel’s account', 'Alice’s new account', 'Bob’s other account',
     ])
     assert.equal(await privacy.locator('.demo-values').count(), 0)
     assert.equal(await privacy.locator('[data-tooltip]').count(), 1)

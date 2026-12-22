@@ -56,7 +56,7 @@ export default function PrivacySlide() {
         ))}
       </VenueHelp>
       <Paths outgoing />
-      <Accounts labels={['Dan’s account', 'Alice’s new account', 'Bob’s other account']} />
+      <Accounts labels={['Daniel’s account', 'Alice’s new account', 'Bob’s other account']} />
     </div>
   )
 }
