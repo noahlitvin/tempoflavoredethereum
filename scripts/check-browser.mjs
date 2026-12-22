@@ -699,6 +699,9 @@ try {
     'Trueo',
     'Derive',
   ])
+  const venueBoxes = await page.locator('.derivatives-venues > div').all()
+  assert.equal(venueBoxes.length, 5)
+  for (const box of venueBoxes) assert.deepEqual(await venueGlow(box, [42, 42]), swapGlow)
   const routes = await page.locator('.demo-derivatives .demo-routes path').evaluateAll((paths) => {
     const center = (el) => {
       const rect = el.getBoundingClientRect()
