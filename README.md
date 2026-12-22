@@ -86,7 +86,7 @@ Plain RPC lacks verified ABIs, an address index, complete asset and holder lists
 
 ## Link previews
 
-The server includes Open Graph and Twitter metadata in the initial HTML. The social title is **Ethereum**. Each [1200 × 630 preview](public/og/) uses local Inter, the Ethereum diamond and original geometric linework inspired by the [Tempo Explorer card](https://og.tempo.xyz/explorer). Detail cards are shared by page type and contain no addresses or live figures. Run `npm run og` with Chrome installed to regenerate the images offline. Static builds use the origin in `SITE_ORIGIN`, the Vercel project or deployment URL, or the local preview origin on port 4173. Static detail cards omit the address-specific URL.
+The server includes Open Graph and Twitter metadata in the initial HTML. The social title is **Ethereum**. The [1200 × 630 previews](public/og/) use local Inter. The homepage card shows only the headline and courtyard illustration. The other cards pair the Ethereum diamond with original geometric linework inspired by the [Tempo Explorer card](https://og.tempo.xyz/explorer). Detail cards are shared by page type and contain no addresses or live figures. Run `npm run og` with Chrome installed to regenerate the images offline. Static builds use the origin in `SITE_ORIGIN`, the Vercel project or deployment URL, or the local preview origin on port 4173. Static detail cards omit the address-specific URL.
 
 ## Licensing and design credits
 
