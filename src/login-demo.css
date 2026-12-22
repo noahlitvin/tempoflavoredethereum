@@ -49,7 +49,7 @@
 }
 .demo-groups button {
   height: 24px;
-  padding-inline: 12px;
+  padding-inline: 14px;
   font-weight: 510;
   border-radius: 20px;
 }
@@ -735,7 +735,7 @@
     height: 40px;
   }
   .demo-groups button {
-    padding-inline: 10px;
+    padding-inline: 12px;
     height: 32px;
   }
   .login-demo:has(.demo-agents) {
@@ -843,7 +843,7 @@
 }
 @media (max-width: 380px) {
   .demo-groups button {
-    padding-inline: 7px;
+    padding-inline: 9px;
   }
   .agent-policy dl > div:last-child {
     flex-wrap: wrap;
