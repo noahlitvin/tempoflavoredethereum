@@ -219,7 +219,9 @@ try {
     const chains = tooltip.locator('tbody tr')
     await chains.first().waitFor()
     const byTvl = [...markets.groups.all].sort((a, b) => (markets.chainTvls[b] ?? -1) - (markets.chainTvls[a] ?? -1))
-    assert.deepEqual(await chains.locator('td:nth-child(2)').allTextContents(), byTvl)
+    assert.deepEqual(await tooltip.locator('table').first().locator('th').allTextContents(), ['Chain', 'TVL'])
+    assert.deepEqual(await chains.locator('td:first-child').allTextContents(), byTvl)
+    assert.equal(await chains.nth(1).locator('td').first().evaluate((el) => getComputedStyle(el).borderTopWidth), '1px')
     assert.match(await chains.first().locator('td').last().innerText(), /^\$/)
     const list = await tooltip.boundingBox()
     if (page.viewportSize().width < 1024) assert.ok(list.y >= networks.y + networks.height)
@@ -609,7 +611,7 @@ try {
   const leverage = page.getByRole('slider', { name: 'Leverage' })
   const lendingTabs = page.locator('.demo-lending .demo-groups')
   const lendingY = (await lendingTabs.boundingBox()).y
-  const lendingIntro = 'Lend to earn interest, or borrow to increase your stake or sell short.'
+  const lendingIntro = 'Lend tokens to earn passive yield, or borrow them for advanced strategies with swaps.'
   async function checkLendingTab(name) {
     assert.equal(await lendingTabs.locator('[aria-pressed=true]').innerText(), name)
     assert.equal((await lendingTabs.boundingBox()).y, lendingY)

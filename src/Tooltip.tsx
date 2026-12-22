@@ -7,11 +7,11 @@ function positionNetworks(tip: HTMLElement, rect: DOMRect, rows: [string, string
   const preferred = rows.length > 30 ? 3 : rows.length > 10 ? 2 : 1
   const columns = Math.min(preferred, Math.max(1, Math.floor(available / 230)))
   const tables = document.createElement('div')
-  // Keep the rank sequence vertical in each column, balancing the final rows.
+  // Read down each column in TVL order, balancing the final rows.
   for (let i = 0; i < columns; i++) {
     const table = document.createElement('table')
     const header = table.createTHead().insertRow()
-    for (const label of ['#', 'Chain', 'TVL']) {
+    for (const label of ['Chain', 'TVL']) {
       const th = document.createElement('th')
       th.scope = 'col'
       th.textContent = label
@@ -20,10 +20,8 @@ function positionNetworks(tip: HTMLElement, rect: DOMRect, rows: [string, string
     const body = table.createTBody()
     const start = Math.ceil((i * rows.length) / columns)
     const end = Math.ceil(((i + 1) * rows.length) / columns)
-    for (let rank = start; rank < end; rank++) {
-      const [chain, amount] = rows[rank]
+    for (const [chain, amount] of rows.slice(start, end)) {
       const row = body.insertRow()
-      row.insertCell().textContent = String(rank + 1)
       row.insertCell().textContent = chain
       row.insertCell().textContent = amount
     }

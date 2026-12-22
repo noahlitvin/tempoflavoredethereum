@@ -176,7 +176,7 @@ export default function LendingSlide({ rates, quotes }: Props & { rates: Rates |
   return (
     <div className="demo-summary demo-lending">
       <h2>Lend and borrow on Ethereum</h2>
-      <p>Lend to earn interest, or borrow to increase your stake or sell short.</p>
+      <p>Lend tokens to earn passive yield, or borrow them for advanced strategies with swaps.</p>
       <div className="demo-groups">
         {modes.map((name) => (
           <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>

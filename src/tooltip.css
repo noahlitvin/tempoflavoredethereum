@@ -49,9 +49,8 @@
   padding-block: 4px;
   color: #63636c;
 }
-#explorer-tooltip :is(th, td):first-child {
-  width: 24px;
-  color: #767680;
+#explorer-tooltip td {
+  border-top: 1px solid #ebebef;
 }
 #explorer-tooltip :is(th, td):last-child {
   padding-left: 8px;
