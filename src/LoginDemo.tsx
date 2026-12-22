@@ -27,8 +27,8 @@ import './login-demo.css'
 const quoteTokens = [...catalog, ...l2Stocks]
 const quoteDuration = 4000
 const groups = [
-  { name: 'Stablecoins', symbols: ['USDC', 'USDT', 'EURC', 'BOLD'] },
   { name: 'Stock tokens', symbols: ['NVDAon', 'AAPL', 'GOOGLc', 'TSLAx'] },
+  { name: 'Stablecoins', symbols: ['USDC', 'USDT', 'EURC', 'BOLD'] },
   { name: 'DeFi tokens', symbols: ['UNI', 'AAVE', 'ENA', 'LDO'] },
 ].map(({ name, symbols }) => ({
   name,
@@ -56,7 +56,7 @@ function SwapHelp() {
 
 type SlideProps = { playing: boolean; quotes?: Quote[]; error: string; retry: () => void }
 function TokenSlide({ playing, quotes, error, retry }: SlideProps) {
-  const [group, setGroup] = useState(() => groups.findIndex((g) => g.name === 'Stock tokens'))
+  const [group, setGroup] = useState(0)
   const [active, setActive] = useState(0)
   const tokens = groups[group].tokens
   const token = tokens[active]

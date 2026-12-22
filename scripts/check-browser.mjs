@@ -465,6 +465,9 @@ try {
   assert.equal(await page.locator('.wallet-row bdi').first().textContent(), 'Ambire')
   assert.equal(await page.locator('.wallet-row').filter({ hasText: 'Enkrypt' }).count(), 0)
   await page.getByRole('heading', { name: 'Buy and sell tokens on Ethereum' }).waitFor()
+  assert.deepEqual(await page.locator('.demo-trading .demo-groups button').allTextContents(), [
+    'Stock tokens', 'Stablecoins', 'DeFi tokens',
+  ])
   assert.equal(await button('Stock tokens').getAttribute('aria-pressed'), 'true')
   await page.waitForFunction(() => {
     const resources = performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname)
