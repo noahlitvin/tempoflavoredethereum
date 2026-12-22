@@ -479,14 +479,14 @@ try {
   })
   await save('login')
   await button('Pause carousel').click()
-  async function venueGlow(control, size = [72, 40]) {
+  async function venueGlow(control) {
     const glow = await control.evaluate((el) => ({
       size: [el.offsetWidth, el.offsetHeight],
       radius: getComputedStyle(el).borderRadius,
       shadow: getComputedStyle(el).boxShadow,
       mist: getComputedStyle(el, '::before').backgroundImage,
     }))
-    assert.deepEqual(glow.size, size)
+    assert.deepEqual(glow.size, [72, 40])
     assert.equal(glow.radius, '14px')
     assert.notEqual(glow.shadow, 'none')
     assert.equal(glow.mist.match(/radial-gradient/g)?.length, 2)
@@ -699,9 +699,21 @@ try {
     'Trueo',
     'Derive',
   ])
+  const panelStyle = (el) => {
+    const style = getComputedStyle(el)
+    return [style.backgroundColor, style.boxShadow]
+  }
+  const accountPanel = await page.locator('.derivatives-examples > div').first().evaluate(panelStyle)
+  async function checkPlainPanel(box, width, height) {
+    assert.deepEqual(await box.evaluate(panelStyle), accountPanel)
+    assert.deepEqual(await box.evaluate((el) => [
+      el.offsetWidth, el.offsetHeight, getComputedStyle(el).borderRadius,
+      getComputedStyle(el, '::before').backgroundImage,
+    ]), [width, height, '12px', 'none'])
+  }
   const venueBoxes = await page.locator('.derivatives-venues > div').all()
   assert.equal(venueBoxes.length, 5)
-  for (const box of venueBoxes) assert.deepEqual(await venueGlow(box, [42, 42]), swapGlow)
+  for (const box of venueBoxes) await checkPlainPanel(box, 42, 42)
   const routes = await page.locator('.demo-derivatives .demo-routes path').evaluateAll((paths) => {
     const center = (el) => {
       const rect = el.getBoundingClientRect()
@@ -845,8 +857,9 @@ try {
   ])
   assert.deepEqual(await page.locator('.agent-providers > div').allTextContents(), ['OpenRouter', 'Venice'])
   await page.getByText('Qwen', { exact: true }).waitFor()
-  const agentLabel = page.getByText('Your agent', { exact: true })
-  assert.deepEqual(await venueGlow(agentLabel, [120, 38]), swapGlow)
+  const agentLabel = page.locator('.agent-label')
+  assert.equal(await agentLabel.innerText(), 'Your agent')
+  await checkPlainPanel(agentLabel, 120, 38)
   const permissions = page.locator('.agent-permissions + svg path')
   const permissionLabels = ['Daily limit', 'Review each']
   assert.deepEqual(await page.locator('.agent-permissions button').allTextContents(), permissionLabels)

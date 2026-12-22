@@ -191,7 +191,7 @@ function DerivativesSlide() {
       <p>Go long or short with leverage or predict events.</p>
       <div className="derivatives-venues">
         {derivativeVenues.map(([name, accounts]) => (
-          <div className="demo-glow" key={name} tabIndex={0} data-tooltip={name + ' · ' + accounts}>
+          <div key={name} tabIndex={0} data-tooltip={name + ' · ' + accounts}>
             <img src={'/brand/' + name.toLowerCase() + '.svg'} alt={name} width="22" height="22" />
           </div>
         ))}
@@ -380,7 +380,7 @@ function AgentSlide() {
         active={limited ? 0 : 1}
         layer="permissions"
       />
-      <div className="agent-label demo-glow">
+      <div className="agent-label">
         <Bot size={18} strokeWidth={1.6} />
         Your agent
       </div>
