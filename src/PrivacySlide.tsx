@@ -12,12 +12,12 @@ export function preloadPrivacy() {
   for (const { src } of marks) preload(src, { as: 'image' })
 }
 
-function Accounts({ names, other = false }: { names: string[]; other?: boolean }) {
+function Accounts({ labels }: { labels: string[] }) {
   return (
     <div className="privacy-accounts">
-      {names.map((name) => (
-        <div key={name}>
-          <span>{name}’s {other ? 'other account' : 'account'}</span>
+      {labels.map((label) => (
+        <div key={label}>
+          <span>{label}</span>
         </div>
       ))}
     </div>
@@ -45,7 +45,7 @@ export default function PrivacySlide() {
     <div className="demo-summary demo-privacy demo-panel">
       <h2>Be incognito on Ethereum</h2>
       <p>Keep your financial activity private while using a public blockchain.</p>
-      <Accounts names={['Alice', 'Bob', 'Carol']} />
+      <Accounts labels={['Alice’s account', 'Bob’s account', 'Carol’s account']} />
       <Paths />
       <VenueHelp
         label="How Tornado Cash and Privacy Pools work"
@@ -56,7 +56,7 @@ export default function PrivacySlide() {
         ))}
       </VenueHelp>
       <Paths outgoing />
-      <Accounts names={['Bob', 'Carol', 'Alice']} other />
+      <Accounts labels={['Dan’s account', 'Alice’s new account', 'Bob’s other account']} />
     </div>
   )
 }

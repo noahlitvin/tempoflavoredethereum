@@ -26,7 +26,7 @@
   background: linear-gradient(135deg, #ffe6aa, #ea9b9e 46%, #683f6c);
 }
 .privacy-paths + .privacy-accounts span {
-  width: 76px;
+  width: 6em;
   line-height: 16px;
   text-wrap: balance;
 }
