@@ -136,7 +136,7 @@
 .chat-welcome img {
   display: block;
   margin: 0 auto 18px;
-  height: clamp(32px, 6dvh, 48px);
+  height: clamp(42px, 8dvh, 64px);
   width: auto;
 }
 .chat-controls, .chat-log article {
