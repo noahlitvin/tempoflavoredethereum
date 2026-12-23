@@ -7,7 +7,8 @@ import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
 import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
 import { accountName, units, usd } from './wallet-data'
 import { ChatSetup } from './ChatSetup'
-import { chatPlan } from './chat-session'
+import CloudflarePayment from './CloudflarePayment'
+import { chatPlan, cloudflarePlan } from './chat-session'
 import VeniceCredits from './VeniceCredits'
 import LlamaSwapPanel from './LlamaSwapPanel'
 import { Copy } from '../shared'
@@ -17,12 +18,14 @@ import WalletProtocols, { groups, ProtocolIcon, type Protocol } from './WalletPr
 import { protocolSkills } from './protocol-skills'
 import './protocol-chat.css'
 
-// A short selection from Venice's text model catalog. This demo runs entirely locally.
-const models = [
-  { name: 'Claude Sonnet 5.6', icon: 'claude' },
-  { name: 'GPT-6.3 Astra', icon: 'openai' },
-  { name: 'Qwen 4 Max', icon: 'qwen' },
-  { name: 'DeepSeek V4.1 Flash', icon: 'deepseek' },
+// The demo handles all messages and payments locally.
+const providers = [
+  { name: 'Venice', icon: 'venice', billing: 'Prepaid', models: [
+    'Claude Sonnet 5.6', 'GPT-6.3 Astra', 'Qwen 4 Max', 'DeepSeek V4.1 Flash',
+  ] },
+  { name: 'Cloudflare', icon: 'cloudflare', billing: 'x402', models: [
+    'GLM 4.7 Flash', 'Gemma 4 26B A4B IT', 'GPT-OSS 20B', 'Qwen 3.8 27B',
+  ] },
 ]
 
 type Turn = { protocol?: Protocol; question: string; answer: string; model: string; swap?: SwapRequest }
@@ -82,7 +85,10 @@ export default function ProtocolChat({ protocol, demo, overview }: {
     setParams(next, { replace: true })
   }
   const ready = demo.chat.stage === 'ready'
-  const [model, setModel] = useState(models[0])
+  const [model, setModel] = useState(providers[0].models[0])
+  const provider = providers.find(item => item.models.includes(model))!
+  const cloudflare = provider.name === 'Cloudflare'
+  const [payment, setPayment] = useState<string>()
   const [turns, setTurns] = useState<Turn[]>([])
   const [draft, setDraft] = useState('')
   const [opened, setOpened] = useState<Protocol>()
@@ -90,7 +96,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   const setAppOpen = (open: boolean) => setOpened(open ? protocol : undefined)
   const [browse, setBrowse] = useState(false)
   const [useCredits, charge] = useState(false)
-  const preview = demo.simulation && (!useCredits || !ready)
+  const preview = demo.simulation && (cloudflare || !useCredits || !ready)
   const external = useRef<HTMLDialogElement>(null)
   const site = protocol && protocolSites[protocol.name]
   const compact = useMedia('(max-width: 800px), (min-width: 941px) and (max-width: 1050px)')
@@ -118,11 +124,20 @@ export default function ProtocolChat({ protocol, demo, overview }: {
     const question = text.trim()
     if (!question) return
     setBrowse(false)
+    if (!preview && cloudflare) {
+      setDraft(question)
+      setPayment(question)
+      return
+    }
     if (!preview && !demo.sendChat()) {
       setDraft(question)
       if (!ready) showSetup(true)
       return
     }
+    answerQuestion(question)
+  }
+
+  function answerQuestion(question: string) {
     const request = parseSwap(question)
     const context = skillFor(question, request)
     const swap = context?.name === 'CoW Swap' ? request : undefined
@@ -136,7 +151,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
         ? `${demo.account.name} holds ${usd(demo.total)} in this demo account.`
         : 'Turn on “Include balances” in Harness settings to ask about your account.'
     }
-    setTurns(previous => [...previous, { protocol: context, question, answer, model: model.name, swap }])
+    setTurns(previous => [...previous, { protocol: context, question, answer, model, swap }])
     setDraft('')
   }
 
@@ -200,30 +215,37 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           <header className="chat-toolbar">
             <div className="chat-tools">
               <button popoverTarget="chat-models" className="chat-model">
-                <img src="/brand/models/venice.svg" alt="" />
-                <span>Venice</span> {model.name}<ChevronDown size={14} />
+                <img src={'/brand/models/' + provider.icon + '.svg'} alt={provider.name} />
+                <span aria-hidden="true">{provider.name}</span> {model}<ChevronDown size={14} />
               </button>
               <button className="chat-settings" aria-label="Harness settings" data-tooltip="Harness settings"
                 aria-haspopup="dialog" onClick={() => openDialog(harness.current)}>
                 <SlidersHorizontal size={16} />
               </button>
               <div popover="auto" id="chat-models" className="chat-popup">
-                <small>Venice models</small>
-                {models.map(item => (
-                  <button key={item.name} aria-pressed={item === model} onClick={event => {
-                    setModel(item)
-                    event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
-                  }}>
-                    <img src={'/brand/models/' + item.icon + '.svg'} alt="" />{item.name}
-                    {item === model && <Check size={15} />}
-                  </button>
+                {providers.map(group => (
+                  <section key={group.name}>
+                    <small>
+                      <img src={'/brand/models/' + group.icon + '.svg'} alt="" />
+                      {group.name} · {group.billing}
+                    </small>
+                    {group.models.map(name => (
+                      <button key={name} aria-pressed={name === model} onClick={event => {
+                        setModel(name)
+                        event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+                      }}>
+                        {name}{name === model && <Check size={15} />}
+                      </button>
+                    ))}
+                  </section>
                 ))}
               </div>
               <span className="chat-base" data-tooltip={accountName + ' · USDC on Base'}>
                 <TokenIcon icon="/brand/tokens/USDC.png" network="Base" size={20} />
                 {units(demo.loginUSDC)} <span>USDC on Base</span>
               </span>
-              {demo.simulation ? (ready
+              {cloudflare ? <button aria-haspopup="dialog" onClick={() => setPayment('')}
+                data-tooltip="Cloudflare per-request payments">x402</button> : demo.simulation ? (ready
                 ? <button aria-pressed={useCredits} onClick={() => charge(!useCredits)}
                     data-tooltip="Toggle use of your own demo credits">{useCredits ? usd(demo.credits) : 'Use my credits'}</button>
                 : <small>Preview</small>) : ready ? <VeniceCredits demo={demo} /> : (
@@ -276,7 +298,8 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                   }
                 }} />
               <div>
-                <small role="status">{preview ? 'Simulation · Free preview' : ready
+                <small role="status">{preview ? 'Simulation · Free preview' : cloudflare
+                  ? 'Simulated · Up to ' + cloudflarePlan.max + ' USDC per reply' : ready
                   ? demo.chat.blocked || (demo.simulation ? accountName + ' · ' : 'Simulated replies · ') + usd(chatPlan.messageCost) + ' each'
                   : 'Simulated replies'}</small>
                 <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
@@ -285,6 +308,8 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           </div>
         </div>
       </div>
+      {payment !== undefined && <CloudflarePayment demo={demo} model={model} request={payment}
+        close={() => setPayment(undefined)} approve={answerQuestion} />}
       {!demo.simulation && setup && <ChatSetup demo={demo} onClose={() => showSetup(false)} onReady={() => {
         showSetup(false)
         requestAnimationFrame(() => input.current?.focus())
@@ -296,7 +321,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             <h2 id="harness-heading">Harness settings</h2>
             <button aria-label="Close" onClick={() => harness.current?.close()}><X size={18} /></button>
           </header>
-          <p>Venice · {model.name}</p>
+          <p>{provider.name} · {model} · {provider.billing}</p>
           <section>
             <strong>Skills and context</strong>
             <p>This chat has skills and context for all {protocols.length} listed protocols. Ask about any of them without switching chats or selecting one first.</p>
@@ -330,7 +355,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             <button role="switch" className="wallet-switch" aria-label="Transaction proposals"
               aria-checked={proposals} onClick={() => setProposals(!proposals)} />
           </div>
-          <footer>Messages and settings reset when you leave Protocols. This preview runs locally and sends nothing to Venice.</footer>
+          <footer>Messages and settings reset when you leave Protocols. This preview runs locally. No messages or payments leave your browser.</footer>
         </div>
       </dialog>
     </div>

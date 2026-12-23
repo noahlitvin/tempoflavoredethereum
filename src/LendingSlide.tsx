@@ -5,6 +5,7 @@ import { catalog } from './catalog'
 import { TokenLogo, tokenLogoUrl } from './shared'
 import type { Quote, Rates } from './snapshots'
 import DemoRoute from './DemoRoute'
+import { protocolDescriptions } from './protocol-descriptions'
 import VenueHelp from './VenueHelp'
 import './lending-slide.css'
 
@@ -66,7 +67,7 @@ function LendDiagram({ rates }: { rates: Rates | null | undefined }) {
         </div>
         <VenueHelp
           label="How Aave and Morpho work"
-          description="Aave lends your USDC through a shared pool. On Morpho, Gauntlet allocates it across lending markets."
+          description={protocolDescriptions.Aave + ' ' + protocolDescriptions.Morpho}
         >
           {venues.map(({ src, size }) => (
             <img key={src} src={src} width={size} height={size} alt="" />

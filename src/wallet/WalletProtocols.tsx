@@ -3,39 +3,39 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, ChevronRight, Ship, X } from 'lucide-react'
 import { CowMark, EasMark, LlamaMark } from '../ServiceMarks'
 import { protocolSkills } from './protocol-skills'
+import { protocolDescriptions } from '../protocol-descriptions'
 import { protocolSites } from './protocol-sites'
 import './wallet-protocols.css'
 
 export type Protocol = {
-  name: string
+  name: keyof typeof protocolDescriptions
   icon: string | ReactElement
-  summary: string
 }
 
 export const groups: Record<string, Protocol[]> = {
   Swaps: [
-    { name: 'CoW Swap', icon: <CowMark />, summary: 'Trade tokens through a batch auction.' },
-    { name: 'LlamaSwap', icon: <LlamaMark />, summary: 'Compare swap quotes across aggregators.' },
+    { name: 'CoW Swap', icon: <CowMark /> },
+    { name: 'LlamaSwap', icon: <LlamaMark /> },
   ],
   Lending: [
-    { name: 'Aave', icon: 'aave', summary: 'Supply assets or borrow against collateral.' },
-    { name: 'Morpho', icon: 'morpho', summary: 'Explore lending markets and vaults.' },
+    { name: 'Aave', icon: 'aave' },
+    { name: 'Morpho', icon: 'morpho' },
   ],
   Privacy: [
-    { name: 'Privacy Pools', icon: 'privacy-pools', summary: 'Explore privacy with deposit screening.' },
-    { name: 'Tornado Cash', icon: 'tornado-cash', summary: 'Learn how pooled deposits work.' },
+    { name: 'Privacy Pools', icon: 'privacy-pools' },
+    { name: 'Tornado Cash', icon: 'tornado-cash' },
   ],
   Derivatives: [
-    { name: 'Meridian', icon: 'meridian', summary: 'Trade perps with high leverage limits and build event contract combos.' },
-    { name: 'Derive', icon: 'derive', summary: 'Compare options across strike prices.' },
+    { name: 'Meridian', icon: 'meridian' },
+    { name: 'Derive', icon: 'derive' },
   ],
   'Collectibles & attestations': [
-    { name: 'OpenSea', icon: <Ship />, summary: 'Browse digital art and NFT collections.' },
-    { name: 'EAS', icon: <EasMark />, summary: 'Explore the Ethereum Attestation Service.' },
+    { name: 'OpenSea', icon: <Ship /> },
+    { name: 'EAS', icon: <EasMark /> },
   ],
   Domains: [
-    { name: 'ENS', icon: 'collections/ens.webp', summary: 'Manage Ethereum Name Service domains.' },
-    { name: 'Gwei Name Service', icon: 'gwei', summary: 'Explore .gwei names.' },
+    { name: 'ENS', icon: 'collections/ens.webp' },
+    { name: 'Gwei Name Service', icon: 'gwei' },
   ],
 }
 
@@ -93,7 +93,7 @@ export default function WalletProtocols({ protocol, ask, launch, widget, close }
                   </Link>
                   {selected && (
                     <div className="protocol-details">
-                      <p>{item.summary}</p>
+                      <p>{protocolDescriptions[item.name]}</p>
                       {protocolSkills[item.name].examples.map(example => (
                         <button key={example.question} onClick={() => ask(example.question)}
                           data-tooltip={example.question}>

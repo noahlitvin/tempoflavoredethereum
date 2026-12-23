@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { updateSimulation, useSimulation } from './exploration'
-import { chatPlan, chatStatus, initialChat, bridgeEntries, type ChatSession } from './chat-session'
+import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, sampleUSDC, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultPolicy, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePolicy } from './accounts'
@@ -365,6 +365,29 @@ export function useDemoWallet() {
     return true
   }
 
+  // A direct request requires the full authorization, but only the quoted cost settles.
+  const canPayCloudflare = baseUSDC >= cloudflarePlan.max
+  const cloudflareBridgeError = canPayCloudflare ? '' : bridgeStatus(
+    cloudflarePlan.bridge, personalEth, privatePolicy && threshold <= cloudflarePlan.bridge,
+  ).bridgeError
+
+  function bridgeCloudflare() {
+    if (simulation || canPayCloudflare || cloudflareBridgeError) return false
+    const entries = bridgeEntries(Date.now(), privatePolicy, cloudflarePlan.bridge)
+    setSession({ ...session, activity: [...entries, ...activity] })
+    return true
+  }
+
+  function payCloudflare() {
+    if (simulation || !canPayCloudflare) return false
+    const payment: Entry = {
+      kind: 'Send', symbol: 'USDC', network: 'Base', amount: cloudflarePlan.cost,
+      recipient: 'Cloudflare', app: 'Cloudflare', account: 'personal', time: Date.now(),
+    }
+    setSession({ ...session, activity: [payment, ...activity] })
+    return true
+  }
+
   return {
     privatePolicy, linked, threshold, guardians, protectedAccounts, privateTotal, privateNotes, personalTotal,
     isPrivate, needsTwo,
@@ -382,6 +405,7 @@ export function useDemoWallet() {
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
     access, staged, stage, stageSwap, stagedError, signStaged, rejectStaged, spentToday,
     chat, buyChatEth, authorizeChat, revokeChat, bridgeChat, fundChat, sendChat,
+    payCloudflare, bridgeCloudflare, cloudflareBridgeError,
     confirm, credits, baseUSDC, loginUSDC, topUp, sessionError, sessionFee, runSession,
     logout: () => {
       if (simulation) return exitSimulation()

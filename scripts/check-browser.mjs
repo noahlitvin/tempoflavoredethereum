@@ -742,7 +742,7 @@ try {
   await page.getByText('Go long or short with leverage or predict events.', { exact: true }).waitFor()
   await save('login-derivatives')
   await derivativesHelp.hover()
-  assert.match(await page.getByRole('tooltip').innerText(), /Perps.*Meridian.*Predict.*Meridian and Derive/)
+  assert.match(await page.getByRole('tooltip').innerText(), /Meridian.*perps.*event contract combos\. Derive.*options and event contracts/)
   await page.keyboard.press('Escape')
   assert.equal(await page.getByRole('tooltip').count(), 0)
   await button('Next slide').click()
@@ -814,12 +814,15 @@ try {
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Transact with AI agents on Ethereum' }).waitFor()
   const marks = page.locator('.agent-marks img, .agent-network img')
-  assert.equal(await marks.count(), 5)
-  const veniceHelp = button('How Venice works')
-  assert.deepEqual(await venueGlow(veniceHelp), swapGlow)
-  assert.equal(await veniceHelp.locator('img').getAttribute('src'), '/brand/models/venice.svg')
+  assert.equal(await marks.count(), 6)
+  const providerHelp = button('How Venice and Cloudflare work')
+  assert.deepEqual(await venueGlow(providerHelp), swapGlow)
+  assert.deepEqual(await providerHelp.locator('img').evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src'))), [
+    '/brand/models/venice.svg',
+    '/brand/models/cloudflare.svg',
+  ])
   const inference = await page.locator('.agent-network path').evaluateAll((paths) => {
-    const targets = document.querySelectorAll('.agent-label, .agent-network button, .agent-marks img')
+    const targets = document.querySelectorAll('.agent-label, .agent-network img, .agent-marks img')
     const ports = Array.from(targets, (el) => el.getBoundingClientRect())
     return paths.map((path) =>
       [0, path.getTotalLength()].map((distance, end) => {
@@ -833,9 +836,10 @@ try {
   assert.deepEqual(inference, [
     [0, 1],
     [0, 2],
-    [1, 3],
+    [0, 3],
     [1, 4],
-    [0, 5],
+    [2, 5],
+    [0, 6],
   ])
   assert.deepEqual(await page.locator('.agent-marks > div').allTextContents(), [
     'Claude',
@@ -896,6 +900,9 @@ try {
   assert.equal(await permissions.last().getAttribute('stroke'), 'var(--text)')
   await page.getByText('You approve each transaction in the app before it’s sent.', { exact: true }).waitFor()
   await save('login-agent-review')
+  await providerHelp.hover()
+  assert.match(await page.getByRole('tooltip').innerText(), /Venice.*DeepSeek.*Cloudflare.*per request.*Qwen/)
+  await page.keyboard.press('Escape')
   await button('Next slide').click()
   const privacy = page.locator('.demo-privacy')
   const privacyHelp = button('How Tornado Cash and Privacy Pools work')

@@ -1,5 +1,6 @@
 import { preload } from 'react-dom'
 import DemoRoute from './DemoRoute'
+import { protocolDescriptions } from './protocol-descriptions'
 import VenueHelp from './VenueHelp'
 import './privacy-slide.css'
 
@@ -49,7 +50,7 @@ export default function PrivacySlide() {
       <Paths />
       <VenueHelp
         label="How Tornado Cash and Privacy Pools work"
-        description="Tornado Cash obscures the link between deposits and withdrawals. Privacy Pools also screens deposits."
+        description={protocolDescriptions['Tornado Cash'] + ' ' + protocolDescriptions['Privacy Pools']}
       >
         {marks.map(({ src, size }) => (
           <img key={src} src={src} alt="" width={size} height={size} />

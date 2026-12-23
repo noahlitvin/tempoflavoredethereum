@@ -103,8 +103,11 @@
     right: anchor(right, var(--wallet-gap));
   }
 }
+#chat-models section + section { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border) }
 .chat-popup small {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 6px 10px;
   font-size: 12px;
   color: var(--muted);
@@ -226,8 +229,15 @@
   .chat-tools { order: 1; flex-basis: 100%; gap: 6px; justify-content: space-between }
   .chat-tools > button { font-size: 12px; height: 36px; padding: 0 9px; gap: 5px }
   .chat-model span { padding-right: 7px; margin-right: 2px }
-  .chat-popup { top: 140px }
-  #chat-models { left: 16px; right: auto }
+  #chat-models {
+    left: 16px;
+    right: auto;
+    top: 204px;
+    max-height: min(65dvh, 100dvh - 220px);
+  }
+  @supports (position-anchor: --chat-model-button) {
+    #chat-models { top: calc(anchor(bottom, 197px) + 7px) }
+  }
   .chat-log article { font-size: 15px }
   .chat-welcome { margin-bottom: 22px; font-size: 26px }
   .chat-controls form { padding: 12px 10px 10px 14px }
@@ -365,7 +375,7 @@
   .chat-thread .wallet-overview { gap: 5px }
   .chat-thread .wallet-overview > button { padding-inline: 6px; gap: 4px }
 }
-@container (max-width: 465px) {
+@container (max-width: 485px) {
   .chat-thread .wallet-overview {
     display: grid;
     grid-template-columns: 1fr 1fr 1.3fr;
@@ -376,12 +386,12 @@
   .chat-thread .wallet-overview > .copy { grid-area: 1 / 2 / 2 / 4; justify-self: end }
   .chat-thread .wallet-overview > button { padding-inline: 5px; height: 36px }
 }
-@container (max-width: 510px) {
+@container (max-width: 560px) {
   .chat-model span, .chat-base > span { display: none }
   .chat-tools > button { font-size: 12px; padding-inline: 8px; gap: 5px }
   .chat-base { font-size: 12px }
 }
-@container (max-width: 465px) {
+@container (max-width: 485px) {
   .chat-tools > button.chat-model { font-size: 0; gap: 0 }
   .chat-model span { display: block; font-size: 12px; padding: 0; border: 0; margin-inline: 6px }
 }

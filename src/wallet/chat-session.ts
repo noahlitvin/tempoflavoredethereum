@@ -7,6 +7,8 @@ export const chatPlan = {
   limit: 10, days: 30, messageCost: 0.01,
 }
 
+export const cloudflarePlan = { max: 0.02, cost: 0.01, bridge: 1 }
+
 type KeyEvent = { action: 'Connected' | 'Revoked'; time: number }
 export type ChatSession = {
   purchased: boolean
@@ -26,16 +28,21 @@ export const initialChat: ChatSession = {
 const { ethPrice, topUp, mainnetFee, messageCost, days, limit } = chatPlan
 const feeAmount = mainnetFee / ethPrice
 
+export function bridgeStatus(bridgeUsd: number, personalEth: number, needsTwo: boolean) {
+  const needsEth = bridgeUsd > 0 && personalEth < bridgeUsd / ethPrice + feeAmount
+  const bridgeError = needsEth ? 'Not enough ETH in your logged-in account.' : needsTwo
+    ? 'Your account policy requires two signers. This demo only supports single-signer funding.' : ''
+  return { needsEth, bridgeError }
+}
+
 export function chatStatus(session: ChatSession, credits: number, personalEth: number, needsTwo: boolean, now: number, baseUSDC: number) {
   const day = new Date(now).setHours(0, 0, 0, 0)
   const expires = session.created + days * 86_400_000
   const active = !!session.created && !session.revoked && expires > now
   const bridgeUsd = Math.max(0, Number((topUp - baseUSDC).toFixed(6)))
   const stage = !active ? 'authorize' : session.funded ? 'ready' : bridgeUsd > 0 ? 'bridge' : 'topup'
-  const needsEth = bridgeUsd > 0 && personalEth < bridgeUsd / ethPrice + feeAmount
+  const { needsEth, bridgeError } = bridgeStatus(bridgeUsd, personalEth, needsTwo)
   const canBuy = !session.purchased || needsEth
-  const bridgeError = needsEth ? 'Not enough ETH in your logged-in account.' : needsTwo
-    ? 'Your account policy requires two signers. This demo only supports single-signer funding.' : ''
   const messages = session.usageDay === day ? session.messages : 0
   const spent = Number((messages * messageCost).toFixed(2))
   const blocked = spent + messageCost > limit ? 'Daily chat limit reached. Try again tomorrow.'

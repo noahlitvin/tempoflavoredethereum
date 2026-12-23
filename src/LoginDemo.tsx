@@ -22,6 +22,7 @@ import LendingSlide, { preloadLending } from './LendingSlide'
 import PrivacySlide, { preloadPrivacy } from './PrivacySlide'
 import DemoRoute from './DemoRoute'
 import { CowMark, LlamaMark } from './ServiceMarks'
+import { protocolDescriptions } from './protocol-descriptions'
 import VenueHelp from './VenueHelp'
 import './login-demo.css'
 
@@ -40,7 +41,7 @@ function SwapHelp() {
   return (
     <VenueHelp
       label="How swap prices work"
-      description="CoW Swap runs an auction for your trade. LlamaSwap compares quotes."
+      description={protocolDescriptions['CoW Swap'] + ' ' + protocolDescriptions.LlamaSwap}
     >
       <CowMark />
       <LlamaMark />
@@ -176,7 +177,7 @@ function DerivativesSlide() {
       <p>Go long or short with leverage or predict events.</p>
       <VenueHelp
         label="How Meridian and Derive work"
-        description="The Perps Account uses Meridian. The Predict Account uses both Meridian and Derive."
+        description={protocolDescriptions.Meridian + ' ' + protocolDescriptions.Derive}
       >
         {derivativeVenues.map((name) => (
           <img key={name} src={'/brand/' + name.toLowerCase() + '.svg'} alt={name} width="22" height="22" />
@@ -268,24 +269,30 @@ const models = [
   ['Qwen', 'qwen'],
   ['GPT', 'openai'],
 ]
-const veniceMark = '/brand/models/venice.svg'
+const providers = [
+  ['Venice', 'venice'],
+  ['Cloudflare', 'cloudflare'],
+]
 
-// Claude and GPT connect directly. The two middle routes go through Venice.
+// Claude and GPT connect directly. The middle routes align with the two provider icons.
 function InferenceRoutes() {
   return (
     <div className="agent-network">
       <svg className="demo-routes" viewBox="0 0 380 144" preserveAspectRatio="none" aria-hidden="true">
-        <DemoRoute d="M190 0 V52" delay={0.7} duration={1} />
+        <DemoRoute d="M190 0 C190 28 175 24 175 52" delay={0.7} duration={1} />
+        <DemoRoute d="M190 0 C190 28 205 24 205 52" delay={1.25} duration={1} />
         <DemoRoute d="M190 0 C190 36 47.5 12 47.5 96 V144" duration={2.4} />
-        <DemoRoute d="M190 92 C190 120 142.5 116 142.5 144" delay={1.85} duration={1} />
-        <DemoRoute d="M190 92 C190 120 237.5 116 237.5 144" delay={2.4} duration={1} />
+        <DemoRoute d="M175 92 C175 120 142.5 116 142.5 144" delay={1.85} duration={1} />
+        <DemoRoute d="M205 92 C205 120 237.5 116 237.5 144" delay={2.4} duration={1} />
         <DemoRoute d="M190 0 C190 36 332.5 12 332.5 96 V144" delay={2.4} duration={2.4} />
       </svg>
       <VenueHelp
-        label="How Venice works"
-        description="In this example, your agent uses Venice to reach DeepSeek and Qwen."
+        label="How Venice and Cloudflare work"
+        description="In this example, your agent uses prepaid Venice credits for DeepSeek and pays Cloudflare per request for Qwen."
       >
-        <img src={veniceMark} alt="Venice" width="22" height="22" />
+        {providers.map(([name, id]) => (
+          <img key={id} src={'/brand/models/' + id + '.svg'} alt={name} width="22" height="22" />
+        ))}
       </VenueHelp>
     </div>
   )
@@ -392,8 +399,7 @@ export default function LoginDemo() {
     preloadLending()
     preload('/brand/eth.svg', { as: 'image' })
     for (const name of derivativeVenues) preload('/brand/' + name.toLowerCase() + '.svg', { as: 'image' })
-    for (const [, id] of models) preload('/brand/models/' + id + '.svg', { as: 'image' })
-    preload(veniceMark, { as: 'image' })
+    for (const [, id] of [...models, ...providers]) preload('/brand/models/' + id + '.svg', { as: 'image' })
     preload('/brand/models/anthropic.svg', { as: 'image' })
     preloadGallery()
     preloadPrivacy()
