@@ -245,7 +245,7 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
       {personal && <AccountKeys demo={demo} />}
       {personal && (access.active.size > 0 || demo.chat.active) && (
         <section className="key-section">
-          <h2>App keys <span>{accountName}</span></h2>
+          <h2>Session Keys <span>{accountName}</span></h2>
           <div className="portfolio-panel access-list">
             <div className="access-grid access-head" aria-hidden="true">
               <span>App</span><span>Permission</span><span>Spent today</span><span>Limit left</span><span>Actions</span>

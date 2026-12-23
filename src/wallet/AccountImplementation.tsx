@@ -97,7 +97,10 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close: ()
       ? 'This shared Safe requires two of its three owners to approve changes.'
       : 'Meridian Predict uses ZeroDev Kernel on Robinhood Chain.'} Preview extensions for this deployed account.</p>}
     {!choosing && available.length > 0 && <details className="implementation-extensions" key={name}>
-      <summary><ChevronRight size={15} />Extensions <small>{extensions.length ? extensions.length + ' enabled' : 'Add'}</small></summary>
+      <summary>
+        <ChevronRight size={15} />Extensions
+        {extensions.length > 0 && <small>{extensions.length} enabled</small>}
+      </summary>
       {available.map(item => <label key={item}>{item}
         <input type="checkbox" checked={extensions.includes(item)} onChange={e => update({
           ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
