@@ -57,7 +57,7 @@ function series(entries: Entry[], total: number, range: Range, all: boolean) {
   return { points, incoming, outgoing }
 }
 
-export function Selector<T extends string>({ options, value, select, name }: {
+function Selector<T extends string>({ options, value, select, name }: {
   options: readonly T[]; value: T; select: (value: T) => void; name: string
 }) {
   const rail = useSlidingHighlight<HTMLDivElement>(value)

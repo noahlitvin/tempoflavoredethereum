@@ -97,6 +97,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   const [browse, setBrowse] = useState(false)
   const [useCredits, charge] = useState(false)
   const preview = demo.simulation && (cloudflare || !useCredits || !ready)
+  const needsSetup = !cloudflare && !demo.simulation && !ready
   const external = useRef<HTMLDialogElement>(null)
   const site = protocol && protocolSites[protocol.name]
   const compact = useMedia('(max-width: 800px), (min-width: 941px) and (max-width: 1050px)')
@@ -247,11 +248,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                 data-tooltip="Cloudflare per-request payments">x402</button> : demo.simulation ? (ready
                 ? <button aria-pressed={useCredits} onClick={() => charge(!useCredits)}
                     data-tooltip="Toggle use of your own demo credits">{useCredits ? usd(demo.credits) : 'Use my credits'}</button>
-                : <small>Preview</small>) : ready ? <VeniceCredits demo={demo} /> : (
-                <button className="chat-enable" aria-haspopup="dialog" onClick={() => showSetup(true)}>
-                  {demo.chat.active ? 'Resume setup' : 'Enable chat'}
-                </button>
-              )}
+                : <small>Preview</small>) : ready && <VeniceCredits demo={demo} />}
             </div>
             {overview}
           </div>
@@ -302,7 +299,13 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                   ? 'Simulated · Up to ' + cloudflarePlan.max + ' USDC per reply' : ready
                   ? demo.chat.blocked || (demo.simulation ? accountName + ' · ' : 'Simulated replies · ') + usd(chatPlan.messageCost) + ' each'
                   : 'Simulated replies'}</small>
-                <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
+                {needsSetup ? (
+                  <button type="button" className="chat-enable" aria-haspopup="dialog" onClick={() => showSetup(true)}>
+                    {demo.chat.active ? 'Resume setup' : 'Enable chat'}
+                  </button>
+                ) : (
+                  <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
+                )}
               </div>
             </form>
           </div>

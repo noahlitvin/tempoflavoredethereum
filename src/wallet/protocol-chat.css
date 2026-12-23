@@ -71,8 +71,6 @@
   background: #333;
 }
 .chat-tools > button[aria-pressed=true] { color: var(--primary); background: var(--primary-soft) }
-.chat-tools > .chat-enable { background: #f5f5f5; color: #111; font-weight: 500 }
-.chat-tools > .chat-enable:hover { background: #ddd }
 .chat-tools button > svg, .chat-model span { color: var(--muted) }
 .chat-tools .chat-model img, #chat-models img { width: 16px; height: 16px; object-fit: contain }
 .chat-model img { filter: brightness(0) invert(1) }
@@ -167,6 +165,7 @@
 .chat-controls textarea::placeholder { color: #aaa }
 .chat-controls form > div {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
   margin-top: 10px;
@@ -174,10 +173,18 @@
 .chat-controls small { color: #a5a5a5; font-size: 12px }
 .chat-controls form button {
   width: 34px;
+  flex: none;
   height: 34px;
   border-radius: 50%;
   background: var(--action);
   color: white;
+}
+.chat-controls form .chat-enable {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 17px;
+  font-size: 13px;
+  font-weight: 500;
 }
 .chat-controls form button:disabled { background: #404040; color: #aaa }
 .chat-controls form button:enabled:hover { background: var(--action-hover) }
@@ -411,7 +418,10 @@
   .chat-base { font-size: 12px }
 }
 @container (max-width: 448px) {
-  .chat-base > span { display: none }
+  .chat-base:not(:last-child) > span { display: none }
+}
+@container (min-width: 375px) {
+  .chat-base:last-child span span { display: inline }
 }
 @container (max-width: 390px) {
   .chat-tools > button.chat-model { font-size: 0; gap: 0 }
