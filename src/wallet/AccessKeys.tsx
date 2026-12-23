@@ -67,9 +67,9 @@ function Permission({ name, limit, time, save, demo }: PermissionProps) {
           {mode === 'view' && (
             <button className="access-stage" onClick={() => {
               if (!staged) demo.stage(name)
-              navigate('/terminal/activity?staged=1')
+              navigate('/terminal/activity?proposed=1')
             }}>
-              {staged ? 'View staged' : 'Stage transaction'} <ArrowRight size={14} />
+              {staged ? 'View proposal' : 'Propose transaction'} <ArrowRight size={14} />
             </button>
           )}
         </>

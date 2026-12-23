@@ -15,9 +15,9 @@ function alreadyStaged(demo: Demo, sell: Symbol, amount: number) {
 
 export function StageSwap({ demo, sell, amount }: SwapRequest & { demo: Demo }) {
   return alreadyStaged(demo, sell, amount) ? (
-    <Link className="stage-swap" to="/terminal/activity?staged=1"><Check size={15} />View staged</Link>
+    <Link className="stage-swap" to="/terminal/activity?proposed=1"><Check size={15} />View proposal</Link>
   ) : (
-    <button type="button" className="stage-swap" onClick={() => demo.stageSwap(sell, amount)}>Stage swap</button>
+    <button type="button" className="stage-swap" onClick={() => demo.stageSwap(sell, amount)}>Propose swap</button>
   )
 }
 
@@ -89,7 +89,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
       </div>
       {review && <p role="status">
         {submitted ? 'Swap completed in your demo account.'
-          : pending ? 'This swap is already staged for review.'
+          : pending ? 'This swap is already awaiting your signature.'
           : !funded ? 'Insufficient ' + sell + ' balance.'
           : 'This preview excludes fees. No order will be placed.'}
       </p>}
@@ -98,7 +98,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
           {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
         </button>
         {review && (submitted ? <Link to="/terminal/activity">View history</Link>
-          : pending ? <Link to="/terminal/activity?staged=1">View staged</Link>
+          : pending ? <Link to="/terminal/activity?proposed=1">View proposal</Link>
           : <button type="button" disabled={!funded} onClick={submit}>Simulate swap</button>)}
       </div>
       {!submitted && <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid

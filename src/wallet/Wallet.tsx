@@ -119,7 +119,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const [params, setParams] = useSearchParams()
   const available = agents.filter(agent => !demo.access.active.has(agent.name))
   const history = params.has('history')
-  const staged = params.has('staged')
+  const staged = params.has('proposed') || params.has('staged')
   const firstApp = !demo.access.active.size && !history
   const connecting = available.length > 0 && params.has('connect') && !firstApp
   const showActive = () => setParams({}, { replace: true })
@@ -157,8 +157,8 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           <div className="wallet-app-tabs" role="group" aria-label="Activity views">
             <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
             <button aria-pressed={staged} aria-description={demo.staged.length + ' awaiting signature'}
-              onClick={() => setParams({ staged: '1' }, { replace: true })}>
-              Staged
+              onClick={() => setParams({ proposed: '1' }, { replace: true })}>
+              Proposed
               {demo.staged.length > 0 && <span className="staged-count" aria-hidden="true">{demo.staged.length}</span>}
             </button>
           </div>
