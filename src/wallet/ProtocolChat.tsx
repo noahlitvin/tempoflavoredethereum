@@ -7,6 +7,7 @@ import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
 import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
 import { units } from './wallet-data'
 import TokenIcon from './TokenIcon'
+import LlamaSwapPanel from './LlamaSwapPanel'
 import { Copy } from '../shared'
 import { ProtocolIcon, type Protocol } from './WalletProtocols'
 import { protocolSkills } from './protocol-skills'
@@ -54,6 +55,7 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
   const [appOpen, setAppOpen] = useState(false)
   const compact = useMedia('(max-width: 800px), (min-width: 941px) and (max-width: 1050px)')
   const warning = useRef<HTMLDialogElement>(null)
+  const llama = protocol.name === 'LlamaSwap'
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
@@ -161,8 +163,9 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
               </div>
             </form>
             <div className="chat-examples">
-              {protocol.name === 'CoW Swap' && !appOpen && (
-                <button className="chat-launch" onClick={() => setAppOpen(true)}>
+              {(protocol.name === 'CoW Swap' || llama) && !appOpen && (
+                <button className="chat-launch" aria-haspopup={llama ? 'dialog' : undefined}
+                  onClick={() => llama ? openDialog(warning.current) : setAppOpen(true)}>
                   Use the app<ArrowUpRight size={14} />
                 </button>
               )}
@@ -175,6 +178,22 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
             </div>
           </div>
         </div>
+        {llama && (
+          <>
+            <dialog className="chat-warning" ref={warning} aria-labelledby="llama-heading"
+              onClick={event => { if (event.target === event.currentTarget) warning.current?.close() }}>
+              <div>
+                <h2 id="llama-heading">Open LlamaSwap?</h2>
+                <p>This loads <strong>swap.defillama.com</strong> inside Terminal. It uses its own wallet connection and can submit <strong>real transactions</strong>. Review each request in your wallet before signing.</p>
+                <footer>
+                  <button onClick={() => warning.current?.close()}>Cancel</button>
+                  <button onClick={() => { warning.current?.close(); setAppOpen(true) }}>Load app</button>
+                </footer>
+              </div>
+            </dialog>
+            {appOpen && <LlamaSwapPanel close={() => setAppOpen(false)} />}
+          </>
+        )}
         {protocol.name === 'CoW Swap' && (
           <aside className="chat-app" aria-label="CoW Swap app" hidden={!appOpen}>
             <header>

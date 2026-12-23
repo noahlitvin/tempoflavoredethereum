@@ -82,7 +82,6 @@ export function preloadGallery() {
 const names = [
   ['eth', 'ENS'],
   ['gwei', 'Gwei Name Service'],
-  ['wei', 'Wei Name Service'],
 ]
 
 // One stationary lens samples the entire moving grid. The red and green

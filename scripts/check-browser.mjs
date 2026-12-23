@@ -797,9 +797,11 @@ try {
   assert.ok(await bands.evaluateAll((rows) => rows.every((row) => !row.getAnimations().length)))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button('Domains').click()
-  for (const suffix of ['eth', 'gwei', 'wei']) {
-    await page.getByText('tempoflavoredethereum.' + suffix, { exact: true }).waitFor()
-  }
+  await page.locator('.domain-names').waitFor()
+  assert.deepEqual(await page.locator('.domain-names dt').allTextContents(), [
+    'tempoflavoredethereum.eth',
+    'tempoflavoredethereum.gwei',
+  ])
   assert.equal(await page.locator('.domain-names').evaluate((el) => getComputedStyle(el).borderWidth), '1px')
   await checkCaption('login-ens')
   await button('Attestations').click()

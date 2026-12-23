@@ -169,21 +169,6 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
       },
     ],
   },
-  'Wei Name Service': {
-    instruction: 'Explain .wei aliases and their relationship to the underlying account. Use example records without implying a live registration.',
-    examples: [
-      {
-        label: 'Preview an alias',
-        question: 'What would a .wei alias look like for my account?',
-        answer: 'In this example, tempoflavoredethereum.wei points to 0x7b18…c97e. The name is a readable label for the same account and has no separate balance.',
-      },
-      {
-        label: 'Compare names',
-        question: 'Could atlas.eth and atlas.wei point to the same account?',
-        answer: 'Yes, in a sample setup both records could hold the same address. Each name would still have its own record, and support depends on which name services an app recognizes.',
-      },
-    ],
-  },
   EAS: {
     instruction: 'Explain Ethereum Attestation Service schemas, issuers and recipients. Use fictional attestations and distinguish a signed claim from proof of its truth.',
     examples: [

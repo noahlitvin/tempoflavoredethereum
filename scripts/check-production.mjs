@@ -127,8 +127,8 @@ try {
       const group = label => page.locator('.wallet-protocol-directory section')
         .filter({ has: page.getByRole('heading', { name: label, exact: true }) }).locator('a').allTextContents()
       assert.deepEqual(await group('Lending'), ['Aave', 'Morpho'])
-      assert.deepEqual(await group('Domains'), ['ENS', 'Gwei Name Service', 'Wei Name Service'])
-      assert.deepEqual(await group('Attestations'), ['EAS'])
+      assert.deepEqual(await group('Domains'), ['ENS', 'Gwei Name Service'])
+      assert.deepEqual(await group('Collectibles & attestations'), ['OpenSea', 'EAS'])
       assert.deepEqual(await group('Derivatives'), ['Meridian', 'Derive'])
       await page.getByRole('searchbox', { name: 'Search protocols' }).fill('CoW Swap')
       await page.getByRole('link', { name: 'CoW Swap' }).click()
@@ -195,6 +195,40 @@ try {
       await log.waitFor({ state: 'hidden' })
       await page.locator('.chat-toolbar').getByRole('link', { name: 'Protocols', exact: true }).click()
       await page.waitForURL(origin + '/terminal/protocols')
+
+      const llamaURL = 'https://swap.defillama.com/?chain=ethereum'
+      const llamaHost = url => url.hostname === 'swap.defillama.com'
+      const llamaRequests = []
+      await page.route(llamaHost, route => {
+        const url = route.request().url()
+        llamaRequests.push(url)
+        if (url !== llamaURL) return route.abort()
+        return route.fulfill({ contentType: 'text/html', body: '<main>Mock LlamaSwap</main>' })
+      })
+      await page.goto(origin + '/terminal/protocols/llamaswap')
+      const consent = page.getByRole('dialog', { name: 'Open LlamaSwap?', exact: true })
+      const checkUnloaded = async () => {
+        assert.equal(await page.locator('iframe').count(), 0)
+        assert.deepEqual(llamaRequests, [])
+      }
+      await page.getByRole('button', { name: 'Use the app', exact: true }).waitFor()
+      await checkUnloaded()
+      await clickButton('Use the app')
+      await consent.waitFor()
+      await checkUnloaded()
+      await clickButton('Cancel')
+      await consent.waitFor({ state: 'hidden' })
+      await checkUnloaded()
+      await clickButton('Use the app')
+      await consent.waitFor()
+      await checkUnloaded()
+      await clickButton('Load app')
+      const frame = page.locator('iframe[title="LlamaSwap"]')
+      await frame.contentFrame().getByText('Mock LlamaSwap').waitFor()
+      assert.deepEqual(llamaRequests, [llamaURL])
+      await clickButton('Close app')
+      await frame.waitFor({ state: 'detached' })
+      await page.unroute(llamaHost)
     } else if (name === 'Keys') {
       await page.goto(origin + '/terminal/apps')
       await page.waitForURL(origin + '/terminal/keys')
@@ -276,7 +310,7 @@ try {
       await clickButton('Use default')
     }
   }
-  console.log('All six terminal pages loaded without live requests')
+  console.log('All six Terminal pages loaded without live requests. LlamaSwap was mocked after consent.')
   assert.deepEqual(unexpected, [])
   const recent = await request('/api/recent')
   assert.equal(recent.status, 200)

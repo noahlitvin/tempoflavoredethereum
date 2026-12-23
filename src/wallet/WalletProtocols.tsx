@@ -27,16 +27,13 @@ const groups: Record<string, Protocol[]> = {
     { name: 'Meridian', icon: 'meridian', summary: 'Explore perpetuals and event contracts.' },
     { name: 'Derive', icon: 'derive', summary: 'Compare options across strike prices.' },
   ],
-  Collectibles: [
+  'Collectibles & attestations': [
     { name: 'OpenSea', icon: <Ship />, summary: 'Browse digital art and NFT collections.' },
+    { name: 'EAS', icon: <EasMark />, summary: 'Explore the Ethereum Attestation Service.' },
   ],
   Domains: [
     { name: 'ENS', icon: 'collections/ens.webp', summary: 'Manage Ethereum Name Service domains.' },
     { name: 'Gwei Name Service', icon: <Globe />, summary: 'Explore .gwei names.' },
-    { name: 'Wei Name Service', icon: <Globe />, summary: 'Explore .wei names.' },
-  ],
-  Attestations: [
-    { name: 'EAS', icon: <EasMark />, summary: 'Explore the Ethereum Attestation Service.' },
   ],
 }
 

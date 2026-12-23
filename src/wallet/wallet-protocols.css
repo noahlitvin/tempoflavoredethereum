@@ -74,11 +74,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
-@container (min-width: 846px) {
-  /* Stack Collectibles and Attestations between Derivatives and Domains. */
-  .wallet-protocol-directory:has(> :nth-child(7)) > :nth-child(4) { grid-area: 2 / 1 / 4 / 2 }
-  .wallet-protocol-directory:has(> :nth-child(7)) > :nth-child(6) { grid-area: 2 / 3 / 4 / 4 }
-}
 .wallet-protocol-directory .portfolio-panel {
   min-width: 0;
   padding: 18px;
