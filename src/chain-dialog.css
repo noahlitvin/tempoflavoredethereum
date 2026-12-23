@@ -1,0 +1,108 @@
+.chain-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.chain-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.chain-mark:not(:has(img:not([hidden]))) {
+  background: #43434d;
+  color: white;
+  font-size: 11px;
+  font-weight: 550;
+  font-style: normal;
+}
+.chain-mark:not(:has(img:not([hidden])))::before { content: attr(data-letter) }
+body:has(.chain-dialog[open]) { overflow: hidden }
+.chain-dialog {
+  --chain-height: 100dvh;
+  --chain-top: 0px;
+  top: var(--chain-top);
+  bottom: calc(100dvh - var(--chain-height) - var(--chain-top));
+  padding: 0;
+  width: min(480px, 100vw - 24px);
+  max-width: none;
+  max-height: none;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.chain-dialog::backdrop { background: #0009; backdrop-filter: blur(5px) }
+.chain-dialog > div {
+  display: flex;
+  flex-direction: column;
+  height: min(590px, var(--chain-height) - 48px);
+  padding: 16px 10px 10px;
+}
+.chain-dialog header,
+.chain-columns,
+.chain-search,
+.chain-results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chain-dialog header, .chain-columns { justify-content: space-between }
+.chain-dialog header { padding: 0 5px 14px 12px }
+dialog.chain-dialog #chain-title { font-size: 19px; font-weight: 500; margin: 0; letter-spacing: -.035em }
+.chain-search {
+  flex: none;
+  padding: 0 12px;
+  margin: 0 9px;
+  border-radius: 11px;
+  height: 42px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.chain-search:focus-within { border-color: #56565d }
+.chain-search input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  color: var(--text);
+}
+.chain-columns { font-size: 12px; color: var(--muted); padding: 17px 12px 8px }
+.chain-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 4px;
+}
+.chain-results button {
+  width: 100%;
+  padding: 10px 12px;
+  min-height: 48px;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--text);
+  font-size: 14px;
+}
+.chain-results button[aria-pressed=true] { background: var(--surface) }
+.chain-results button:is(:hover, :focus-visible) { background: var(--surface-hover); outline-offset: -2px }
+.chain-results .chain-mark { width: 24px; height: 24px }
+.chain-results p { text-align: center; margin: 56px 0; color: var(--muted); font-size: 14px }
+.chain-results small { margin-left: 8px; font-size: 12px; color: var(--muted); white-space: nowrap }
+.chain-value { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted) }
+@media (max-width: 520px) {
+  .chain-dialog > div { height: min(640px, var(--chain-height) - 32px) }
+  .chain-results small { display: block; margin: 2px 0 0 }
+  .chain-results button { min-height: 54px; padding-block: 7px }
+}

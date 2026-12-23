@@ -57,6 +57,7 @@ export type MarketRows = {
 
 type Snapshots = {
   tokens: { updatedAt: string; eth: number | null; rows: TokenQuote[]; stockQuotes: Quote[] }
+  'markets-chains': { updatedAt: string; chains: Record<string, Scope> }
   'token-stats': Stats
   lend: Rates & { updatedAt: string }
 } & Record<`markets-${Stage}`, Market>

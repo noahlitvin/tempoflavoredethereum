@@ -44,7 +44,7 @@ function venueRows({ protocols }: { protocols: Venue[] }) {
     if (p.protocolType && p.protocolType !== 'protocol') continue
     if (!p.slug || seen.has(p.slug)) continue
     seen.add(p.slug)
-    // Retain the per-chain figures for all four stage views.
+    // Retain per-chain figures for both individual networks and stage views.
     // For open interest each venue reports its latest snapshot.
     const amounts = new Map<string, number>()
     for (const [id, values] of Object.entries(p.breakdown24h ?? {})) {
@@ -75,7 +75,7 @@ function venueMetrics(rows: ReturnType<typeof venueRows>, networks: Set<string>)
   for (const { slug, amounts } of rows) {
     let amount: number | null = null
     for (const [chain, value] of amounts) {
-      if (chain === 'Ethereum' || networks.has(chain)) amount = (amount ?? 0) + value
+      if (networks.has(chain)) amount = (amount ?? 0) + value
     }
     if (amount == null) continue
     total = (total ?? 0) + amount
@@ -91,7 +91,7 @@ function venueMetrics(rows: ReturnType<typeof venueRows>, networks: Set<string>)
 function bridgeVolumes(rows: ReturnType<typeof venueRows>, networks: Set<string>) {
   const result = new Map<string, number>()
   for (const { slug, amounts, chains, total } of rows) {
-    const matches = [...amounts].filter(([chain]) => chain === 'Ethereum' || networks.has(chain))
+    const matches = [...amounts].filter(([chain]) => networks.has(chain))
     if (matches.length === 1) result.set(slug, matches[0][1])
     else if (matches.length === chains && total != null && valid(total)) result.set(slug, total)
   }
@@ -121,19 +121,20 @@ export async function loadNetworkMetrics(source: SnapshotSource) {
     seen.add(slug)
   }
   const derivativeRows = [...perpRows, ...optionRows, ...rateRows]
-  function scope(selected: Set<string>) {
-    const eth = chains.get('Ethereum') ?? null
+  function scope(selected: Set<string>, includeMainnet = true) {
+    const networks = includeMainnet ? new Set(['Ethereum', ...selected]) : selected
+    const eth = includeMainnet ? chains.get('Ethereum') ?? null : 0
     const l2s = [...chains].filter(([name]) => selected.has(name) && name !== 'Ethereum')
     const available = eth != null && (selected.size === 0 || l2s.length > 0)
-    const volume = venueMetrics(dexs, selected)
-    const { total, bySlug: interestBySlug } = venueMetrics(oi, selected)
+    const volume = venueMetrics(dexs, networks)
+    const { total, bySlug: interestBySlug } = venueMetrics(oi, networks)
     return {
       tvl: available ? l2s.reduce((a, [, v]) => a + v, eth) : null,
       volume24h: volume.total,
       volumes: volume.bySlug,
-      derivativeVolumes: venueMetrics(derivativeRows, selected).bySlug,
-      predictionVolumes: venueMetrics(events, selected).bySlug,
-      transfers: bridgeVolumes(transfers, selected),
+      derivativeVolumes: venueMetrics(derivativeRows, networks).bySlug,
+      predictionVolumes: venueMetrics(events, networks).bySlug,
+      transfers: bridgeVolumes(transfers, networks),
       openInterest: total,
       interestBySlug,
     }

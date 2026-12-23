@@ -2,6 +2,7 @@ import { useActiveTab } from './DetailTabs'
 import { useSlidingHighlight } from './useSlidingHighlight'
 import { useScrollEnd } from './useScrollEnd'
 import { ExplorerTable, Ghost, RefreshNotice } from './ExplorerTable'
+import { ChainMark } from './ChainDialog'
 import { ChainSelector, useChainScope } from './ChainSelector'
 import { l2Stocks } from './catalog'
 import { memo, useState, type ReactNode } from 'react'
@@ -233,7 +234,7 @@ function PoolYields({ pools }: Pick<MarketRows, 'pools'>) {
             money(p.tvlUsd),
             p.apy == null ? missing : p.apy.toFixed(2) + '%',
             money(p.volumeUsd1d),
-            p.chain,
+            <><ChainMark name={p.chain} /> {p.chain}</>,
           ],
         }))}
       />
@@ -253,16 +254,22 @@ const categories = [
 export function Protocols() {
   const [params, setParams] = useSearchParams()
   const stage = useChainScope()
-  const { data, error: loadError, retry } = useSnapshot(`markets-${stage ?? 'all'}`)
+  const market = useSnapshot(`markets-${stage ?? 'all'}`)
+  const data = market.data
+  const requestedChain = params.get('chain')
+  const chain = data?.groups.all.find(name => name.toLowerCase() === requestedChain?.toLowerCase())
+  const [loadChains, setLoadChains] = useState(false)
+  const single = useSnapshot('markets-chains', loadChains || !!requestedChain)
+  const { error: loadError, retry } = chain ? single : market
   const error = loadError ? 'Protocol data is unavailable. Try again in a minute.' : ''
-  const loading = !data && !error
   const requested = params.get('category')
   const category =
     requested === 'exchanges' ? 'swaps' : (categories.find(([value]) => value === requested)?.[0] ?? 'all')
   const activeTab = useActiveTab(category)
   const filters = useSlidingHighlight<HTMLDivElement>(category)
-  const combined = stage !== null
-  const scope = combined ? data?.combined : data
+  const combined = !chain && stage !== null
+  const scope = chain ? single.data?.chains[chain] : combined ? data?.combined : data
+  const loading = !(chain ? single.data : data) && !error
   const segment = (value: (typeof categories)[number][0]) =>
     value === 'all' ? scope : scope?.[value === 'swaps' ? 'exchanges' : value]
   const selected = segment(category)
@@ -279,9 +286,9 @@ export function Protocols() {
     <>
       <div className="heading">
         <h1>Protocols</h1>
-        <SnapshotDate value={data?.updatedAt} />
+        <SnapshotDate value={chain ? single.data?.updatedAt : data?.updatedAt} />
       </div>
-      {error && data && <RefreshNotice retry={retry} />}
+      {error && scope && <RefreshNotice retry={retry} />}
       <Summary data={scope} loading={loading} />
       <div className="dir-tools">
         <div
@@ -306,19 +313,21 @@ export function Protocols() {
             </button>
           ))}
         </div>
-        <ChainSelector groups={data?.groups} chainTvls={data?.chainTvls} />
+        <ChainSelector chain={chain} groups={data?.groups} chainTvls={data?.chainTvls}
+          individual={single.data?.chains} loadChains={() => setLoadChains(true)} />
       </div>
       <Directory
-        key={category + stage}
+        key={category + (chain ?? stage)}
         name="Protocols"
         loading={loading}
-        empty={!data && error ? <State error={error} retry={retry} /> : undefined}
+        empty={!scope && error ? <State error={error} retry={retry} /> : chain
+          ? <div className="load-state">No matching protocols reported for {chain}.</div> : undefined}
         initial={showCategory ? 2 : 1}
         columns={[
           'Protocol',
           ...(showCategory ? ['Category'] : []),
           ...(showInterest ? ['Open Interest'] : []),
-          combined ? 'Total TVL' : 'Mainnet TVL',
+          combined ? 'Total TVL' : chain ? 'TVL' : 'Mainnet TVL',
           ...(showVolume ? ['Volume, 24h'] : []),
           ...(combined ? ['Mainnet TVL', 'L2 TVL'] : []),
         ]}
@@ -366,7 +375,7 @@ export function Protocols() {
           ],
         }))}
       />
-      <PoolYields key={'pools-' + category + combined} pools={selected?.pools ?? []} />
+      <PoolYields key={'pools-' + category + (chain ?? stage)} pools={selected?.pools ?? []} />
     </>
   )
 }

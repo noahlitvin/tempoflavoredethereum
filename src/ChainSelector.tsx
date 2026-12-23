@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, Layers } from 'lucide-react'
+import { ChainDialog, ChainMark, compactUSD } from './ChainDialog'
+import { Check, ChevronDown, ChevronRight, Layers, Ellipsis } from 'lucide-react'
 
 const stages = [
   ['all', 'All L2s'],
@@ -12,19 +13,12 @@ export type Stage = (typeof stages)[number][0]
 
 export type NetworkGroups = Record<Stage, string[]>
 
-const dollars = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumSignificantDigits: 3,
-})
-
 function networkTip(chains?: string[], tvls?: Record<string, number>) {
   if (!chains?.length) return { 'data-tooltip': chains ? 'No matching L2s' : 'Select networks' }
   const rows = chains
     .map((chain) => ({ chain, tvl: tvls?.[chain] }))
     .sort((a, b) => (b.tvl ?? -1) - (a.tvl ?? -1))
-    .map(({ chain, tvl }) => [chain, tvl == null ? '—' : dollars.format(tvl)])
+    .map(({ chain, tvl }) => [chain, tvl == null ? '—' : compactUSD.format(tvl)])
   return { 'data-tooltip': JSON.stringify(rows), 'data-network-list': true }
 }
 
@@ -34,15 +28,26 @@ export function useChainScope() {
   return stages.find(([key]) => key === params.get('stage'))?.[0] ?? 'all'
 }
 
-type ChainSelectorProps = { groups?: NetworkGroups; chainTvls?: Record<string, number> }
+type ChainSelectorProps = {
+  chain?: string
+  groups?: NetworkGroups
+  chainTvls?: Record<string, number>
+  individual?: Record<string, { tvl: number | null }>
+  loadChains: () => void
+}
 
-export function ChainSelector({ groups, chainTvls }: ChainSelectorProps) {
+export function ChainSelector({ chain, groups, chainTvls, individual, loadChains }: ChainSelectorProps) {
   const stage = useChainScope()
   const [, setParams] = useSearchParams()
-  function choose(value: Stage | null) {
+  function choose(value: Stage | null | { chain: string }) {
     setParams((params) => {
       const next = new URLSearchParams(params)
-      if (value === null) {
+      next.delete('chain')
+      if (value && typeof value === 'object') {
+        next.delete('scope')
+        next.delete('stage')
+        next.set('chain', value.chain)
+      } else if (value === null) {
         next.set('scope', 'mainnet')
         next.delete('stage')
       } else {
@@ -53,8 +58,9 @@ export function ChainSelector({ groups, chainTvls }: ChainSelectorProps) {
     })
     close()
   }
-  const network = stage ? 'Mainnet + L2s' : 'Mainnet'
-  const qualifier = stage && stage !== 'all' ? 'Stage ' + stage + (stage === '2' ? '' : '+') : ''
+  const [browsing, browse] = useState(false)
+  const network = chain ?? (stage ? 'Mainnet + L2s' : 'Mainnet')
+  const qualifier = !chain && stage && stage !== 'all' ? 'Stage ' + stage + (stage === '2' ? '' : '+') : ''
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -102,22 +108,23 @@ export function ChainSelector({ groups, chainTvls }: ChainSelectorProps) {
         className="btn"
         ref={trigger}
         type="button"
-        {...networkTip(stage ? groups?.[stage] : undefined, chainTvls)}
+        {...(!chain && !open && !browsing && networkTip(stage ? groups?.[stage] : undefined, chainTvls))}
         aria-label={[network, qualifier].filter(Boolean).join(' · ')}
         aria-controls="stage-options"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => { setOpen(!open); loadChains() }}
       >
-        <Layers className="network-icon" size={15} />
+        {chain || !stage ? <ChainMark key={network} name={chain ?? 'Ethereum'} /> : <Layers className="network-icon" size={15} />}
         <span className="network-label">{network}</span>
         {qualifier && <span className="stage-label">{qualifier}</span>}
-        <span className="compact-network">{qualifier || (stage ? 'All L2s' : network)}</span>
+        <span className="compact-network">{chain || qualifier || (stage ? 'All L2s' : network)}</span>
         <ChevronDown size={14} />
       </button>
       <div ref={menu} id="stage-options" hidden={!open} role="group" aria-label="Networks">
-        <button type="button" className="btn" aria-pressed={stage === null} onClick={() => choose(null)}>
-          <Check size={14} />
+        <button type="button" className="btn" aria-pressed={!chain && stage === null} onClick={() => choose(null)}>
+          <ChainMark name="Ethereum" />
           Mainnet only
+          {!chain && stage === null && <Check size={14} />}
         </button>
         <div className="stage-title">Mainnet + L2s</div>
         {stages.map(([key, label]) => (
@@ -125,7 +132,7 @@ export function ChainSelector({ groups, chainTvls }: ChainSelectorProps) {
             type="button"
             className="btn"
             key={key}
-            aria-pressed={stage === key}
+            aria-pressed={!chain && stage === key}
             {...networkTip(groups?.[key], chainTvls)}
             disabled={groups?.[key].length === 0}
             onClick={() => choose(key)}
@@ -135,7 +142,22 @@ export function ChainSelector({ groups, chainTvls }: ChainSelectorProps) {
             <span>{groups?.[key].length ?? '—'}</span>
           </button>
         ))}
+        <div className="other-chains">
+          <button type="button" className="btn" aria-haspopup="dialog"
+            disabled={!groups || !chainTvls} onClick={() => { close(); browse(true) }}>
+            <Ellipsis size={16} />Other<ChevronRight size={15} />
+          </button>
+        </div>
       </div>
+      {browsing && groups && chainTvls && <ChainDialog groups={groups}
+        tvls={individual ? Object.fromEntries(['Ethereum', ...groups.all].map(name =>
+          [name, name === 'Ethereum' ? chainTvls.Ethereum : individual[name]?.tvl])) : chainTvls}
+        selected={chain ?? (stage === null ? 'Ethereum' : undefined)}
+        choose={name => {
+          browse(false)
+          choose(name === 'Ethereum' ? null : { chain: name })
+        }}
+        close={() => { browse(false); close() }} />}
     </div>
   )
 }

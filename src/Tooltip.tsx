@@ -1,3 +1,4 @@
+import { chainIcon } from './chainIcons'
 import { useEffect, useRef } from 'react'
 import './tooltip.css'
 
@@ -5,7 +6,7 @@ function positionNetworks(tip: HTMLElement, rect: DOMRect, rows: [string, string
   const below = matchMedia('(max-width: 1023px)').matches
   const available = (below ? rect.right : rect.left) - 16
   const preferred = rows.length > 30 ? 3 : rows.length > 10 ? 2 : 1
-  const columns = Math.min(preferred, Math.max(1, Math.floor(available / 230)))
+  const columns = Math.min(preferred, Math.max(1, Math.floor(available / 246)))
   const tables = document.createElement('div')
   // Read down each column in TVL order, balancing the final rows.
   for (let i = 0; i < columns; i++) {
@@ -22,7 +23,20 @@ function positionNetworks(tip: HTMLElement, rect: DOMRect, rows: [string, string
     const end = Math.ceil(((i + 1) * rows.length) / columns)
     for (const [chain, amount] of rows.slice(start, end)) {
       const row = body.insertRow()
-      row.insertCell().textContent = chain
+      const label = row.insertCell()
+      const icon = document.createElement('i')
+      icon.className = 'chain-mark'
+      icon.setAttribute('aria-hidden', 'true')
+      icon.dataset.letter = chain[0]
+      const url = chainIcon(chain)
+      if (url) {
+        const image = new Image(15, 15)
+        image.alt = ''
+        image.src = url
+        image.onerror = () => image.remove()
+        icon.append(image)
+      }
+      label.append(icon, chain)
       row.insertCell().textContent = amount
     }
     tables.append(table)

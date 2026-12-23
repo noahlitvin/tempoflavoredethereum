@@ -31,7 +31,7 @@
 #explorer-tooltip.networks > div {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 194px;
+  grid-auto-columns: min(216px, 100vw - 56px);
   align-items: start;
   gap: 24px;
   border-block: 1px solid #dcdce1;
@@ -67,3 +67,10 @@
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 }
+#explorer-tooltip .chain-mark {
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+  background-color: #eeeef3;
+}
+#explorer-tooltip .chain-mark:not(:has(img)) { color: #43434d }

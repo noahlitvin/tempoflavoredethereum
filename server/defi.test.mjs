@@ -114,6 +114,39 @@ test('network scope combines only mainnet and L2 balances matching the minimum s
   assert.equal(data.exchanges.pools.length, 1)
 })
 
+test('an individual L2 excludes mainnet and other chains from balances, activity and pools', async () => {
+  const protocols = [
+    { slug: 'dex', category: 'Dexs', chainTvls: { Ethereum: 100, Optimism: 30, Base: 60 } },
+    { slug: 'perp', category: 'Derivatives', chainTvls: { Ethereum: 90 } },
+    { slug: 'loan', category: 'Lending', chainTvls: { Ethereum: 75, Base: 4 } },
+    { slug: 'bridge', category: 'Bridge', chainTvls: { Optimism: 20 } },
+  ]
+  const pools = ['Ethereum', 'Optimism', 'Base'].map((chain) => ({ chain, project: 'dex', tvlUsd: 5 }))
+  const chains = [{ name: 'Optimism', tvl: 35 }, { name: 'Ethereum', tvl: 800 }]
+  const venue = (slug, amount) => ({
+    slug, breakdown24h: { ethereum: { value: 100 }, optimism: { value: amount }, base: { value: 8 } },
+  })
+  const metrics = {
+    dexs: [venue('dex', 9)],
+    derivatives: [venue('perp', 5)],
+    'open-interest': [venue('perp', 12)],
+    bridges: [venue('bridge', 3)],
+  }
+  const { markets, chainMarkets } = await loadDefi(marketSource({ protocols, chains, pools, metrics }))
+  const op = chainMarkets()['OP Mainnet']
+  assert.equal(op.tvl, 35)
+  assert.equal(op.volume24h, 9)
+  assert.equal(op.openInterest, 12)
+  assert.deepEqual(op.protocols.map((p) => [p.slug, p.mainnet, p.tvl, p.volume24h]), [
+    ['dex', null, 30, 9],
+    ['bridge', null, 20, 3],
+    ['perp', null, null, 5],
+  ])
+  assert.deepEqual(op.exchanges.pools.map((p) => p.chain), ['OP Mainnet'])
+  assert.equal(op.lending.count, 0)
+  assert.equal(markets('all').combined.exchanges.protocols[0].tvl, 190)
+})
+
 test('market segments rank after filtering and classify pools using their protocol', async () => {
   const protocols = [
     ...Array.from({ length: 101 }, (_, i) => ({

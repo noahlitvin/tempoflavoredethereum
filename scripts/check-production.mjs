@@ -33,6 +33,42 @@ try {
     }
     return route.continue()
   })
+  const byChain = await (await request('/data/markets-chains.json')).json()
+  const trigger = page.locator('.stage-control > button')
+  const chainDialog = page.getByRole('dialog', { name: 'Select a chain' })
+  async function openChains() {
+    await trigger.click()
+    await page.getByRole('button', { name: 'Other', exact: true }).click()
+    await chainDialog.waitFor()
+  }
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(origin + '/protocols?category=lending')
+    await openChains()
+    const icons = chainDialog.locator('.chain-mark img')
+    assert.equal(await icons.count(), Object.keys(byChain.chains).length + 1)
+    await icons.evaluateAll(images => Promise.all(images.map(image => image.decode())))
+    const search = chainDialog.getByRole('searchbox')
+    await search.fill('no such chain')
+    await chainDialog.getByText('No matching chains').waitFor()
+    await search.fill('base')
+    await search.press('Enter')
+    await page.waitForURL(origin + '/protocols?category=lending&chain=Base')
+    await page.locator('.stage-control > button[aria-label="Base"]').waitFor()
+    await page.locator('.directory tbody tr td a').first().waitFor()
+    assert.equal(await page.locator('.snapshot-date').getAttribute('datetime'), byChain.updatedAt)
+    assert.equal(await page.locator('.market-filters .active small').innerText(), String(byChain.chains.Base.lending.count))
+    assert.equal(await page.locator('.metrics strong').first().innerText(),
+      byChain.chains.Base.tvl.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }))
+    await openChains()
+    await search.fill('optimism')
+    await chainDialog.getByRole('button', { name: 'OP Mainnet' }).waitFor()
+    await page.keyboard.press('Escape')
+    await chainDialog.waitFor({ state: 'hidden' })
+    await page.locator('.stage-control > button:focus').waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
   for (const path of ['tokens', 'protocols', 'protocols?scope=mainnet', 'protocols?stage=0',
     'protocols?stage=1', 'protocols?stage=2', 'login']) {
     await page.goto(origin + '/' + path, { waitUntil: 'domcontentloaded' })

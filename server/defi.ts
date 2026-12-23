@@ -153,11 +153,12 @@ export async function loadDefi(source: SnapshotSource) {
   }
   const bridge = /(^| )Bridge$/i
   const derivative = /^(Derivatives|Options|Interest Rate Derivatives)$/i
-  function rankings(networks: Set<string>) {
+  function rankings(networks: Set<string>, includeMainnet = true) {
     const { volumes, transfers, derivativeVolumes, predictionVolumes, interestBySlug, ...summary } =
-      networkMetrics.scope(networks)
+      networkMetrics.scope(networks, includeMainnet)
     const eligible = []
     for (const { balances, ...p } of bySlug.values()) {
+      if (!includeMainnet) p.mainnet = null
       let l2: number | null = null
       for (const [chain, value] of balances) if (networks.has(chain)) l2 = (l2 ?? 0) + value
       const tvl = p.mainnet == null && l2 == null ? null : (p.mainnet ?? 0) + (l2 ?? 0)
@@ -177,7 +178,7 @@ export async function loadDefi(source: SnapshotSource) {
     const ranked = eligible.sort(
       (a, b) => (b.tvl ?? -1) - (a.tvl ?? -1) || (b.volume24h ?? 0) - (a.volume24h ?? 0),
     )
-    const yieldPools = pools.ranked.filter((p) => p.chain === 'Ethereum' || networks.has(p.chain))
+    const yieldPools = pools.ranked.filter((p) => p.chain === 'Ethereum' ? includeMainnet : networks.has(p.chain))
     function segment(matches: (category: string) => boolean) {
       const entries = ranked.filter((p) => matches(p.category))
       return {
@@ -208,10 +209,14 @@ export async function loadDefi(source: SnapshotSource) {
   function markets(stage: keyof typeof groups) {
     return { ...mainnet, combined: rankings(new Set(groups[stage])), stage, groups, chainTvls: networkMetrics.chainTvls }
   }
+  function chainMarkets() {
+    return Object.fromEntries(groups.all.map((name) => [name, rankings(new Set([name]), false)]))
+  }
   return {
     stats: tokenStats(caps, pools.volumes, fallback),
     rates: pools.rates,
     markets,
+    chainMarkets,
     // For local reconciliation only. Parent relationships don't establish shared balances.
     parents,
     scopeMetrics: networkMetrics.scope,

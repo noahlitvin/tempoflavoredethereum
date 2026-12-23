@@ -28,6 +28,11 @@
     "markets-2.json": {
       "bytes": 1249376,
       "sha256": "b0ebe0df41eb445f773d24b74e3db8e964f116663494d962c9ff2f0e869d16dd"
+    },
+    "markets-chains.json": {
+      "updatedAt": "2026-12-23T18:14:59.742Z",
+      "bytes": 1810446,
+      "sha256": "e791fe05cb0e70a0efc37a90f117915a1b2b4a184c17f27655ad08b9468c3453"
     }
   },
   "coverage": {
@@ -50,6 +55,7 @@
     "protocols-1": 2003,
     "protocols-2": 1486,
     "protocols-all": 2903,
+    "protocols-chains": 3294,
     "stablecoins.llama.fi/stablecoins": 491,
     "yields.llama.fi/pools": 8674
   }

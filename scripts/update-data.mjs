@@ -9,7 +9,7 @@ import { tokens } from '../server/tokens.ts'
 import { catalog, l2Stocks } from '../src/catalog.ts'
 
 const stages = ['all', '0', '1', '2']
-const filenames = ['tokens.json', 'token-stats.json', 'lend.json', ...stages.map((s) => 'markets-' + s + '.json')]
+const filenames = ['tokens.json', 'token-stats.json', 'lend.json', ...stages.map((s) => 'markets-' + s + '.json'), 'markets-chains.json']
 const defaultDir = fileURLToPath(new URL('../public/data', import.meta.url))
 
 function check(ok, message) {
@@ -27,33 +27,39 @@ function validateMarket(market, stage) {
   check(chainTvls.Ethereum === market.tvl, 'Mainnet TVL mismatch')
   const total = groups[stage].reduce((sum, chain) => sum + (chainTvls[chain] ?? 0), chainTvls.Ethereum)
   check(Math.abs(total - market.combined.tvl) < 0.01, 'Network TVL mismatch in stage ' + stage)
-  for (const scope of [market, market.combined]) {
-    check([scope.tvl, scope.volume24h, scope.openInterest].every(positive), 'Missing network summary')
-    const interest = scope.derivatives.protocols.reduce((sum, row) => sum + (row.openInterest ?? 0), 0)
-    check(Math.abs(interest - scope.openInterest) < 0.01, 'Open interest missing from derivative rows in stage ' + stage)
-    const swaps = scope.protocols.reduce((sum, row) =>
-      sum + (row.volumeLabel === 'DEX trades' ? row.volume24h ?? 0 : 0), 0)
-    check(Math.abs(swaps - scope.volume24h) < 0.01, 'Swap volume missing from protocol rows in stage ' + stage)
-    check(scope.count === scope.protocols.length && scope.count > 0, 'Missing protocols')
-    check(scope.pools.length > 0, 'Missing pools')
-    for (const row of scope.protocols) {
-      check(Math.abs((row.mainnet ?? 0) + (row.l2 ?? 0) - (row.tvl ?? 0)) < 0.01, 'TVL mismatch for ' + row.slug)
+  for (const scope of [market, market.combined]) validateScope(scope, { stage })
+}
+
+// Individual networks can lack an entire metric, pool feed or protocol category.
+function validateScope(scope, { stage, chain }) {
+  const labelName = chain ?? 'stage ' + stage
+  check([scope.tvl, scope.volume24h, scope.openInterest].every(chain ? optionalAmount : positive), 'Missing network summary')
+  const interest = scope.derivatives.protocols.reduce((sum, row) => sum + (row.openInterest ?? 0), 0)
+  check(Math.abs(interest - (scope.openInterest ?? 0)) < 0.01, 'Open interest missing from derivative rows for ' + labelName)
+  const swaps = scope.protocols.reduce((sum, row) =>
+    sum + (row.volumeLabel === 'DEX trades' ? row.volume24h ?? 0 : 0), 0)
+  check(Math.abs(swaps - (scope.volume24h ?? 0)) < 0.01, 'Swap volume missing from protocol rows for ' + labelName)
+  if (!chain) check(scope.pools.length > 0, 'Missing pools')
+  for (const row of scope.protocols) {
+    if (chain) check(row.mainnet === null, 'Mainnet balance in ' + chain)
+    check(Math.abs((row.mainnet ?? 0) + (row.l2 ?? 0) - (row.tvl ?? 0)) < 0.01, 'TVL mismatch for ' + row.slug)
+    check(
+      [row.name, row.slug, row.category].every(label) &&
+        typeof row.logo === 'string' && row.logo.startsWith('https://icons.llamao.fi/') &&
+        [row.tvl, row.l2, row.mainnet, row.volume24h, row.openInterest].every(optionalAmount),
+      'Malformed protocol ' + row.slug,
+    )
+  }
+  for (const group of [scope, scope.exchanges, scope.derivatives, scope.lending, scope.events, scope.collectibles]) {
+    check(group.count === group.protocols.length, 'Protocol count mismatch for ' + labelName)
+    if (!chain) check(group.count > 0, 'Missing protocol category for ' + labelName)
+    for (const pool of group.pools) {
+      if (chain) check(pool.chain === chain, 'Unexpected pool network in ' + chain)
       check(
-        [row.name, row.slug, row.category].every(label) &&
-          typeof row.logo === 'string' && row.logo.startsWith('https://icons.llamao.fi/') &&
-          [row.tvl, row.l2, row.mainnet, row.volume24h, row.openInterest].every(optionalAmount),
-        'Malformed protocol ' + row.slug,
+        [pool.chain, pool.pool, pool.project, pool.symbol].every(label) && positive(pool.tvlUsd) &&
+          (pool.apy === null || Number.isFinite(pool.apy)) && optionalAmount(pool.volumeUsd1d),
+        'Malformed pool ' + pool.pool,
       )
-    }
-    for (const group of [scope, scope.exchanges, scope.derivatives, scope.lending, scope.events, scope.collectibles]) {
-      check(group.count > 0, 'Missing protocol category in stage ' + stage)
-      for (const pool of group.pools) {
-        check(
-          [pool.chain, pool.pool, pool.project, pool.symbol].every(label) && positive(pool.tvlUsd) &&
-            (pool.apy === null || Number.isFinite(pool.apy)) && optionalAmount(pool.volumeUsd1d),
-          'Malformed pool ' + pool.pool,
-        )
-      }
     }
   }
 }
@@ -83,7 +89,7 @@ export function auditVenues(rows, metrics, parents) {
 export async function collectData() {
   const coverage = {}
   const { source, drain } = snapshotSource(coverage)
-  const [quotes, { stats, rates, markets, parents, scopeMetrics }] =
+  const [quotes, { stats, rates, markets, chainMarkets, parents, scopeMetrics }] =
     await Promise.all([tokens(source), loadDefi(source)]).finally(drain)
   const views = stages.map(markets)
   const all = views[0]
@@ -106,8 +112,14 @@ export async function collectData() {
     validateMarket(view, stages[index])
     coverage['protocols-' + view.stage] = view.combined.count
   }
+  const chains = chainMarkets()
+  for (const chain of all.groups.all) {
+    check(chains[chain].tvl === (all.chainTvls[chain] ?? null), 'TVL mismatch for ' + chain)
+    validateScope(chains[chain], { chain })
+  }
+  coverage['protocols-chains'] = Object.values(chains).reduce((total, scope) => total + scope.count, 0)
   const updatedAt = new Date().toISOString()
-  const documents = [quotes, stats, rates, ...views]
+  const documents = [quotes, stats, rates, ...views, { chains }]
   const files = {}
   const contents = {}
   for (const [index, name] of filenames.entries()) {
