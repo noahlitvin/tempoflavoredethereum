@@ -4,21 +4,23 @@ import { ArrowDownUp, Check, MessageCircle } from 'lucide-react'
 import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
 import FeeReview from './FeeReview'
 import { owner } from './accounts'
-import { tokens, units, type Transfer } from './wallet-data'
+import { proposalPath, tokens, units, type Transfer } from './wallet-data'
 import './swap-preview.css'
 
 type Demo = ReturnType<typeof useDemoWallet>
 type Symbol = 'ETH' | 'USDC'
 export type SwapRequest = { sell: Symbol; amount: number }
 
-function alreadyStaged(demo: Demo, sell: Symbol, amount: number) {
-  return demo.staged.some(tx => owner(tx) === demo.accountId && tx.kind === 'Swap' && tx.symbol === sell && tx.amount === amount)
+function pendingSwap(demo: Demo, sell: Symbol, amount: number) {
+  return demo.staged.find(tx => owner(tx) === demo.accountId && tx.kind === 'Swap' && tx.app === 'CoW Swap' &&
+    tx.symbol === sell && tx.amount === amount && tx.toSymbol === (sell === 'ETH' ? 'USDC' : 'ETH'))
 }
 
 export function StageSwap({ demo, sell, amount }: SwapRequest & { demo: Demo }) {
   if (demo.accountId === 'meridian') return <span>Switch accounts to propose a swap.</span>
-  return alreadyStaged(demo, sell, amount) ? (
-    <Link className="stage-swap" to="/terminal/activity?proposed=1"><Check size={15} />View proposal</Link>
+  const pending = pendingSwap(demo, sell, amount)
+  return pending ? (
+    <Link className="stage-swap" to={proposalPath(pending.id)}><Check size={15} />View proposal</Link>
   ) : (
     <button type="button" className="stage-swap" onClick={() => demo.stageSwap(sell, amount)}>Propose swap</button>
   )
@@ -43,7 +45,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
   const received = quoteSwap(sell, amount)
   const valid = amount > 0 && received >= 1e-8
   const funded = amount <= (demo.assets.find(asset => asset.symbol === sell)?.amount ?? 0)
-  const pending = alreadyStaged(demo, sell, amount)
+  const pending = pendingSwap(demo, sell, amount)
 
   const [source, change] = useState(demo.defaultPayer(demo.accountId))
   const tx: Transfer = {
@@ -104,7 +106,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
           {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
         </button>
         {review && (submitted && !needsApproval ? <Link to="/terminal/activity?history=1">View history</Link>
-          : pending ? <Link to="/terminal/activity?proposed=1">View proposal</Link>
+          : pending ? <Link to={proposalPath(pending.id)}>View proposal</Link>
           : <button type="button" disabled={!funded || !demo.payerFor(tx, source)} onClick={submit}>{needsApproval ? 'Propose swap' : 'Simulate swap'}</button>)}
       </div>
       {!submitted && <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid

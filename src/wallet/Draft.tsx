@@ -48,7 +48,7 @@ const topics = {
   },
   privatePolicy: {
     stage: 'Post-Hegotá',
-    text: 'A proof could hide signers, thresholds and recovery rules. Transfers and the fee payer could remain public. This research needs compatible accounts, a policy store and proof verification. This preview applies to the selected account and chain. Changing it clears pending approvals.',
+    text: 'This Post-Hegotá concept uses a proof to keep signers, thresholds and recovery rules private. Transfers and the fee payer can still be public. This demo generates no proofs.',
     links: ['research', 'policy', 'aggregation'],
   },
   notes: {
@@ -122,7 +122,7 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
           if (pinned.current) panel.current?.hidePopover()
           else { show(); pinned.current = true }
         }}>
-        <Icon size={12} aria-hidden="true" />{stage}
+        <Icon size={12} aria-hidden="true" />{privacy ? 'Private' : stage}
       </button>
       <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label={privacy ? 'Private policy' : stage}
         onPointerEnter={() => clearTimeout(timer.current)}

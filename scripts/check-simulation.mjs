@@ -100,7 +100,7 @@ export async function checkSimulation(page, origin) {
     await message.press('Enter')
     await button('Propose swap').click()
     await page.getByRole('link', { name: 'View proposal' }).click()
-    await page.locator('.staged-request').click()
+    await page.getByRole('dialog', { name: 'Review swap' }).waitFor()
     assert.equal(await button('Sign').count(), 0)
     await button('Simulate').click()
     await button('History').click()

@@ -38,7 +38,6 @@ type Session = {
   credits: number
   policyVersion: 2
   assignments: Assignments
-  privateApprovals: Partial<Record<Target, boolean>>
   protectNotes: boolean
   threshold: number
   guardians: string[]
@@ -114,16 +113,10 @@ function loadSession(sampleTime?: number): Session {
   const rename = (text: string) => text.replaceAll('Default Policy', 'Escalating').replaceAll('Single signer', 'Default Policy')
   const policyChanges = history.filter(change => !sponsorship(change) && change.name !== 'Private balances')
   const implementations = { ...initialImplementations, ...saved?.implementations }
-  // Older previews tied approval privacy to the preset. Keep those choices once.
-  const privateApprovals = { ...saved?.privateApprovals }
   for (const target of Object.keys(assignments) as Target[]) {
     const wallet = implementations[target]
     if (!wallet) continue
     implementations[target] = normalizeImplementation(target, wallet)
-    if (saved && !saved.privateApprovals) {
-      const { preset } = assignments[target]
-      privateApprovals[target] = preset === 'Escalating' || preset === 'Vault'
-    }
   }
   const active = saved?.personalTarget ? personalTarget(targetChain(saved.personalTarget))
     : saved?.showBaseImplementation ? 'base' : 'personal'
@@ -131,7 +124,7 @@ function loadSession(sampleTime?: number): Session {
     activity, staged, showUnverified: saved?.showUnverified === true,
     scope: saved?.scope ?? 'personal', credits: saved?.credits ?? 0,
     chat: saved?.chat ?? initialChat,
-    policyVersion: 2, assignments, privateApprovals,
+    policyVersion: 2, assignments,
     protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     grants: saved?.grants ?? initialGrants,
@@ -152,7 +145,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    assignments: restorePolicies(), privateApprovals: {}, protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
+    assignments: restorePolicies(), protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -174,7 +167,7 @@ export function useDemoWallet() {
 
   const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
   const ownerOnly = (tx: Transfer) => assignments[policyTarget(tx)].preset === 'Default Policy'
-  const isPrivate = (target: Target) => target !== 'treasury' && session.privateApprovals[target] === true
+  const isPrivate = (target: Target) => !simulation && target !== 'treasury'
   const policyNeedsTwo = (target: Target, amount: number) => requiresTwo(assignments[target].preset, amount, threshold)
   const baseNeedsTwo = (amount: number) => policyNeedsTwo('base', amount)
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && policyNeedsTwo(
@@ -274,16 +267,6 @@ export function useDemoWallet() {
     })
   }
 
-  function setPrivateApprovals(target: Target, enabled: boolean) {
-    if (simulation || target === 'treasury' || enabled === isPrivate(target)) return
-    const change = { name: policyName(target), time: Date.now(), detail: enabled ? 'Private approval preview enabled' : 'Private approval preview disabled' }
-    setSession({
-      ...session, privateApprovals: { ...session.privateApprovals, [target]: enabled },
-      staged: queue.map(tx => policyTarget(tx) === target ? { ...tx, approvals: [] } : tx),
-      policyChanges: [change, ...session.policyChanges],
-    })
-  }
-
   function updatePolicy(update: Partial<Pick<Session, 'threshold' | 'guardians'>>) {
     const next = { ...session, ...update }
     const changes: Session['policyChanges'] = []
@@ -303,7 +286,7 @@ export function useDemoWallet() {
   }
 
   // Session keys are granted by the login address, even while viewing a shared address.
-  const pendingApps = new Set(queue.filter(tx => tx.connectionTime !== undefined).map(tx => tx.app))
+  const pendingApps = new Map(queue.filter(tx => tx.connectionTime !== undefined).map(tx => [tx.app, tx.id]))
   function openAppProposal(app: string) {
     const connection = connected(app)
     if (simulation || !connection) return false
@@ -508,7 +491,7 @@ export function useDemoWallet() {
 
   return {
     assignments, assignPolicy, protectNotes, threshold, guardians, privateTotal, privateNotes, personalTotal,
-    ownerOnly, isPrivate, setPrivateApprovals, needsTwo, baseNeedsTwo,
+    ownerOnly, isPrivate, needsTwo, baseNeedsTwo,
     setProtectNotes: (protectNotes: boolean) => setSession({ ...session, protectNotes }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),

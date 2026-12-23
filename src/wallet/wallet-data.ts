@@ -11,6 +11,10 @@ export type Asset = {
 export type AccountId = 'personal' | 'treasury' | 'meridian'
 export type Scope = 'all' | AccountId
 
+export function proposalPath(id: string) {
+  return '/terminal/activity?' + new URLSearchParams({ proposed: '1', review: id })
+}
+
 export function reviewLabel(count: number) {
   return count === 1 ? 'proposed transaction needs review' : 'proposed transactions need review'
 }

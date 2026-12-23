@@ -1,6 +1,6 @@
 import { policyTarget } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Bot, PenLine, ShieldCheck, X } from 'lucide-react'
 import { CowMark } from '../ServiceMarks'
 import { openDialog } from '../openDialog'
@@ -102,8 +102,17 @@ function Review({ tx, demo, close, announce }: {
 }
 
 export default function StagedActivity({ demo, announce }: { demo: Demo; announce: (message: string) => void }) {
+  const [params, setParams] = useSearchParams()
   const [id, select] = useState<string>()
-  const selected = demo.staged.find(tx => tx.id === id)
+  const linked = params.get('review')
+  const selected = demo.staged.find(tx => tx.id === (id ?? linked))
+  function closeReview() {
+    select(undefined)
+    if (!linked) return
+    const next = new URLSearchParams(params)
+    next.delete('review')
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
   if (!demo.staged.length) return (
     <section className="staged-empty">
       <PenLine size={22} />
@@ -139,7 +148,7 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
           <span className="staged-open">{tx.approvals?.length === 2 ? 'Execute' : 'Review'}</span>
         </button>
       ))}
-      {selected && <Review tx={selected} demo={demo} close={() => select(undefined)} announce={announce} />}
+      {selected && <Review key={selected.id} tx={selected} demo={demo} close={closeReview} announce={announce} />}
     </section>
   )
 }

@@ -4,7 +4,7 @@ import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, KeyRound, Pencil
 import { Copy } from '../shared'
 import { builtInSigners, ownerSigner, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
-import { accountName } from './wallet-data'
+import { accountName, proposalPath } from './wallet-data'
 import NewKey from './NewKey'
 import { targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import { formatThreshold, personalPresets, policyDescriptions, policyName } from './address-policies'
@@ -212,7 +212,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
   const [expanded, expand] = useState(!sample)
   const key = appKey(name, time)
   const expires = time + durationDays * 86_400_000
-  const staged = demo.pendingApps.has(name)
+  const staged = demo.pendingApps.get(name)
   const spent = demo.spentToday(name)
   const limits = session ? [{ token: 'USDC', remaining: Math.max(0, limit - spent), cap: limit }] : []
   if (sample) limits.push({ token: 'USDS', remaining: 100, cap: 100 })
@@ -251,7 +251,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
               <Revoke onClick={() => setMode('revoke')} />
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
-                if (demo.openAppProposal(name)) navigate('/terminal/activity?proposed=1')
+                if (demo.openAppProposal(name)) navigate(staged ? proposalPath(staged) : '/terminal/activity?proposed=1')
               }}>
                 {staged ? 'View proposal' : 'Propose transaction'} <ArrowRight size={14} />
               </button>
@@ -383,11 +383,7 @@ function Policies({ demo }: { demo: Demo }) {
       <div className="key-heading">
         <div className="policy-heading">
           <h3 id="account-policy-heading">Policies</h3>
-          {view === 'Active' && target !== 'treasury' && <div className="policy-privacy">
-            <button type="button" role="switch" className="wallet-switch" aria-label="Private approvals"
-              aria-checked={demo.isPrivate(target)} onClick={() => demo.setPrivateApprovals(target, !demo.isPrivate(target))} />
-            Private <Draft topic="privatePolicy" />
-          </div>}
+          {demo.isPrivate(target) && <Draft topic="privatePolicy" />}
         </div>
         <Selector name="Policy views" options={['Active', 'History']} value={view}
           select={next => setParams(next === 'Active' ? {} : { history: '1' }, { replace: true })} />

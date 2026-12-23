@@ -379,15 +379,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .security-picker { scroll-behavior: smooth }
 }
-.policy-privacy { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted) }
-.policy-privacy:has([aria-checked=true]) { color: var(--text) }
-#account-policy .policy-heading { gap: 16px }
-@container (max-width: 490px) {
-  #account-policy .key-heading { display: grid; grid-template-columns: auto 1fr; gap: 12px }
-  #account-policy .policy-heading { display: contents }
-  #account-policy .wallet-chart-options { grid-area: 1 / 2; justify-self: end }
-  #account-policy .policy-privacy { grid-area: 2 / 1 / 3 / 3 }
-}
 .policy-target > .access-stage { flex: none; margin-left: auto }
 .policy-target > .access-stage:disabled { cursor: default; opacity: .48 }
 .security-policy-id { display: grid; gap: 10px }
