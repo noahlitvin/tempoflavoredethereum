@@ -146,33 +146,27 @@
 }
 .wallet-page-title { min-width: 0; display: flex; align-items: center; gap: 12px; margin-right: auto }
 .wallet-identity { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-.wallet-overview > button, .wallet-page-title > :is(.copy, .implementation-open) {
+.wallet-page-title > .implementation-open {
   background: #292929;
   color: var(--text);
   border: 0;
   border-radius: 9px;
-  padding: 0 14px;
-  height: 32px;
+  padding: 0 10px;
+  height: 30px;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: -.012em;
+  text-decoration: none;
+  min-width: 0;
+  width: auto;
   white-space: nowrap;
   transition: background 150ms;
 }
-.wallet-overview > button:hover, .wallet-page-title > :is(.copy, .implementation-open):hover { background: #383838 }
-.wallet-overview > button svg { width: 16px; height: 16px; stroke-width: 1.55 }
-.wallet-overview .copy { width: auto; padding-inline: 12px; gap: 6px }
-.wallet-overview .copy svg { width: 14px; height: 14px }
-.wallet-page-title:has(.implementation-open) { flex: 1 }
-.wallet-page-title > .copy { margin-left: auto; flex: none }
-.wallet-overview > .wallet-add { anchor-name: --wallet-add }
-.wallet-overview .wallet-primary { color: #111; background: #f4f4f4 }
-.wallet-overview .wallet-primary:hover { background: #ddd }
-.wallet-page-title > .implementation-open { text-decoration: none; min-width: 0; padding-inline: 10px; gap: 6px; height: 30px; font-size: 13px; width: auto }
+.wallet-page-title > .implementation-open:hover { background: #383838 }
 .wallet-page-title > .implementation-open span { overflow: hidden; text-overflow: ellipsis }
 .wallet-page-title > .implementation-open > svg { flex: none }
 .implementation-divider { height: 15px; flex: 0 0 1px; margin-inline: 4px; background: #ffffff30 }
@@ -246,30 +240,12 @@
   .portfolio-panel { padding: 16px; border-radius: 16px }
   .wallet-total { margin-top: 6px }
   .wallet-overview { margin-bottom: 16px }
-  .wallet-overview > button { padding-inline: 10px }
-}
-@media (max-width: 630px) {
-  .wallet-overview {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.24fr;
-    gap: 14px 7px;
-  }
-  .wallet-page-title { grid-area: 1 / 1 / 2 / 3; gap: 8px }
-  .wallet-page-title:has(.wallet-identity:only-child) { grid-column: 1 / -1; margin-right: 136px; max-width: calc(100% - 136px) }
-  .wallet-overview > .copy { grid-area: 1 / 2 / 2 / 4; justify-self: end }
-  .wallet-overview > button { font-size: 13px; padding-inline: 6px; height: 36px; gap: 5px }
-  .wallet-overview > .copy { height: 32px }
 }
 .portfolio:has(> .wallet-overview .implementation-open) { container: dashboard / inline-size }
 @container dashboard (max-width: 970px) {
   .wallet-page-title { gap: 8px }
   .wallet-page-title h1 { font-size: 21px }
   .wallet-page-title > .implementation-open { font-size: 12px; padding-inline: 7px; gap: 4px }
-  .wallet-overview > button, .wallet-page-title > .copy { font-size: 13px; padding-inline: 9px; gap: 5px }
-}
-@container dashboard (max-width: 870px) {
-  .wallet-overview { display: grid; grid-template-columns: 1fr 1fr 1.24fr; gap: 12px 7px }
-  .wallet-page-title { grid-area: 1 / 1 / 2 / -1; margin-right: 0 }
 }
 @container dashboard (max-width: 600px) {
   .wallet-page-title > .implementation-open {
@@ -287,7 +263,6 @@
     height: 1px;
     clip-path: inset(50%);
   }
-  .wallet-overview > button { padding-inline: 6px }
 }
 .wallet-pending, .wallet-account-list button:not(.draft-mark) {
   display: flex;

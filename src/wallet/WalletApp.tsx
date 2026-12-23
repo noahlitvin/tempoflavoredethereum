@@ -1,4 +1,4 @@
-import { ViewTransition } from 'react'
+import { useState, ViewTransition } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import WalletSidebar from './WalletSidebar'
 import Wallet from './Wallet'
@@ -9,6 +9,7 @@ import { useDemoWallet } from './useDemoWallet'
 export default function WalletApp() {
   const { pathname, search, hash } = useLocation()
   const demo = useDemoWallet()
+  const [quickActions, setQuickActions] = useState<HTMLDivElement | null>(null)
   const [, , view = 'home', detail] = pathname.split('/')
   const protocol = view === 'protocols' && detail ? protocolBySlug(detail) : undefined
   if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />
@@ -34,9 +35,9 @@ export default function WalletApp() {
   return (
     <div className="wallet-frame">
       <a href="#explorer-content" className="eth-skip">Skip to main content</a>
-      <WalletSidebar demo={demo} logout={logout} staged={demo.staged.length} />
+      <WalletSidebar actionsRef={setQuickActions} demo={demo} logout={logout} staged={demo.staged.length} />
       <ViewTransition key={(view === 'protocols' ? view : pathname) + scopeKey + (demo.simulation?.start ?? '')} enter="page-fade" exit="page-fade" update="none">
-        <Wallet demo={demo} view={view === 'protocols' ? view : detail || view || 'home'} protocol={protocol} />
+        <Wallet quickActions={quickActions} demo={demo} view={view === 'protocols' ? view : detail || view || 'home'} protocol={protocol} />
       </ViewTransition>
     </div>
   )

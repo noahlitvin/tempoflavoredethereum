@@ -1107,14 +1107,16 @@ try {
   const walletBalance = page.locator('.wallet-total')
   const balance = async () => Number((await walletBalance.innerText()).replace(/[$,]/g, ''))
   const originalBalance = await balance()
+  const walletDrawer = page.locator('.wallet-menu-dialog')
+  const quickActions = walletDrawer.locator('.wallet-sidebar .wallet-quick-actions')
   for (const action of ['Send', 'Receive', 'Swap']) {
+    await button('Open menu').click()
+    await quickActions.getByRole('button', { name: action === 'Receive' ? 'Add funds' : action, exact: true }).click()
     if (action === 'Receive') {
-      await button('Add funds').click()
       await page.locator('#wallet-funding').getByRole('button', { name: 'Receive funds' }).click()
-      await button('Simulate deposit').click()
-    } else {
-      await button(action).click()
     }
+    await walletDrawer.waitFor({ state: 'hidden' })
+    if (action === 'Receive') await button('Simulate deposit').click()
     if (action === 'Send') {
       await page.locator('#wa-recipient').fill('alice.eth')
       await page.locator('#wa-amount').fill('1000000')

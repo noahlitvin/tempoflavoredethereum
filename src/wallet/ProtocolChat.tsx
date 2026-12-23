@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Layers, SlidersHorizontal, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
@@ -70,10 +70,9 @@ function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
   return `This preview uses sample replies. Try “${examples[0].label}” or “${examples[1].label}” to explore ${protocol.name}.`
 }
 
-export default function ProtocolChat({ protocol, demo, overview }: {
+export default function ProtocolChat({ protocol, demo }: {
   protocol?: Protocol
   demo: ReturnType<typeof useDemoWallet>
-  overview: ReactNode
 }) {
   const [params, setParams] = useSearchParams()
   const setup = params.get('setup') === '1'
@@ -235,15 +234,14 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                     data-tooltip="Toggle use of your own demo credits">{useCredits ? usd(demo.credits) : 'Use my credits'}</button>
                 : <small>Preview</small>) : ready && <VeniceCredits demo={demo} />}
             </div>
-            {overview}
-          </div>
-          <div className="chat-context">
-            {compact && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
-            {!empty && <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
-              setTurns([])
-              setDraft('')
-              input.current?.focus()
-            }}><SquarePen size={17} /></button>}
+            <div className="chat-context">
+              {compact && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
+              {!empty && <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
+                setTurns([])
+                setDraft('')
+                input.current?.focus()
+              }}><SquarePen size={17} /></button>}
+            </div>
           </div>
           {empty ? (
             <h1 className="chat-welcome">

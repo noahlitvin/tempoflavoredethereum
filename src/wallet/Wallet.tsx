@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
-import { Copy } from '../shared'
+import { createPortal } from 'react-dom'
 import { openDialog } from '../openDialog'
 import { reviewLabel, units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
@@ -95,7 +95,12 @@ function Change({ value }: { value: number }) {
   </span>
 }
 
-export default function Wallet({ demo, view, protocol }: { demo: Demo; view: string; protocol?: Protocol }) {
+export default function Wallet({ demo, view, protocol, quickActions }: {
+  demo: Demo
+  view: string
+  protocol?: Protocol
+  quickActions: HTMLDivElement | null
+}) {
   const [selected, select] = useState<Asset>()
   const [action, setAction] = useState<{ kind: Action; symbol?: string; network?: Asset['network'] }>()
   const [receiving, setReceiving] = useState<Pick<Asset, 'symbol' | 'network'>>()
@@ -150,32 +155,26 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   }
 
   const dashboard = view === 'home' && !all && !simulation
-  const copyAddress = !globalView && <Copy value={accountAddress} label={title === shortAddress ? 'Copy' : shortAddress} />
-  const overview = (
-    <header className="wallet-overview">
-      <div className="wallet-page-title">
-        <h1 className={view === 'home' ? 'wallet-identity' : undefined}>{title}</h1>
-        {dashboard && <>
-          <AccountImplementation demo={demo} toolbar />
-          {copyAddress}
-        </>}
-      </div>
-      {!dashboard && copyAddress}
-      {!globalView && !meridian && (
-        <>
-          <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
-          <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
-          {simulation
-            ? <button className="wallet-primary" onClick={() => setAction({ kind: 'Receive' })}><Plus />Add test funds</button>
-            : <button className="wallet-add wallet-primary" popoverTarget="wallet-funding"><Plus />Add funds</button>}
-        </>
-      )}
-    </header>
-  )
+  function startAction(kind: Action) {
+    quickActions?.closest('dialog')?.close()
+    setAction({ kind })
+  }
 
   return (
     <main id="explorer-content" className={view === 'protocols' ? undefined : 'portfolio'}>
-      {view === 'protocols' ? <ProtocolChat protocol={protocol} demo={demo} overview={overview} /> : overview}
+      {quickActions && !meridian && createPortal(<>
+        <button onClick={() => startAction('Send')}><ArrowUpRight />Send</button>
+        <button onClick={() => startAction('Swap')}><ArrowRightLeft />Swap</button>
+        {simulation && <button className="wallet-add" onClick={() => startAction('Receive')}><Plus />Add test funds</button>}
+      </>, quickActions)}
+      {view === 'protocols' ? <ProtocolChat protocol={protocol} demo={demo} /> : (
+        <header className="wallet-overview">
+          <div className="wallet-page-title">
+            <h1 className={view === 'home' ? 'wallet-identity' : undefined}>{title}</h1>
+            {dashboard && <AccountImplementation demo={demo} toolbar />}
+          </div>
+        </header>
+      )}
       {simulation && view === 'activity' && <p className="simulation-note">Recent mainnet transfers for supported tokens. Simulated changes are labeled separately.</p>}
       {view === 'activity' && (
         <section className={'portfolio-panel activity-view' + (staged ? '' : ' portfolio-activity')} aria-label="Wallet activity">
@@ -228,7 +227,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
           {demo.activity.length > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
         </>
       )}
-      {!globalView && !meridian && !simulation && <Funding demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
+      {!meridian && !simulation && <Funding quickActions={quickActions} demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
       {receiving && <Receive accountAddress={accountAddress} initialSymbol={receiving.symbol} initialNetwork={receiving.network} onClose={() => setReceiving(undefined)}
         onSimulate={(symbol, network) => {
           setReceiving(undefined)

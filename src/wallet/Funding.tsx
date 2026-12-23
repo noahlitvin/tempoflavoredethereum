@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, MessageCircle, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, MessageCircle, Plus, X } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
 import { accountName, tokens, units, usd, type Transfer } from './wallet-data'
@@ -55,6 +56,7 @@ function StripeHandoff({ address, simulate }: { address: string; simulate: () =>
 }
 
 type FundingProps = {
+  quickActions: HTMLDivElement | null
   demo: ReturnType<typeof useDemoWallet>
   openApplePay?: boolean
   home: boolean
@@ -131,7 +133,7 @@ export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: 
   )
 }
 
-export default function Funding({ demo, openApplePay, home, receive, confirm }: FundingProps) {
+export default function Funding({ demo, quickActions, openApplePay, home, receive, confirm }: FundingProps) {
   const popup = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [, setParams] = useSearchParams()
@@ -155,6 +157,7 @@ export default function Funding({ demo, openApplePay, home, receive, confirm }: 
 
   function start(name: Method) {
     popup.current?.hidePopover()
+    quickActions?.closest('dialog')?.close()
     if (name === 'Receive funds') return receive()
     setSimulate(false)
     setRaw('')
@@ -164,11 +167,14 @@ export default function Funding({ demo, openApplePay, home, receive, confirm }: 
 
   return (
     <>
-      <div id="wallet-funding" ref={popup} popover="auto">
-        {choices.map(({ name, icon: Icon }) => (
-          <button key={name} onClick={() => start(name)}><Icon />{name}</button>
-        ))}
-      </div>
+      {quickActions && createPortal(<>
+        <button className="wallet-add" popoverTarget="wallet-funding"><Plus />Add funds</button>
+        <div id="wallet-funding" ref={popup} popover="auto">
+          {choices.map(({ name, icon: Icon }) => (
+            <button key={name} onClick={() => start(name)}><Icon />{name}</button>
+          ))}
+        </div>
+      </>, quickActions)}
       {home && (
         <section className="portfolio-panel wallet-fund-list">
           <h2>Add funds</h2>

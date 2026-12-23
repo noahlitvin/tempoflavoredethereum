@@ -1,12 +1,12 @@
 #wallet-funding {
   position: fixed;
-  inset: 60px var(--wallet-gap) auto auto;
+  inset: 243px auto auto 13px;
   margin: 0;
   background: #232323;
   border: 1px solid #373737;
   border-radius: 14px;
   box-shadow: 0 8px 22px #0004;
-  width: 220px;
+  width: 215px;
   padding: 5px;
   color: var(--text);
 }
@@ -59,16 +59,14 @@
 .fund-note a { color: var(--primary) }
 .fund-note a:hover { color: var(--primary-hover) }
 @media (max-width: 940px) {
-  #wallet-funding { top: 108px }
-}
-@media (max-width: 630px) {
-  #wallet-funding { top: 158px }
+  #wallet-funding { inset: 208px 12px auto auto; width: min(296px, 90vw - 24px) }
 }
 @supports (position-anchor: --wallet-add) {
   #wallet-funding {
     position-anchor: --wallet-add;
-    top: calc(anchor(bottom) + 6px);
-    right: anchor(right);
+    inset: calc(anchor(bottom) + 6px) auto auto anchor(left);
+    width: anchor-size(width);
+    position-try-fallbacks: flip-block;
   }
 }
 
