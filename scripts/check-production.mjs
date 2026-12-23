@@ -138,11 +138,11 @@ try {
   await policies.getByRole('button', { name: 'Vault', exact: true }).click()
   assert.equal(await compatibility(policies).count(), 0)
   await policies.getByRole('button', { name: 'Assign to atlas.eth' }).click()
-  const policy = page.getByRole('dialog', { name: 'Address policy' })
+  const policy = page.getByRole('dialog', { name: 'Approval policy' })
   await policy.getByRole('button', { name: 'Change policy' }).click()
   await policy.getByRole('button', { name: /^Custom/ }).click()
   const policyId = policy.getByLabel('Policy ID')
-  const applyPolicy = policy.getByRole('button', { name: 'Apply preview' })
+  const applyPolicy = policy.getByRole('button', { name: 'Apply policy' })
   async function assignPolicy(name) {
     await policies.getByRole('button', { name, exact: true }).click()
     await policies.getByRole('button', { name: 'Assign to atlas.eth' }).click()

@@ -84,7 +84,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
       onClick={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
       <div className="implementation-body">
         <header>
-          <h2 id={title}>Address policy</h2>
+          <h2 id={title}>Approval policy</h2>
           <Draft topic="policy" />
           <button className="icon" aria-label="Close" onClick={() => ref.current?.close()}><X size={18} /></button>
         </header>
@@ -106,7 +106,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
             <button className="wa-submit" disabled={!valid} onClick={() => {
               demo.assignPolicy(target, choice === 'Custom' ? { preset: saved.preset, customId } : { preset: choice })
               ref.current?.close()
-            }}>Apply preview</button>
+            }}>Apply policy</button>
           </div>
         )}
         {!security && !choosing && !changed && <Link to="/terminal/security#account-policy">Manage policies <ChevronRight size={15} /></Link>}
@@ -122,7 +122,7 @@ export default function AddressPolicy({ demo, id }: Props) {
   const Icon = policyIcons[name]
   return <>
     <button className="implementation-open policy-open" aria-haspopup="dialog"
-      aria-description={'Address policy for ' + accountInfo[id].name} onClick={() => setOpen(true)}>
+      aria-description={'Approval policy for ' + accountInfo[id].name} onClick={() => setOpen(true)}>
       <Icon /><span>{name}</span><ChevronDown size={14} />
     </button>
     {open && <PolicyDialog demo={demo} target={target} close={() => setOpen(false)} />}
