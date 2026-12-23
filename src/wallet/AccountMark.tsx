@@ -12,7 +12,7 @@ const icons = { all: Layers, personal: UserRound, treasury: ShieldCheck }
 
 export function accountGroups(accounts: Account[], includeShared = true) {
   return [
-    { label: 'Logged-in account', accounts: accounts.filter(a => a.id === 'personal') },
+    { label: 'Logged in', accounts: accounts.filter(a => a.id === 'personal') },
     { label: 'Subaccounts', accounts: accounts.filter(a => a.id === 'meridian') },
     { label: 'Shared accounts', accounts: accounts.filter(a => includeShared && a.id === 'treasury') },
   ].filter(group => group.accounts.length)

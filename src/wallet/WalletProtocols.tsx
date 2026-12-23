@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, ChevronRight, X } from 'lucide-react'
+import { PanelsTopLeft, ArrowUpRight, ChevronRight, MessageCircle, X } from 'lucide-react'
 import { CowMark, EasMark, LlamaMark } from '../ServiceMarks'
 import { protocolSkills } from './protocol-skills'
 import { protocolDescriptions } from '../protocol-descriptions'
@@ -94,17 +94,23 @@ export default function WalletProtocols({ protocol, ask, launch, widget, close }
                   {selected && (
                     <div className="protocol-details">
                       <p>{protocolDescriptions[item.name]}</p>
-                      {protocolSkills[item.name].examples.map(example => (
-                        <button key={example.question} onClick={() => ask(example.question)}
-                          data-tooltip={example.question}>
-                          <ArrowRight size={14} />{example.label}
-                        </button>
-                      ))}
-                      {widget && <button className="protocol-widget" onClick={widget}>Use the app<ArrowRight size={14} /></button>}
+                      <div className="protocol-suggestions">
+                        {protocolSkills[item.name].examples.map(example => (
+                          <button key={example.question} onClick={() => ask(example.question)}
+                            data-tooltip={example.question}>
+                            <MessageCircle size={14} />{example.label}
+                          </button>
+                        ))}
+                      </div>
                       {protocolSites[item.name] && (
-                        <button className="protocol-launch" onClick={launch} aria-haspopup="dialog">
-                          Open {item.name}<ArrowUpRight size={14} />
-                        </button>
+                        <div className="protocol-actions">
+                          <button className="protocol-launch" onClick={launch} aria-haspopup="dialog">
+                            Open app<ArrowUpRight size={14} />
+                          </button>
+                          {widget && <button className="protocol-widget" onClick={widget} aria-haspopup="dialog">
+                            <PanelsTopLeft size={14} />Widget
+                          </button>}
+                        </div>
                       )}
                     </div>
                   )}

@@ -83,31 +83,48 @@
 }
 .protocol-row a[aria-expanded=true] > svg { transform: rotate(90deg) }
 .protocol-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 14px 16px 54px;
+  display: grid;
+  gap: 8px;
+  padding: 4px 14px 14px;
 }
 .protocol-details p {
-  margin: 0 0 5px;
-  width: 100%;
+  margin: 0;
   color: var(--muted);
   font-size: 13px;
   line-height: 19px;
 }
-.protocol-details button {
-  flex: 1 0 auto;
-  max-width: 100%;
-  padding: 7px 10px;
+.protocol-suggestions {
+  display: grid;
+  justify-items: start;
+  margin-bottom: 2px;
+}
+.protocol-suggestions button {
+  gap: 8px;
+  min-height: 31px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+.protocol-suggestions button svg { flex: none; color: var(--muted) }
+.protocol-suggestions button:hover, .protocol-suggestions button:focus-visible { text-decoration: underline }
+.protocol-suggestions button:hover svg { color: inherit }
+.protocol-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.protocol-actions button {
+  gap: 4px;
+  min-height: 36px;
+  padding: 7px 4px;
   font-size: 12px;
   line-height: 18px;
-  color: #ddd;
-  border: 1px solid #383838;
+  border: 1px solid transparent;
   border-radius: 10px;
-  text-align: left;
 }
-.protocol-details button svg { flex: none; color: var(--muted) }
-.protocol-details button:hover { background: var(--surface-hover); color: var(--text) }
 .protocol-details .protocol-widget {
   color: #f1ecff;
   border-color: #ab94ff54;
@@ -123,9 +140,8 @@
 }
 .protocol-details .protocol-launch svg { color: inherit }
 .protocol-details .protocol-launch:hover { background: #ddd; color: #111 }
-@container (max-width: 360px) {
-  .protocol-details { padding-inline: 14px }
-  .protocol-details button { width: 100%; min-height: 38px }
+@media (pointer: coarse) {
+  .protocol-suggestions button, .protocol-actions button { min-height: 40px }
 }
 @media (prefers-reduced-motion: reduce) {
   .protocol-row a > svg { transition: none }

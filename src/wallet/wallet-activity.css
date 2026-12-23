@@ -28,13 +28,15 @@
 .portfolio-activity:not(:has(h2)) {
   min-height: calc(100dvh - 104px);
 }
-.portfolio-activity h2 a {
-  display: inline-block;
+.portfolio-activity .wallet-activity-tools > h2 {
+  align-self: center;
+  margin-right: auto;
+}
+.wallet-activity-tools h2 a {
   color: inherit;
   text-decoration: none;
-  margin-bottom: 12px;
 }
-.portfolio-activity h2 a:hover { color: var(--primary-hover) }
+.wallet-activity-tools h2 a:hover { color: var(--primary-hover) }
 .wallet-activity-tools {
   display: flex;
   justify-content: end;

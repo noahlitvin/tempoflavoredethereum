@@ -10,7 +10,6 @@ import { ChatSetup } from './ChatSetup'
 import CloudflarePayment from './CloudflarePayment'
 import { chatPlan, cloudflarePlan } from './chat-session'
 import VeniceCredits from './VeniceCredits'
-import LlamaSwapPanel from './LlamaSwapPanel'
 import { Copy } from '../shared'
 import TokenIcon from './TokenIcon'
 import { protocolSites } from './protocol-sites'
@@ -91,9 +90,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   const [payment, setPayment] = useState<string>()
   const [turns, setTurns] = useState<Turn[]>([])
   const [draft, setDraft] = useState('')
-  const [opened, setOpened] = useState<Protocol>()
-  const appOpen = !!opened && opened === protocol
-  const setAppOpen = (open: boolean) => setOpened(open ? protocol : undefined)
+  const widget = useRef<HTMLDialogElement>(null)
   const [browse, setBrowse] = useState(false)
   const [useCredits, charge] = useState(false)
   const preview = demo.simulation && (cloudflare || !useCredits || !ready)
@@ -101,8 +98,6 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   const external = useRef<HTMLDialogElement>(null)
   const site = protocol && protocolSites[protocol.name]
   const compact = useMedia('(max-width: 800px), (min-width: 941px) and (max-width: 1050px)')
-  const warning = useRef<HTMLDialogElement>(null)
-  const llama = protocol?.name === 'LlamaSwap'
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
   const harness = useRef<HTMLDialogElement>(null)
@@ -159,11 +154,10 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   return (
     <div className={'protocol-chat' + (empty ? ' chat-empty' : '')}>
       <div className="chat-workspace">
-        {!appOpen && (!compact || browse) && (
+        {(!compact || browse) && (
           <aside className="protocol-browser">
             <WalletProtocols protocol={protocol} ask={send}
-              widget={protocol?.name === 'CoW Swap' ? () => setAppOpen(true)
-                : llama && !demo.simulation ? () => openDialog(warning.current) : undefined}
+              widget={protocol?.name === 'CoW Swap' ? () => openDialog(widget.current) : undefined}
               close={compact ? () => setBrowse(false) : undefined} launch={() => openDialog(external.current)} />
           </aside>
         )}
@@ -179,39 +173,23 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             </footer>
           </div>
         </dialog>}
-        {llama && (
-          <>
-            <dialog className="chat-warning" ref={warning} aria-labelledby="llama-heading"
-              onClick={event => { if (event.target === event.currentTarget) warning.current?.close() }}>
-              <div>
-                <h2 id="llama-heading">Open LlamaSwap?</h2>
-                <p>This loads <strong>swap.defillama.com</strong> inside Terminal. It uses its own wallet connection and can submit <strong>real transactions</strong>. Review each request in your wallet before signing.</p>
-                <footer>
-                  <button onClick={() => warning.current?.close()}>Cancel</button>
-                  <button onClick={() => { warning.current?.close(); setAppOpen(true) }}>Load app</button>
-                </footer>
-              </div>
-            </dialog>
-            {appOpen && <LlamaSwapPanel close={() => setAppOpen(false)} />}
-          </>
+        {protocol?.name === 'CoW Swap' && (
+          <dialog ref={widget} className="chat-widget" aria-label="CoW Swap widget"
+            onClick={event => { if (event.target === event.currentTarget) widget.current?.close() }}>
+            <div>
+              <header>
+                <ProtocolIcon icon={protocol.icon} />
+                <strong>CoW Swap</strong>
+                <button aria-label="Close widget" onClick={() => widget.current?.close()}><X size={17} /></button>
+              </header>
+              <SwapPreview demo={demo} onAsk={question => {
+                widget.current?.close()
+                send(question)
+              }} />
+            </div>
+          </dialog>
         )}
-        {protocol?.name === 'CoW Swap' && appOpen && (
-          <aside className="chat-app" aria-label="CoW Swap app" hidden={!appOpen}>
-            <header>
-              <ProtocolIcon icon={protocol.icon} />
-              <strong>CoW Swap</strong>
-              <button aria-label="Close app" onClick={() => setAppOpen(false)}><X size={17} /></button>
-            </header>
-            <SwapPreview demo={demo} onAsk={question => {
-              send(question)
-              if (compact) setAppOpen(false)
-            }} />
-            <button className="chat-external" onClick={() => openDialog(external.current)}>
-              Open swap.cow.fi <ArrowUpRight size={14} />
-            </button>
-          </aside>
-        )}
-        <div className="chat-thread" hidden={compact && (browse || appOpen)}>
+        <div className="chat-thread" hidden={compact && browse}>
           <div className="chat-toolbar">
             <div className="chat-tools">
               <button popoverTarget="chat-models" className="chat-model">
@@ -243,7 +221,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
               <span className="chat-base" tabIndex={0} role="img"
                 aria-label={units(demo.loginUSDC) + ' USDC on Base'} data-tooltip={accountName + ' · USDC on Base'}>
                 <TokenIcon icon="/brand/tokens/USDC.png" network="Base" size={20} />
-                {units(demo.loginUSDC)}
+                {units(demo.loginUSDC)} USDC
               </span>
               {cloudflare ? <button aria-haspopup="dialog" onClick={() => setPayment('')}
                 data-tooltip="Cloudflare per-request payments">x402</button> : demo.simulation ? (ready

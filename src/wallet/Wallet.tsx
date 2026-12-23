@@ -18,6 +18,7 @@ import { agents } from './useAgentAccess'
 import PrivateBalances from './PrivateBalances'
 import Subaccounts from './Subaccounts'
 import AccountOverview from './AccountOverview'
+import AccountImplementation from './AccountImplementation'
 import { SimulationOverview } from './SimulationOverview'
 import { SimulationAccess } from './SimulationAccess'
 import Holdings from './Holdings'
@@ -239,7 +240,14 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}
           {meridian ? <Subaccounts demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
-            {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home={demo} />}
+            <div className="wallet-home-account">
+              {!all && !simulation && (
+                <dl className="portfolio-panel implementation-footer">
+                  <AccountImplementation demo={demo} compact />
+                </dl>
+              )}
+              {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
+            </div>
             {simulation ? <SimulationOverview account={simulation} /> : <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : personal ? demo.personalTotal : total} all={personal} hidden={hidden} />}
           </div>}
           {demo.activity.length > 0 && !hidden && <WalletActivity home entries={demo.activity} />}

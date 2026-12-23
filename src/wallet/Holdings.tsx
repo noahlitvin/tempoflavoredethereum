@@ -1,7 +1,5 @@
 import { ArrowRightLeft, ArrowUpRight, CircleHelp, Eye, EyeOff } from 'lucide-react'
 import TokenIcon from './TokenIcon'
-import type { Demo } from './AccountMark'
-import { ImplementationFooter } from './AccountImplementation'
 import { accountName, usd, type Asset } from './wallet-data'
 import './holdings.css'
 
@@ -14,7 +12,7 @@ type Props = {
   total: number
   hidden: boolean
   toggle: () => void
-  home?: Demo
+  home?: boolean
   personal?: boolean
   showUnverified?: boolean
   inspect: (asset: Asset) => void
@@ -90,7 +88,6 @@ export default function Holdings({ assets, total, hidden, toggle, home, personal
           ))}
         </div>
         {home && rows}
-        {home && !home.simulation && <ImplementationFooter demo={home} />}
       </section>
       {!home && (
         <section className="portfolio-panel wallet-tokens">

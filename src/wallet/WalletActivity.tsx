@@ -215,6 +215,7 @@ export default function WalletActivity({ entries, home, changes = [] }: {
   const history = (
     <>
       <div className="wallet-activity-tools">
+        {home && <h2><Link to="/terminal/activity">Activity</Link></h2>}
         <button popoverTarget={id} onClick={event => {
           const rect = event.currentTarget.getBoundingClientRect()
           if (popup.current) {
@@ -270,7 +271,6 @@ export default function WalletActivity({ entries, home, changes = [] }: {
   if (!home) return history
   return (
     <section className="portfolio-panel portfolio-activity" aria-label="Wallet activity">
-      <h2><Link to="/terminal/activity">Activity</Link></h2>
       {history}
     </section>
   )

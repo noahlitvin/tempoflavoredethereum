@@ -190,6 +190,19 @@
   border-radius: 18px;
   padding: 24px;
 }
+.wallet-home-account {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+.wallet-home-account > .implementation-footer {
+  margin: 0;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.wallet-home-account .implementation-footer dt { color: var(--text) }
+.wallet-home-account > .wallet-holdings { flex: 1 }
 .wallet-holdings > header {
   display: flex;
   align-items: center;

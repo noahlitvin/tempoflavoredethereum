@@ -271,40 +271,22 @@
   flex: 1;
   overflow: auto;
 }
-.chat-app {
-  width: min(43%, 390px);
-  max-height: 100%;
-  align-self: center;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--panel);
-  padding: 18px;
-}
-.chat-app > header {
+.chat-widget > div { padding: clamp(14px, 4vw, 20px) }
+.chat-widget header {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 18px;
 }
-.chat-app > header strong { font-size: 16px; font-weight: 500; letter-spacing: -.03em }
-.chat-app > header button {
+.chat-widget header strong { font-size: 16px; font-weight: 500; letter-spacing: -.03em }
+.chat-widget header button {
   margin-left: auto;
   width: 32px;
   height: 32px;
   border-radius: 9px;
 }
-.chat-app > header button:hover { background: var(--surface-hover) }
-.chat-app .chat-external {
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  margin-top: 12px;
-  width: 100%;
-  font-size: 13px;
-  color: var(--muted);
-}
-.chat-app .chat-external:hover { color: var(--text) }
-.chat-harness, .chat-warning {
+.chat-widget header button:hover { background: var(--surface-hover) }
+.chat-widget, .chat-harness, .chat-warning {
   width: min(410px, 100% - 32px);
   padding: 0;
   background: var(--panel);
@@ -312,7 +294,7 @@
   border: 1px solid var(--border);
   border-radius: 20px;
 }
-.chat-harness::backdrop, .chat-warning::backdrop { background: #0009; backdrop-filter: blur(4px) }
+.chat-widget::backdrop, .chat-harness::backdrop, .chat-warning::backdrop { background: #0009; backdrop-filter: blur(4px) }
 .chat-warning > div { padding: 24px }
 .chat-harness h2, .chat-warning h2 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.035em }
 .chat-warning p { line-height: 1.55; color: var(--muted); margin: 10px 0 22px }
@@ -372,9 +354,6 @@
 }
 .chat-warning footer > :last-child { background: #f5f5f5; color: var(--bg); text-decoration: none }
 .chat-warning footer > :hover { opacity: .85 }
-@media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
-  .chat-app { width: min(100%, 400px); margin-inline: auto; padding: 14px }
-}
 
 @container (min-width: 660px) and (max-width: 1010px) {
   .chat-toolbar { column-gap: 14px }
@@ -426,10 +405,6 @@
 }
 @media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
   .protocol-browser { flex: 1; padding: 0; margin: 0 0 calc(58px + env(safe-area-inset-bottom)); border-right: 0 }
-  .chat-app {
-    max-height: calc(100% - 66px - env(safe-area-inset-bottom));
-    margin-bottom: calc(66px + env(safe-area-inset-bottom));
-  }
 }
 
 @container (max-width: 304px) {
