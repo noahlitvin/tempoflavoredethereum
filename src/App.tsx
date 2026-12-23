@@ -32,7 +32,7 @@ export default function App() {
   if (pathname === '/wallet' || pathname.startsWith('/wallet/')) {
     return <Navigate replace to={{ pathname: pathname.replace('/wallet', '/terminal'), search, hash }} />
   }
-  if (/^\/terminal(\/(activity|assets(\/collectibles)?|apps|protocols(\/[a-z0-9-]+)?|agents|device|settings|balances|collectibles|keys))?\/?$/.test(pathname)) {
+  if (/^\/terminal(\/(activity|assets(\/collectibles)?|apps|protocols(\/[a-z0-9-]+)?|agents|device|settings|balances|collectibles|keys|security))?\/?$/.test(pathname)) {
     return <Suspense fallback={null}><WalletApp /></Suspense>
   }
   return (

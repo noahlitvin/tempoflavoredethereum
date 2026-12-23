@@ -113,7 +113,7 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
       ) : demo.scope === 'treasury' ? (
         <p>Transactions proposed by Safe owners or in <Link to="/terminal/protocols">Terminal Chat</Link> appear here for review.</p>
       ) : (
-        <p>Review transactions proposed by <Link to="/terminal/keys">connected apps</Link> or in <Link to="/terminal/protocols">Terminal Chat</Link>.</p>
+        <p>Review transactions proposed by <Link to="/terminal/security">connected apps</Link> or in <Link to="/terminal/protocols">Terminal Chat</Link>.</p>
       )}
     </section>
   )

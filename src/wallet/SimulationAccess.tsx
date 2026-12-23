@@ -26,7 +26,7 @@ const spenders = [
   { name: 'Permit2', address: '0x000000000022D473030F116dDEE9F6B43aC78BA3' },
 ]
 
-type Props = { address: string; view: 'assets' | 'keys' }
+type Props = { address: string; view: 'assets' | 'security' }
 const word = (address: string) => address.slice(2).padStart(64, '0')
 
 async function read(to: string, data: string) {
@@ -38,7 +38,7 @@ async function read(to: string, data: string) {
 async function load({ address, view }: Props) {
   return Promise.all(reserves.map(async token => {
     const underlying = catalog.find(t => t.symbol === token.symbol)!.address
-    const calls = view === 'keys'
+    const calls = view === 'security'
       ? spenders.map(s => read(underlying, '0xdd62ed3e' + word(address) + word(s.address)))
       : [token.supplied, token.borrowed].map(to => read(to, '0x70a08231' + word(address)))
     const results = await Promise.allSettled(calls)
@@ -57,7 +57,7 @@ function Amount({ amount, decimals, allowance }: { amount: bigint | null; decima
 }
 
 export function SimulationAccess({ address, view }: Props) {
-  const allowance = view === 'keys'
+  const allowance = view === 'security'
   const { data, error, retry } = useData(address + view, () => load({ address, view }))
   const rows = data?.filter(row => allowance || row.amounts.some(value => value !== 0n))
   const unavailable = error || rows?.some(row => row.amounts.includes(null))

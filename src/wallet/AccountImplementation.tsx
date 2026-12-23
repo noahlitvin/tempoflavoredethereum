@@ -38,7 +38,7 @@ function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) 
 }
 
 function Editor({ demo, target, close }: { demo: Demo; target: Target; close: () => void }) {
-  const onKeys = useMatch('/terminal/keys')
+  const onSecurity = useMatch('/terminal/security')
   const saved = demo.implementations[target]
   const [draft, update] = useState(saved)
   const [choosing, choose] = useState(false)
@@ -110,7 +110,7 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close: ()
     {!choosing && (changed ? <div className="implementation-apply">
       <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Preview only. Signing rules and funds stay unchanged.</p>
       <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close() }}>Apply preview</button>
-    </div> : !onKeys && <Link to="/terminal/keys">View keys <ChevronRight size={15} /></Link>)}
+    </div> : !onSecurity && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>)}
   </>
 }
 
@@ -118,9 +118,9 @@ export function ImplementationFooter({ demo }: { demo: Demo }) {
   return <dl className="implementation-footer"><AccountImplementation demo={demo} compact /></dl>
 }
 
-type Props = { demo: Demo; account?: Account; compact?: boolean }
+type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean }
 
-export default function AccountImplementation({ demo, account = demo.account, compact }: Props) {
+export default function AccountImplementation({ demo, account = demo.account, compact, toolbar }: Props) {
   const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const personal = account.id === 'personal'
@@ -130,32 +130,38 @@ export default function AccountImplementation({ demo, account = demo.account, co
   const [open, setOpen] = useState(false)
   useEffect(() => { if (open) openDialog(dialog.current) }, [open])
   const target = personal && network === 'Base' ? 'base' : account.id
+  const control = (
+    <>
+      <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => {
+        select(current === 'base' ? 'Base' : 'Ethereum')
+        setOpen(true)
+      }}>
+        {icons[name]}
+        <span>{name}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
+        {toolbar ? <ChevronDown size={14} /> : <ChevronRight size={16} />}
+      </button>
+      <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
+        onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
+        {open && <div className="implementation-body">
+          <header>
+            <h2 id={title}>Account implementation</h2>
+            <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
+          </header>
+          <div className="implementation-account">
+            {personal ? <AccountMark id={account.id} /> : icons[name]}
+            <div>{account.name}<small>{demo.implementations[target].name} · Demo</small></div>
+          </div>
+          {personal && <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />}
+          <Editor key={target} demo={demo} target={target} close={() => dialog.current?.close()} />
+        </div>}
+      </dialog>
+    </>
+  )
+  if (toolbar) return control
   return (
     <div className="implementation-row">
       <dt>Account implementation{!compact && <small>How this address approves transactions</small>}</dt>
-      <dd>
-        <button className="implementation-open" aria-haspopup="dialog" onClick={() => {
-          select(current === 'base' ? 'Base' : 'Ethereum')
-          setOpen(true)
-        }}>
-          {icons[name]}{name}{address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}<ChevronRight size={16} />
-        </button>
-        <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
-          onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
-          {open && <div className="implementation-body">
-            <header>
-              <h2 id={title}>Account implementation</h2>
-              <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
-            </header>
-            <div className="implementation-account">
-              {personal ? <AccountMark id={account.id} /> : icons[name]}
-              <div>{account.name}<small>{demo.implementations[target].name} · Demo</small></div>
-            </div>
-            {personal && <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />}
-            <Editor key={target} demo={demo} target={target} close={() => dialog.current?.close()} />
-          </div>}
-        </dialog>
-      </dd>
+      <dd>{control}</dd>
     </div>
   )
 }

@@ -269,12 +269,21 @@
   .access-token, .access-key { padding-inline: 8px }
 }
 
-.key-section > h2 {
+.key-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 13px;
+}
+.key-section > h2, .key-heading h2 {
   margin: 0 0 13px;
   font-size: 17px;
   letter-spacing: -.03em;
 }
-.key-section > h2 span {
+.key-heading h2 { margin: 0 }
+.key-section > h2 span, .key-heading h2 span {
   padding-left: 6px;
   color: var(--muted);
   font-size: 13px;
@@ -292,7 +301,7 @@
   align-items: center;
   gap: 12px;
 }
-.key-signers > header h2 { font-size: 15px; font-weight: 510 }
+.key-signers > header :is(h2, h3) { margin: 0; font-size: 15px; font-weight: 510 }
 .key-signers > header small { font-weight: 400; letter-spacing: -.012em }
 .key-signers .wallet-switch { margin-left: auto; flex: none }
 .key-signers .policy-summary { margin: 8px 0 0; line-height: 18px }
@@ -306,7 +315,7 @@
 .key-policy-grid > div > section + section { margin-top: 13px }
 .policy-label { min-height: 30px; justify-content: space-between }
 .policy-label h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted) }
-.policy-label button {
+.policy-label button, .key-heading .new-key {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -316,7 +325,7 @@
   background: var(--surface-hover);
   font-size: 12px;
 }
-.policy-label button:hover { background: #383838 }
+.policy-label button:hover, .key-heading .new-key:hover { background: #383838 }
 .key-signer { min-height: 43px; padding: 5px 0 }
 .key-signer + .key-signer { border-top: 1px solid var(--border) }
 .key-signer > svg:not(.account-mark), .key-owners svg { color: var(--muted); flex: none; stroke-width: 1.55 }

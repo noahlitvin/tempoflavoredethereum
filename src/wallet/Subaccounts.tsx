@@ -3,6 +3,7 @@ import { Copy } from '../shared'
 import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
 import AccountImplementation from './AccountImplementation'
+import AccountPolicyLink from './AccountPolicyLink'
 import { accountAddress, accountName, units, usd } from './wallet-data'
 import './subaccounts.css'
 
@@ -14,7 +15,7 @@ const descriptions = {
 
 const meridianAvailable = 85
 
-type Props = { demo: Demo; hidden: boolean; toggle?: () => void }
+type Props = { demo: Demo; hidden: boolean; home?: boolean; toggle?: () => void }
 
 function AccountPolicy({ account: { id }, demo }: { account: Account; demo: Demo }) {
   const selectable = id === 'meridian'
@@ -35,7 +36,7 @@ function AccountPolicy({ account: { id }, demo }: { account: Account; demo: Demo
   )
 }
 
-function Details({ account, hidden, demo }: Props & { account: Account }) {
+function Details({ account, hidden, demo, home }: Props & { account: Account }) {
   const { address, id } = account
   const balance = (amount: number, symbol: string) => hidden ? '••••••' : units(amount) + ' ' + symbol
   const owner = id === 'treasury' ? 'You, Alice, Bob' : accountName
@@ -46,10 +47,10 @@ function Details({ account, hidden, demo }: Props & { account: Account }) {
         <dd><code>{shortAccount(address)}</code><Copy value={address} /></dd>
       </div>
       <div><dt>{id === 'treasury' ? 'Owners' : 'Owner'}</dt><dd>{owner}</dd></div>
-      <AccountPolicy account={account} demo={demo} />
+      {id === 'meridian' && !home && <AccountImplementation demo={demo} account={account} compact />}
+      {id === 'meridian' && home ? <AccountPolicyLink demo={demo} /> : <AccountPolicy account={account} demo={demo} />}
       {id === 'treasury' && <div><dt>Approval threshold</dt><dd>2 of 3</dd></div>}
       {id === 'meridian' && <>
-        <AccountImplementation demo={demo} account={account} compact />
         <div><dt>Available</dt><dd>{balance(meridianAvailable, 'USDe')}</dd></div>
         <div><dt>Open positions</dt><dd>{balance(account.total - meridianAvailable, 'USDe')}</dd></div>
       </>}
@@ -57,7 +58,7 @@ function Details({ account, hidden, demo }: Props & { account: Account }) {
   )
 }
 
-export default function Subaccounts({ hidden, demo, toggle }: Props) {
+export default function Subaccounts({ hidden, demo, home, toggle }: Props) {
   const all = demo.scope === 'all'
   const selected = demo.accounts.find(account => account.id === demo.scope && account.id !== 'personal')
   function summary(account: Account) {
@@ -93,7 +94,7 @@ export default function Subaccounts({ hidden, demo, toggle }: Props) {
         <button aria-label="View all accounts" onClick={() => demo.selectAccount('all')}>All accounts <ArrowRight size={14} /></button>
       </header>
       <div className="wallet-account-summary">{summary(selected)}</div>
-      <Details account={selected} hidden={hidden} demo={demo} />
+      <Details account={selected} hidden={hidden} demo={demo} home={home} />
     </section>
   )
 

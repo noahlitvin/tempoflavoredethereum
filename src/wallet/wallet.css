@@ -144,8 +144,8 @@
   gap: 8px;
   margin-bottom: 24px;
 }
-.wallet-page-title { display: flex; align-items: center; gap: 12px; margin-right: auto }
-.wallet-overview button {
+.wallet-page-title { min-width: 0; display: flex; align-items: center; gap: 12px; margin-right: auto }
+.wallet-overview > button, .wallet-page-title > button {
   background: #292929;
   color: var(--text);
   border: 0;
@@ -162,14 +162,17 @@
   white-space: nowrap;
   transition: background 150ms;
 }
-.wallet-overview button:hover { background: #383838 }
-.wallet-overview button svg { width: 16px; height: 16px; stroke-width: 1.55 }
+.wallet-overview > button:hover, .wallet-page-title > button:hover { background: #383838 }
+.wallet-overview > button svg { width: 16px; height: 16px; stroke-width: 1.55 }
 .wallet-overview > .copy { width: auto; padding-inline: 12px; gap: 6px }
 .wallet-overview > .copy svg { width: 14px; height: 14px }
 .wallet-overview > .wallet-add { anchor-name: --wallet-add }
 .wallet-overview .wallet-primary { color: #111; background: #f4f4f4 }
 .wallet-overview .wallet-primary:hover { background: #ddd }
-.wallet-page-title button { padding-inline: 10px; gap: 4px; height: 28px; font-size: 13px }
+.wallet-page-title > .implementation-open { min-width: 0; padding-inline: 10px; gap: 6px; height: 30px; font-size: 13px; width: auto }
+.wallet-page-title > .implementation-open span { overflow: hidden; text-overflow: ellipsis }
+.wallet-page-title > .implementation-open > svg { flex: none }
+.wallet-page-title > .implementation-open > :first-child { width: 15px; height: 15px }
 .portfolio-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7.1fr);
@@ -196,13 +199,30 @@
   gap: inherit;
   min-width: 0;
 }
-.wallet-home-account > .implementation-footer {
-  margin: 0;
-  padding-block: 12px;
-  font-size: 14px;
+.dashboard-policy { margin: 0; padding-block: 12px; font-size: 14px }
+.dashboard-policy dt { color: var(--muted); font-size: 13px }
+.dashboard-policy dd { margin: 0 }
+.home-policy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  gap: 0 8px;
 }
-.wallet-home-account .implementation-footer dt { color: var(--muted); font-size: 13px }
-.wallet-home-account .implementation-open { font-weight: 520; gap: 8px; letter-spacing: -.015em }
+.home-policy a {
+  display: flex;
+  align-items: center;
+  font-weight: 520;
+  gap: 8px;
+  letter-spacing: -.015em;
+  padding: 8px 0;
+  text-decoration: none;
+  color: var(--text);
+}
+.home-policy a::before { content: ''; position: absolute; inset: 0 }
+.home-policy svg { color: var(--muted) }
+.home-policy a:hover svg { color: var(--text) }
 .wallet-home-account > .wallet-holdings { flex: 1 }
 .wallet-holdings > header {
   display: flex;
@@ -238,27 +258,6 @@
   overflow: hidden;
 }
 .wallet-allocation > div { height: 100%; background: #f5f5f5 }
-.wallet-app-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-bottom: 1px solid #515151;
-  margin-bottom: 32px;
-}
-.wallet-app-tabs button {
-  padding: 10px 8px;
-  background: none;
-  color: var(--muted);
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-}
-.wallet-app-tabs button:hover { color: var(--text) }
-.wallet-app-tabs button[aria-pressed=true] {
-  color: var(--text);
-  font-weight: 510;
-  border-color: currentColor;
-}
 .wallet-empty { margin: 72px 0; text-align: center; color: var(--muted) }
 @media (max-width: 1100px) {
   .wallet-frame { --wallet-gap: 20px }
@@ -286,7 +285,18 @@
   .wallet-overview > .copy { grid-area: 1 / 2 / 2 / 4; justify-self: end }
   .wallet-overview > button { font-size: 13px; padding-inline: 6px; height: 36px; gap: 5px }
   .wallet-overview > .copy { height: 32px }
-  .wallet-app-tabs { margin-bottom: 16px }
+  .wallet-page-title:has(.implementation-open) { grid-column: 1 / -1; margin-right: 136px }
+  .wallet-page-title:has(.implementation-open) h1 { font-size: 21px }
+  .wallet-page-title > .implementation-open { font-size: 12px; padding-inline: 7px; gap: 4px }
+}
+@media (max-width: 370px) {
+  .wallet-page-title:has(.implementation-open) { margin-right: 40px }
+  .dashboard-policy dt, .dashboard-policy a { font-size: 12px }
+  .dashboard-policy a { gap: 4px }
+}
+@media (max-width: 370px), (min-width: 631px) and (max-width: 720px), (min-width: 941px) and (max-width: 1030px) {
+  .wallet-overview:has(.implementation-open) > .copy { font-size: 0; width: 32px; padding: 0; gap: 0 }
+  .wallet-overview:has(.implementation-open) > .copy svg { flex: none }
 }
 .wallet-pending, .wallet-account-list button:not(.draft-mark) {
   display: flex;

@@ -3,7 +3,7 @@ import { initialImplementations, type Implementation, type Target } from './impl
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
-import { tokens, sampleActivity, sampleUSDC, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
+import { tokens, sampleActivity, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultPolicy, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePolicy } from './accounts'
 
 const privateNotes = [200, 100, 50]
@@ -37,6 +37,7 @@ type Session = {
   threshold: number
   guardians: string[]
   policy: FeePolicy
+  policyChanges: { name: string; detail: string; time: number }[]
   preferences: Partial<Record<AccountId, FeeSource>>
 }
 const storageKey = 'ethereum.demo-wallet.v1'
@@ -101,6 +102,7 @@ function loadSession(sampleTime?: number): Session {
     privatePolicy: saved?.privatePolicy ?? true, linked: saved?.linked ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     policy: { limit: saved?.policy?.limit ?? defaultPolicy.limit, agents: saved?.policy?.agents ?? defaultPolicy.agents },
+    policyChanges: saved?.policyChanges ?? [],
     preferences: saved?.preferences ?? {},
     implementations: { ...initialImplementations, ...saved?.implementations },
     showBaseImplementation: saved?.showBaseImplementation ?? false,
@@ -115,7 +117,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    privatePolicy: false, linked: false, preferences: {}, policy: defaultPolicy,
+    privatePolicy: false, linked: false, preferences: {}, policy: defaultPolicy, policyChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -189,9 +191,20 @@ export function useDemoWallet() {
     if (!isPrivate(owner(tx)) || !tx.approvals?.length || tx.approvals.every(name => access.signers.has(name))) return tx
     return { ...tx, approvals: [] }
   })
-  function updatePolicy(update: Partial<Pick<Session, 'privatePolicy' | 'threshold' | 'guardians' | 'linked'>>) {
-    setSession({ ...session, ...update, staged: queue.map(tx =>
-      owner(tx) === 'treasury' ? tx : { ...tx, approvals: [] }) })
+  function updatePolicy(update: Partial<Pick<Session, 'privatePolicy' | 'threshold' | 'guardians' | 'linked' | 'policy'>>) {
+    const next = { ...session, ...update }
+    const changes: Session['policyChanges'] = []
+    const record = (name: string, detail: string) => changes.push({ name, detail, time: Date.now() })
+    if (next.privatePolicy !== privatePolicy) record('Private policy', next.privatePolicy ? 'Enabled' : 'Disabled')
+    if (next.threshold !== threshold) record('Approval rules', 'Two signers from ' + usd(next.threshold).replace(/\.00$/, ''))
+    if (next.linked !== linked) record('Meridian Predict', next.linked ? 'Linked to private policy' : 'Unlinked from private policy')
+    if (next.guardians.length !== guardians.length || next.guardians.some((name, i) => name !== guardians[i]))
+      record('Recovery', 'Guardians updated')
+    // Fee changes do not invalidate existing signatures.
+    if (changes.length) next.staged = queue.map(tx => owner(tx) === 'treasury' ? tx : { ...tx, approvals: [] })
+    if (next.policy.agents !== policy.agents) record('Session key fees', next.policy.agents ? 'Enabled' : 'Disabled')
+    if (next.policy.limit !== policy.limit) record('Session key fees', 'Daily limit changed to ' + usd(next.policy.limit))
+    if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })
   }
 
   function spentToday(app: string) {
@@ -409,7 +422,8 @@ export function useDemoWallet() {
     }),
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, policy, feeSpent: feeSpendToday(), feesFor, payerFor, defaultPayer,
-    setPolicy: (change: Partial<FeePolicy>) => setSession({ ...session, policy: { ...policy, ...change } }),
+    policyChanges: session.policyChanges,
+    setPolicy: (change: Partial<FeePolicy>) => updatePolicy({ policy: { ...policy, ...change } }),
     setDefaultPayer: (id: AccountId, source: FeeSource) =>
       setSession({ ...session, preferences: { ...preferences, [id]: source } }),
     showUnverified: session.showUnverified === true,

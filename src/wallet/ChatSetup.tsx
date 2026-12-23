@@ -33,7 +33,7 @@ function KeyReview() {
         <dt>Daily limit</dt><dd>{usd(limit)}</dd>
         <dt>Expires in</dt><dd>{days} days</dd>
       </dl>
-      <p className="fund-note">This browser can use your Venice credits for replies in Terminal Chat. You approve top-ups and trades separately. Revoke access anytime in Keys.</p>
+      <p className="fund-note">This browser can use your Venice credits for replies in Terminal Chat. You approve top-ups and trades separately. Revoke access anytime in Security.</p>
     </>
   )
 }
@@ -147,7 +147,7 @@ export function ChatSetup({ demo, onClose, onReady }: Props) {
         {(stage === 'topup' || stage === 'ready') && <VeniceReview chat={chat} baseUSDC={baseUSDC} />}
         {error && <p className="fund-note" role="alert">{error} {chat.needsEth
           ? <Link to="/terminal?chat=1">Add ETH with Apple Pay</Link>
-          : <Link to="/terminal/keys">Review signers</Link>}</p>}
+          : <Link to="/terminal/security">Review signers</Link>}</p>}
         <button className="btn wa-submit" disabled={!!pending || !!error} aria-live="polite">
           {pending
             ? <><LoaderCircle size={16} />{stage === 'bridge' ? 'Bridging to Base…' : 'Adding credits…'}</>

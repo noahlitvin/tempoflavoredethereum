@@ -265,7 +265,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           <div className="chat-controls">
             <form onSubmit={event => { event.preventDefault(); send(draft) }}>
               <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-                placeholder="Ask about your Ethereum account…"
+                placeholder="Ask about your account and use protocols on Ethereum"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

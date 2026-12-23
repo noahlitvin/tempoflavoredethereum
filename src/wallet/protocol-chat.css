@@ -162,7 +162,10 @@
   line-height: 23px;
   letter-spacing: -.014em;
 }
-.chat-controls textarea::placeholder { color: #aaa }
+@media (max-width: 540px) {
+  .chat-controls textarea:placeholder-shown { min-height: 46px }
+}
+.chat-controls textarea::placeholder { color: #aaa; text-wrap: balance }
 .chat-controls form > div {
   display: flex;
   gap: 8px;

@@ -65,7 +65,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
               }}>Add USDC on Base</Link>
             </p>
           )}
-          <p className="fund-note">Simulated replies use {usd(chatPlan.messageCost)} each. <Link to="/terminal/keys">Manage Terminal Chat</Link></p>
+          <p className="fund-note">Simulated replies use {usd(chatPlan.messageCost)} each. <Link to="/terminal/security">Manage Terminal Chat</Link></p>
           <button className="btn wa-submit" disabled={!valid || insufficient}>{propose ? 'Propose top-up' : 'Simulate top-up'}</button>
         </form>
       </dialog>

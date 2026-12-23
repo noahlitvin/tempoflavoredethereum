@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, House, KeyRound, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
+import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, ShieldCheck, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
@@ -9,11 +9,11 @@ import ExploreAccount from './ExploreAccount'
 import './wallet-sidebar.css'
 
 const pages = [
-  { label: 'Home', icon: House, path: '/terminal' },
+  { label: 'Dashboard', icon: LayoutDashboard, path: '/terminal' },
   { label: 'Activity', icon: Clock, path: '/terminal/activity' },
   { label: 'Assets', icon: Wallet, path: '/terminal/assets' },
   { label: 'Protocols', icon: Layers, path: '/terminal/protocols' },
-  { label: 'Keys', icon: KeyRound, path: '/terminal/keys' },
+  { label: 'Security', icon: ShieldCheck, path: '/terminal/security' },
   { label: 'Settings', icon: Settings, path: '/terminal/settings' },
 ]
 
@@ -117,7 +117,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
             <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
           </div>
           <p>Connect Claude, Codex, or Grok to pay and trade within limits you approve.</p>
-          <Link to="/terminal/keys?connect=1">New key</Link>
+          <Link to="/terminal/security?connect=1">New key</Link>
         </div>
       )}
       {mobile ? (

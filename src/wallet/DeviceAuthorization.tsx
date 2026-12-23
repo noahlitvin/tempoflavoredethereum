@@ -51,7 +51,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
                 <li><CircleCheck />View your balance and activity</li>
                 <li><CircleCheck />Propose transactions for your review</li>
                 {mode === 'session'
-                  ? <li><CircleCheck />Pay automatically if session key fees are enabled in Keys</li>
+                  ? <li><CircleCheck />Pay automatically if session key fees are enabled in Security</li>
                   : <li><CircleCheck />Require your signature for every payment</li>}
               </ul>
               {mode === 'session' && (
@@ -63,7 +63,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
                 </label>
               )}
               <div>Expires in <strong>{durationDays} days</strong>
-                <Note text="You can revoke access sooner from Keys. Closing this tab also clears the demo." />
+                <Note text="You can revoke access sooner from Security. Closing this tab also clears the demo." />
               </div>
             </section>
             <details className="device-account">
@@ -79,7 +79,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
             </button>
           </>
         )}
-        <Link replace to="/terminal/keys">{approved ? 'Back to keys' : 'Cancel'}</Link>
+        <Link replace to="/terminal/security">{approved ? 'Back to Security' : 'Cancel'}</Link>
       </div>
     </main>
   )

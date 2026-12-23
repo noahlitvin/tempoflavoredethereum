@@ -1,11 +1,14 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, Unlink } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, Plus, ShieldCheck, Unlink } from 'lucide-react'
 import { Copy } from '../shared'
-import { appKey, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
+import { agents, appKey, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
 import { accountName, usd } from './wallet-data'
-import KeySigners, { AccountKeys } from './KeySigners'
+import ConnectApp from './ConnectApp'
+import AgentServices from './AgentServices'
+import { Selector } from './WalletChart'
+import CurrentPolicy, { AccountKeys } from './KeySigners'
 import TokenIcon from './TokenIcon'
 import './access-keys.css'
 
@@ -238,40 +241,64 @@ function SessionFees({ demo }: { demo: Demo }) {
   )
 }
 
-export default function AccessKeys({ history, access, demo }: { history: boolean; access: AgentAccess; demo: Demo }) {
-  const personal = demo.scope === 'all' || demo.scope === 'personal'
-  if (!history) return (
-    <>
-      {personal && <AccountKeys demo={demo} />}
-      {personal && (access.active.size > 0 || demo.chat.active) && (
-        <section className="key-section">
-          <h2>Session Keys <span>{accountName}</span></h2>
-          <div className="portfolio-panel access-list">
-            <div className="access-grid access-head" aria-hidden="true">
-              <span>App</span><span>Permission</span><span>Spent today</span><span>Limit left</span><span>Actions</span>
-            </div>
-            {demo.chat.active && <ChatPermission demo={demo} />}
-            {[...access.active].toReversed().map(([name, connection]) => (
-              <Permission key={name} name={name} connection={connection} demo={demo} />
-            ))}
-            {[...access.active.values()].some(key => key.mode === 'session') && <SessionFees demo={demo} />}
-          </div>
-        </section>
-      )}
-      <KeySigners demo={demo} />
-    </>
-  )
-  const chatChanges: ChatChange[] = demo.chat.history.map(change => ({ ...change, name: chatName, browser: true }))
-  const changes = [...access.changes, ...access.signerChanges, ...chatChanges].sort((a, b) => b.time - a.time)
-  if (!personal || !changes.length) return <p className="wallet-empty">No key activity yet</p>
+function SessionKeys({ demo }: { demo: Demo }) {
+  const { access } = demo
+  const [params, setParams] = useSearchParams()
+  const available = agents.filter(agent => !access.active.has(agent.name))
+  const hasKeys = access.active.size > 0 || demo.chat.active
+  const canCreate = hasKeys && available.length > 0
+  function setConnecting(open: boolean) {
+    const next = new URLSearchParams(params)
+    if (open) next.set('connect', '1')
+    else next.delete('connect')
+    setParams(next, { replace: true })
+  }
+
   return (
-    <ol className="portfolio-panel access-card" aria-label="Key history">
+    <section className="key-section" aria-labelledby="session-keys-heading">
+      <div className="key-heading">
+        <h2 id="session-keys-heading">Session Keys <span>{accountName}</span></h2>
+        {canCreate && <button className="new-key" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
+          <Plus size={14} />New key
+        </button>}
+      </div>
+      {hasKeys ? (
+        <div className="portfolio-panel access-list">
+          <div className="access-grid access-head" aria-hidden="true">
+            <span>App</span><span>Permission</span><span>Spent today</span><span>Limit left</span><span>Actions</span>
+          </div>
+          {demo.chat.active && <ChatPermission demo={demo} />}
+          {[...access.active].toReversed().map(([name, connection]) => (
+            <Permission key={name} name={name} connection={connection} demo={demo} />
+          ))}
+          {[...access.active.values()].some(key => key.mode === 'session') && <SessionFees demo={demo} />}
+        </div>
+      ) : (
+        <>
+          <ConnectApp available={available} />
+          <AgentServices />
+        </>
+      )}
+      {canCreate && params.has('connect') && <ConnectApp available={available} cancel={() => setConnecting(false)} />}
+    </section>
+  )
+}
+
+function PolicyHistory({ demo }: { demo: Demo }) {
+  const { access } = demo
+  const chatChanges: ChatChange[] = demo.chat.history.map(change => ({ ...change, name: chatName, browser: true }))
+  const changes = demo.accountId === 'personal'
+    ? [...access.changes, ...access.signerChanges, ...chatChanges, ...demo.policyChanges].sort((a, b) => b.time - a.time)
+    : demo.accountId === 'meridian' ? demo.policyChanges.filter(change => change.name === 'Meridian Predict') : []
+  if (!changes.length) return <p className="portfolio-panel wallet-empty">No policy changes yet</p>
+  return (
+    <ol className="portfolio-panel access-card" aria-label="Policy and key history">
       {changes.map((change, index) => (
         <li className="access-row" key={index}>
-          {'type' in change ? <Fingerprint size={19} /> : 'browser' in change ? <AppWindow size={19} /> : <Bot size={19} />}
+          {'detail' in change ? <ShieldCheck size={19} /> : 'type' in change ? <Fingerprint size={19} /> : 'browser' in change ? <AppWindow size={19} /> : <Bot size={19} />}
           <div>
             <strong>{change.name}</strong>
-            <small>{describeChange(change)}</small>
+            <small>{'detail' in change ? change.detail : describeChange(change)}</small>
           </div>
           <time className="access-status" dateTime={new Date(change.time).toISOString()}>
             {new Date(change.time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
@@ -279,5 +306,33 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
         </li>
       ))}
     </ol>
+  )
+}
+
+export default function AccessKeys({ demo }: { demo: Demo }) {
+  const { hash } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const history = params.has('history')
+  const panel = useRef<HTMLElement>(null)
+  const personal = demo.scope === 'all' || demo.scope === 'personal'
+  useEffect(() => {
+    if (panel.current?.contains(document.activeElement) || (hash !== '#account-policy' && !history)) return
+    panel.current?.focus({ preventScroll: true })
+    panel.current?.scrollIntoView({ block: 'center' })
+  }, [hash, history])
+
+  return (
+    <>
+      {personal && <AccountKeys demo={demo} />}
+      {personal && <SessionKeys demo={demo} />}
+      <section ref={panel} id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
+        <div className="key-heading">
+          <h2 id="account-policy-heading">Account policy</h2>
+          <Selector name="Account policy views" options={['Active', 'History']} value={history ? 'History' : 'Active'}
+            select={view => setParams(view === 'History' ? { history: '1' } : {}, { replace: true })} />
+        </div>
+        {history ? <PolicyHistory demo={demo} /> : <CurrentPolicy demo={demo} />}
+      </section>
+    </>
   )
 }

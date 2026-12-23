@@ -13,8 +13,7 @@ import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
 import AccessKeys from './AccessKeys'
-import ConnectApp from './ConnectApp'
-import { agents } from './useAgentAccess'
+import AccountPolicyLink from './AccountPolicyLink'
 import PrivateBalances from './PrivateBalances'
 import Subaccounts from './Subaccounts'
 import AccountOverview from './AccountOverview'
@@ -25,7 +24,6 @@ import Holdings from './Holdings'
 import WalletActivity from './WalletActivity'
 import StagedActivity from './StagedActivity'
 import Receive from './Receive'
-import AgentServices from './AgentServices'
 
 type Demo = ReturnType<typeof useDemoWallet>
 type Action = Transfer['kind']
@@ -125,7 +123,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   const assets = [...demo.assets].sort((a, b) => value(b) - value(a))
   const { total, simulation } = demo
   const [hidden, hide] = useState(false)
-  const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
+  const title = view === 'home' ? 'Dashboard' : view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
   const personal = !simulation && demo.accountId === 'personal'
   const meridian = demo.scope === 'meridian'
@@ -136,18 +134,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   useEffect(() => {
     if (!simulation && (fundBase || fundChat) && !personal) demo.selectAccount('personal')
   }, [fundBase, fundChat, personal, simulation])
-  const available = agents.filter(agent => !demo.access.active.has(agent.name))
-  const history = params.has('history')
   const staged = params.has('proposed') || params.has('staged')
-  const firstApp = !demo.access.active.size && !demo.chat.active && !history
-  const connecting = available.length > 0 && params.has('connect') && !firstApp
-  const showActive = () => setParams({}, { replace: true })
-  const setConnecting = (open: boolean) => {
-    const next = new URLSearchParams(params)
-    if (open) next.set('connect', '1')
-    else next.delete('connect')
-    setParams(next, { replace: true })
-  }
   const holdingsProps = {
     assets, total, hidden,
     toggle: () => hide(!hidden),
@@ -159,11 +146,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
     <header className="wallet-overview">
       <div className="wallet-page-title">
         <h1>{title}</h1>
-        {personal && view === 'keys' && !firstApp && available.length > 0 && (
-          <button className="wallet-primary" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
-            <Plus />New key
-          </button>
-        )}
+        {view === 'home' && !all && !simulation && <AccountImplementation demo={demo} toolbar />}
       </div>
       <Copy value={accountAddress} label={shorten(accountAddress)} />
       {!meridian && (
@@ -172,7 +155,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
           <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
           {simulation
             ? <button className="wallet-primary" onClick={() => setAction({ kind: 'Receive' })}><Plus />Add test funds</button>
-            : <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>}
+            : <button className="wallet-add wallet-primary" popoverTarget="wallet-funding"><Plus />Add funds</button>}
         </>
       )}
     </header>
@@ -200,26 +183,11 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       {view === 'collectibles' && !simulation && (personal ? <Collectibles /> : <Subaccounts demo={demo} hidden={hidden} />)}
       {view === 'settings' && simulation && <SimulationOverview account={simulation} />}
       {view === 'settings' && !simulation && <WalletSettings demo={demo} showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
-      {view === 'keys' && simulation && <>
+      {view === 'security' && simulation && <>
         <p className="simulation-note">Public token permissions for {simulation.name}. Private keys and signing policies aren’t available in simulation.</p>
-        <SimulationAccess address={simulation.address} view="keys" />
+        <SimulationAccess address={simulation.address} view="security" />
       </>}
-      {view === 'keys' && !simulation && (
-        <>
-          <div className="wallet-app-tabs" role="group" aria-label="Key views">
-            <button aria-pressed={!history} onClick={showActive}>Active</button>
-            <button aria-pressed={history} onClick={() => setParams({ history: '1' }, { replace: true })}>History</button>
-          </div>
-          <AccessKeys history={history} access={demo.access} demo={demo} />
-          {personal && firstApp && (
-            <>
-              <ConnectApp available={available} />
-              <AgentServices />
-            </>
-          )}
-          {personal && connecting && <ConnectApp available={available} cancel={() => setConnecting(false)} />}
-        </>
-      )}
+      {view === 'security' && !simulation && <AccessKeys demo={demo} />}
       {view === 'assets' && (
         <>
           {!meridian && (
@@ -239,12 +207,10 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
             <span>{demo.staged.length}</span>{demo.staged.length === 1 ? 'Proposal' : 'Proposals'} awaiting review <ChevronRight size={16} />
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}
-          {meridian ? <Subaccounts demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
+          {meridian ? <Subaccounts home demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
             <div className="wallet-home-account">
               {!all && !simulation && (
-                <dl className="portfolio-panel implementation-footer">
-                  <AccountImplementation demo={demo} compact />
-                </dl>
+                <dl className="portfolio-panel dashboard-policy"><AccountPolicyLink demo={demo} /></dl>
               )}
               {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
             </div>

@@ -171,10 +171,10 @@ function AccountPolicy({ demo }: { demo: Demo }) {
   const [editing, edit] = useState<Edit>()
   const threshold = usd(demo.threshold).replace(/\.00$/, '')
   return (
-    <section className="portfolio-panel key-signers" aria-label="Account policy">
+    <section className="portfolio-panel key-signers">
       <header>
         <AccountMark id="personal" />
-        <h2>Account policy</h2>
+        <h3>{accountName}</h3>
         <Draft topic="policy" />
         <label className="key-private-toggle">
           <span>Private</span>
@@ -216,43 +216,40 @@ function AccountPolicy({ demo }: { demo: Demo }) {
   )
 }
 
-export default function KeySigners({ demo }: { demo: Demo }) {
+export default function CurrentPolicy({ demo }: { demo: Demo }) {
   const { scope } = demo
   const personal = scope === 'all' || scope === 'personal'
   return (
-    <section className="key-section" aria-labelledby="key-signers-heading">
-      <h2 id="key-signers-heading">Policies</h2>
-      <div className="key-accounts">
-        {personal && <AccountPolicy demo={demo} />}
-        {scope === 'treasury' && (
-          <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
-            <header>
-              <AccountMark id="treasury" />
-              <h2>Treasury Safe<small>{shortAccount(demo.account.address)} · 2 of 3 signatures required</small></h2>
-            </header>
-            <div className="key-owners">
-              {['You', 'Alice', 'Bob'].map(name => (
-                <span key={name}><UserRound size={15} />{name}</span>
-              ))}
-            </div>
-          </section>
-        )}
-        {!personal && scope !== 'treasury' && (
-          <section className="portfolio-panel key-signers" aria-label="Account policy">
-            <header>
-              <AccountMark id={scope} />
-              <h2>{demo.account.name}</h2>
-              <Draft topic="policy" />
-            </header>
-            <div className="key-signer">
-              <ShieldCheck size={16} />
-              <span>{demo.protectedAccounts.includes(demo.account.name) && demo.privatePolicy
-                ? accountName + ' policy' : 'Separate approval'}</span>
-              <button className="access-stage" onClick={() => demo.selectAccount('personal')}>View {accountName}</button>
-            </div>
-          </section>
-        )}
-      </div>
-    </section>
+    <div className="key-accounts">
+      {personal && <AccountPolicy demo={demo} />}
+      {scope === 'treasury' && (
+        <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
+          <header>
+            <AccountMark id="treasury" />
+            <h2>Treasury Safe<small>{shortAccount(demo.account.address)} · 2 of 3 signatures required</small></h2>
+          </header>
+          <div className="key-owners">
+            {['You', 'Alice', 'Bob'].map(name => (
+              <span key={name}><UserRound size={15} />{name}</span>
+            ))}
+          </div>
+        </section>
+      )}
+      {!personal && scope !== 'treasury' && (
+        <section className="portfolio-panel key-signers">
+          <header>
+            <AccountMark id={scope} />
+            <h2>{demo.account.name}</h2>
+            <Draft topic="policy" />
+          </header>
+          <div className="key-signer">
+            <ShieldCheck size={16} />
+            <span>{demo.protectedAccounts.includes(demo.account.name) && demo.privatePolicy
+              ? accountName + ' policy' : 'Separate approval'}</span>
+            <button className="access-stage" onClick={() => demo.selectAccount('personal')}>View {accountName}</button>
+          </div>
+        </section>
+      )}
+    </div>
   )
 }

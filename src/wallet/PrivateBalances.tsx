@@ -40,7 +40,7 @@ export default function PrivateBalances({ demo, hidden }: { demo: Demo; hidden: 
             <dt>Policy</dt>
             <dd>
               {demo.privatePolicy
-                ? <Link to="/terminal/keys">{accountName} · Private <ArrowRight size={14} /></Link>
+                ? <Link to="/terminal/security#account-policy">{accountName} · Private <ArrowRight size={14} /></Link>
                 : 'Independent'}
             </dd>
           </div>
