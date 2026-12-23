@@ -20,10 +20,10 @@ import './protocol-chat.css'
 
 // The demo handles all messages and payments locally.
 const providers = [
-  { name: 'Venice', icon: 'venice', billing: 'x402', models: [
+  { name: 'Venice', icon: 'venice', models: [
     'Claude Sonnet 5.6', 'GPT-6.3 Astra', 'Qwen 4 Max', 'DeepSeek V4.1 Flash',
   ] },
-  { name: 'Cloudflare', icon: 'cloudflare', billing: 'x402', models: [
+  { name: 'Cloudflare', icon: 'cloudflare', models: [
     'GLM 4.7 Flash', 'Gemma 4 26B A4B IT', 'GPT-OSS 20B', 'Qwen 3.8 27B',
   ] },
 ]
@@ -227,7 +227,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                   <section key={group.name}>
                     <small>
                       <img src={'/brand/models/' + group.icon + '.svg'} alt="" />
-                      {group.name} · {group.billing}
+                      {group.name}
                     </small>
                     {group.models.map(name => (
                       <button key={name} aria-pressed={name === model} onClick={event => {
@@ -325,7 +325,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             <h2 id="harness-heading">Harness settings</h2>
             <button aria-label="Close" onClick={() => harness.current?.close()}><X size={18} /></button>
           </header>
-          <p>{provider.name} · {model} · {provider.billing}</p>
+          <p>{provider.name} · {model} · x402</p>
           <section>
             <strong>Skills and context</strong>
             <p>This chat has skills and context for all {protocols.length} listed protocols. Ask about any of them without switching chats or selecting one first.</p>

@@ -39,7 +39,7 @@
 .wallet-account-group dl dd { margin: 0; gap: 5px; text-align: right }
 .wallet-subaccounts code { font: 12px var(--mono) }
 .wallet-subaccounts .copy { margin-right: -7px }
-.wallet-subaccounts :is(details, header) > button {
+.wallet-subaccounts :is(details, header) > button:not(.icon) {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -49,7 +49,7 @@
   border-radius: 8px;
   font-size: 13px;
 }
-.wallet-subaccounts :is(details, header) > button:hover { background: var(--surface-hover) }
+.wallet-subaccounts :is(details, header) > button:not(.icon):hover { background: var(--surface-hover) }
 .wallet-subaccounts details > button { margin: 8px 0 20px auto }
 .wallet-subaccounts header button:last-child { margin-left: auto }
 .wallet-subaccounts header button:not(:last-child) { padding: 5px; background: none }

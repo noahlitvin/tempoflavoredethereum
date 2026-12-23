@@ -1,0 +1,95 @@
+.implementation-footer {
+  margin: 20px 0 -8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.implementation-footer .implementation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.implementation-footer dt { color: var(--muted) }
+.implementation-footer dd { margin: 0 }
+.implementation-row .implementation { text-align: left }
+.implementation-open, .implementation-account, .implementation-body > a, .implementation summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.implementation-open {
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 8px 0;
+  border: 0;
+}
+.implementation-open:hover, .implementation a:hover { color: var(--text) }
+.implementation-open svg { color: var(--muted) }
+.implementation-open:hover svg { color: var(--text) }
+.implementation-body { padding: 20px; display: grid; gap: 16px }
+.implementation-body header { padding: 0; justify-content: space-between }
+.implementation-body h2 { font-size: 18px; font-weight: 500 }
+.implementation-account { gap: 10px; font-size: 15px }
+.implementation-account small { margin-top: 2px }
+.implementation .wallet-chart-options button { flex: 1 }
+.implementation .wa-row { flex-wrap: wrap; min-height: 24px }
+.implementation .wa-row > span, .implementation a { color: var(--text) }
+.implementation .draft-info { margin-left: 4px }
+.implementation summary { cursor: pointer; font-weight: 500; font-size: 14px; list-style: none }
+.implementation summary::-webkit-details-marker { display: none }
+.implementation details[open] svg { transform: rotate(90deg) }
+.implementation p { color: var(--muted); line-height: 1.55; margin: 0; text-wrap: pretty }
+.implementation details p { margin-top: 8px }
+.implementation-body > a {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  text-decoration: none;
+}
+@media (max-width: 540px) {
+  .wallet-settings dl > .implementation-row { align-items: stretch; flex-direction: column; gap: 4px }
+  .implementation-open { width: 100%; justify-content: space-between }
+  .implementation-body { padding: 16px }
+}
+.implementation-options {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.implementation-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  color: var(--text);
+}
+.implementation-options button:focus-visible { outline-offset: -3px }
+.implementation-options button:enabled:hover { background: var(--surface-hover) }
+.implementation-options button:disabled { opacity: .6; cursor: default }
+.implementation-options button + button { border-top: 1px solid var(--border) }
+.implementation-options :is(img, svg):first-child { width: 20px; height: 20px; flex: none }
+.implementation-options span { flex: 1; min-width: 0 }
+.implementation-options small { margin-top: 3px; line-height: 1.4 }
+.implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
+.implementation-extensions summary { padding-block: 5px }
+.implementation-extensions small { margin-left: auto }
+.implementation-extensions label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  min-height: 36px;
+  padding-left: 21px;
+}
+.implementation-extensions input { accent-color: var(--text); width: 16px; height: 16px }
+.implementation-apply button { width: 100%; border: none }
+.implementation-apply button:disabled { opacity: .45; cursor: default }
+.implementation label.wa-field input { width: 100%; font: 13px var(--mono) }

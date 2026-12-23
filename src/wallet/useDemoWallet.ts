@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { initialImplementations, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
@@ -23,6 +24,8 @@ export type StagedTransfer = Exclude<Transfer, { kind: 'Receive' }> & {
 }
 
 type Session = {
+  implementations: Record<Target, Implementation>
+  showBaseImplementation: boolean
   activity: Entry[]
   showUnverified?: boolean
   staged: StagedTransfer[]
@@ -99,6 +102,8 @@ function loadSession(sampleTime?: number): Session {
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     policy: { limit: saved?.policy?.limit ?? defaultPolicy.limit, agents: saved?.policy?.agents ?? defaultPolicy.agents },
     preferences: saved?.preferences ?? {},
+    implementations: { ...initialImplementations, ...saved?.implementations },
+    showBaseImplementation: saved?.showBaseImplementation ?? false,
   }
 }
 
@@ -396,6 +401,12 @@ export function useDemoWallet() {
     setLinked: (linked: boolean) => updatePolicy({ linked }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
     scope, accountId, accounts, combinedTotal, account, total: account.total, assets: account.assets,
+    implementations: session.implementations,
+    showBaseImplementation: session.showBaseImplementation,
+    setImplementation: (target: Target, value: Implementation) => setSession({
+      ...session, implementations: { ...session.implementations, [target]: value },
+      showBaseImplementation: target === 'base' || (target !== 'personal' && session.showBaseImplementation),
+    }),
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, policy, feeSpent: feeSpendToday(), feesFor, payerFor, defaultPayer,
     setPolicy: (change: Partial<FeePolicy>) => setSession({ ...session, policy: { ...policy, ...change } }),

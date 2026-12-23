@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { Copy } from '../shared'
 import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
+import AccountImplementation from './AccountImplementation'
 import { accountAddress, accountName, units, usd } from './wallet-data'
 import './subaccounts.css'
 
@@ -48,7 +49,7 @@ function Details({ account, hidden, demo }: Props & { account: Account }) {
       <AccountPolicy account={account} demo={demo} />
       {id === 'treasury' && <div><dt>Approval threshold</dt><dd>2 of 3</dd></div>}
       {id === 'meridian' && <>
-        <div><dt>Account type</dt><dd>ZeroDev Kernel</dd></div>
+        <AccountImplementation demo={demo} account={account} compact />
         <div><dt>Available</dt><dd>{balance(meridianAvailable, 'USDe')}</dd></div>
         <div><dt>Open positions</dt><dd>{balance(account.total - meridianAvailable, 'USDe')}</dd></div>
       </>}

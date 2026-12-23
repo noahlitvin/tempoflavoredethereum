@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Fingerprint, Plus, Usb, Minus, X, ShieldCheck, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
+import { ImplementationFooter } from './AccountImplementation'
 import { accountName, usd } from './wallet-data'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
 import { builtInSigners, type AgentAccess, type Signer } from './useAgentAccess'
@@ -118,6 +119,29 @@ function Signers({ access }: { access: AgentAccess }) {
   )
 }
 
+export function AccountKeys({ demo }: { demo: Demo }) {
+  return (
+    <section className="key-section">
+      <h2>Account keys <span>{accountName}</span></h2>
+      <div className="key-accounts">
+        <div className="portfolio-panel key-signers">
+          <div className="key-policy-grid">
+            <Signers access={demo.access} />
+            <section>
+              <div className="policy-label"><h3>Original key</h3></div>
+              <div className="key-signer">
+                <span>Ethereum</span><small>Permanently retired</small><Draft topic="delegation" />
+              </div>
+              <div className="key-signer"><span>Base</span><small>Active</small></div>
+            </section>
+          </div>
+          <ImplementationFooter demo={demo} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Protected({ demo }: { demo: Demo }) {
   const names = demo.protectedAccounts.filter(name => name !== 'Meridian Predict')
   return (
@@ -161,10 +185,9 @@ function AccountPolicy({ demo }: { demo: Demo }) {
       <small className="policy-summary">{demo.privatePolicy
         ? 'Private approvals hide your signers and rules. Transfers can still be public.'
         : 'Private policy off. Any one signer can approve a transfer.'}</small>
-      <div className="key-policy-grid">
-        <div>
-          <Signers access={demo.access} />
-          {demo.privatePolicy && (
+      {demo.privatePolicy && (
+        <div className="key-policy-grid">
+          <div>
             <section>
               <div className="policy-label">
                 <h3>Approval rules</h3>
@@ -174,11 +197,6 @@ function AccountPolicy({ demo }: { demo: Demo }) {
               <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
               <small className="policy-summary">Changing the rules resets pending approvals.</small>
             </section>
-          )}
-        </div>
-        {demo.privatePolicy && (
-          <div>
-            <Protected demo={demo} />
             <section>
               <div className="policy-label">
                 <h3>Recovery</h3>
@@ -190,8 +208,9 @@ function AccountPolicy({ demo }: { demo: Demo }) {
               </div>
             </section>
           </div>
-        )}
-      </div>
+          <Protected demo={demo} />
+        </div>
+      )}
       {editing && <EditPolicy mode={editing} demo={demo} close={() => edit(undefined)} />}
     </section>
   )

@@ -5,7 +5,7 @@ import { Copy } from '../shared'
 import { appKey, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
 import { accountName, usd } from './wallet-data'
-import KeySigners from './KeySigners'
+import KeySigners, { AccountKeys } from './KeySigners'
 import TokenIcon from './TokenIcon'
 import './access-keys.css'
 
@@ -242,7 +242,7 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
   const personal = demo.scope === 'all' || demo.scope === 'personal'
   if (!history) return (
     <>
-      <KeySigners demo={demo} />
+      {personal && <AccountKeys demo={demo} />}
       {personal && (access.active.size > 0 || demo.chat.active) && (
         <section className="key-section">
           <h2>App keys <span>{accountName}</span></h2>
@@ -258,6 +258,7 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
           </div>
         </section>
       )}
+      <KeySigners demo={demo} />
     </>
   )
   const chatChanges: ChatChange[] = demo.chat.history.map(change => ({ ...change, name: chatName, browser: true }))

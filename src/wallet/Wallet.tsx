@@ -239,7 +239,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}
           {meridian ? <Subaccounts demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
-            {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
+            {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home={demo} />}
             {simulation ? <SimulationOverview account={simulation} /> : <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : personal ? demo.personalTotal : total} all={personal} hidden={hidden} />}
           </div>}
           {demo.activity.length > 0 && !hidden && <WalletActivity home entries={demo.activity} />}

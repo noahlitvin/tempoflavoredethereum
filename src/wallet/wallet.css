@@ -190,13 +190,13 @@
   border-radius: 18px;
   padding: 24px;
 }
-.wallet-holdings header {
+.wallet-holdings > header {
   display: flex;
   align-items: center;
   height: 28px;
   gap: 10px;
 }
-.wallet-holdings header button {
+.wallet-holdings > header button {
   display: grid;
   place-items: center;
   width: 26px;
@@ -206,7 +206,7 @@
   border: none;
   border-radius: 6px;
 }
-.wallet-holdings header button:hover { background: var(--surface-hover) }
+.wallet-holdings > header button:hover { background: var(--surface-hover) }
 .wallet-total {
   margin-top: 14px;
   font-size: 38px;

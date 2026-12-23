@@ -5,7 +5,7 @@ export const agents = [
   { name: 'Amp', command: 'amp -x' },
   { name: 'Codex', command: 'codex' },
   { name: 'OpenCode', command: 'opencode run' },
-  { name: 'Cursor', command: 'agent' },
+  { name: 'Grok', command: '' },
 ]
 
 export const sampleApp = 'Ethereum CLI'
@@ -53,7 +53,7 @@ function readChanges(): Change[] {
     const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
     // Earlier previews stored one numeric limit without a connection.
     if (Array.isArray(saved)) return saved.filter(event =>
-      (event?.name === sampleApp || agents.some(agent => agent.name === event?.name)) &&
+      (event?.name === sampleApp || event?.name === 'Cursor' || agents.some(agent => agent.name === event?.name)) &&
       ['Connected', 'Limit changed', 'Revoked'].includes(event.action) &&
       (event.mode === 'propose' ? event.limit === 0 : Number.isFinite(event.limit) && event.limit > 0) &&
       Number.isFinite(event.time)).map(event => ({ ...event, mode: event.mode ?? 'session' }))

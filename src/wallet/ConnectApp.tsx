@@ -6,7 +6,7 @@ import { agents, demoCode } from './useAgentAccess'
 import { accountName } from './wallet-data'
 import './connect-app.css'
 
-const prompt = '"Simulate proposing a payment from ' + accountName + ' using fake data only."'
+const prompt = 'Simulate proposing a payment from ' + accountName + ' using fake data only.'
 
 type Props = {
   available: typeof agents
@@ -28,13 +28,15 @@ export default function ConnectApp({ available, cancel }: Props) {
     return () => window.clearTimeout(timer)
   }, [copied])
 
+  const text = selected.command ? '"' + prompt + '"' : prompt
+  const copyLabel = selected.command ? 'Copy command' : 'Copy prompt'
   async function copy() {
-    const value = selected.command + ' ' + prompt
+    const value = selected.command ? selected.command + ' ' + text : text
     try {
       await navigator.clipboard.writeText(value)
       setCopied(true)
     } catch {
-      window.prompt('Copy this demo command', value)
+      window.prompt(copyLabel, value)
     }
   }
 
@@ -63,13 +65,13 @@ export default function ConnectApp({ available, cancel }: Props) {
         </div>
         <div className="connect-command">
           <code aria-live="polite">
-            <span>{selected.command}</span> <span>{prompt}</span>
+            {selected.command && <span>{selected.command}</span>} <span>{text}</span>
           </code>
           <button aria-label="Copy to clipboard" onClick={copy}><CopyIcon size={15} /></button>
         </div>
       </div>
       <button className="connect-copy" onClick={copy} aria-live="polite">
-        <CopyIcon size={15} />{copied ? 'Copied' : 'Copy command'}
+        <CopyIcon size={15} />{copied ? 'Copied' : copyLabel}
       </button>
       <div className="connect-demo">
         <button onClick={() => navigate('/terminal/device?agent=' + encodeURIComponent(selected.name))}>Try demo</button>

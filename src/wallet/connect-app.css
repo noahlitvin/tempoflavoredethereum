@@ -84,11 +84,11 @@
   text-align: left;
   user-select: all;
 }
-.connect-command code::before {
+.connect-command code:has(span + span)::before {
   content: '$';
   color: #999;
 }
-.connect-command code span:first-child {
+.connect-command code span:first-child:not(:only-child) {
   white-space: nowrap;
   color: var(--text);
 }
@@ -131,7 +131,7 @@
   .connect-tabs button { padding-inline: 4px }
   .connect-command { padding: 12px; gap: 4px }
   .connect-command code { display: block }
-  .connect-command code::before { margin-right: 7px }
+  .connect-command code:has(span + span)::before { margin-right: 7px }
   .connect-command button { flex: none }
   .connect-app .connect-copy { height: 44px }
 }

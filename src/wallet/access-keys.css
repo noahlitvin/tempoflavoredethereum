@@ -287,13 +287,13 @@
   container-type: inline-size;
 }
 .portfolio-panel.key-signers { padding: 19px 22px }
-.key-signers header, .key-signer, .policy-label, .key-owners, .key-owners > span {
+.key-signers > header, .key-signer, .policy-label, .key-owners, .key-owners > span {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.key-signers header h2 { font-size: 15px; font-weight: 510 }
-.key-signers header small { font-weight: 400; letter-spacing: -.012em }
+.key-signers > header h2 { font-size: 15px; font-weight: 510 }
+.key-signers > header small { font-weight: 400; letter-spacing: -.012em }
 .key-signers .wallet-switch { margin-left: auto; flex: none }
 .key-signers .policy-summary { margin: 8px 0 0; line-height: 18px }
 .key-policy-grid {
@@ -302,8 +302,8 @@
   gap: 4cqi;
   margin-top: 18px;
 }
-.key-policy-grid > div:only-child { grid-column: 1 / -1 }
-.key-policy-grid section + section { margin-top: 13px }
+.key-policy-grid:first-child { margin-top: 0 }
+.key-policy-grid > div > section + section { margin-top: 13px }
 .policy-label { min-height: 30px; justify-content: space-between }
 .policy-label h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted) }
 .policy-label button {
@@ -376,7 +376,7 @@
 @container (max-width: 640px) {
   .key-policy-grid { grid-template-columns: minmax(0, 1fr); gap: 13px }
   .portfolio-panel.key-signers { padding: 14px }
-  .key-signers header, .key-signer { gap: 8px }
+  .key-signers > header, .key-signer { gap: 8px }
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
   .key-signer:has(.access-stage) { flex-wrap: wrap }

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import Draft from './Draft'
+import { ImplementationFooter } from './AccountImplementation'
 import { ChevronRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import AccountMark, { accountGroups, shortAccount, type Demo } from './AccountMark'
 import { accountAddress, usd } from './wallet-data'
@@ -44,6 +45,7 @@ export default function AccountOverview({ demo, hidden, toggle }: { demo: Demo; 
           <Draft topic="notes" />
         </div>
       </div>
+      {!all && <ImplementationFooter demo={demo} />}
     </section>
   )
 }

@@ -103,7 +103,7 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
             <dt>Wallet address<small>Demo account</small></dt>
             <dd><code>{accountAddress}</code><Copy value={accountAddress} /></dd>
           </div>
-          <AccountImplementation account={demo.account} />
+          <AccountImplementation demo={demo} />
           <div>
             <dt>Security emails<small>Sent when a signer or connection changes</small></dt>
             <dd>Not available</dd>
