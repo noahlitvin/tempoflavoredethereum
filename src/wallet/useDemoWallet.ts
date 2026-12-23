@@ -5,8 +5,8 @@ import { initialImplementations, normalizeImplementation, personalTarget, target
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
-import { tokens, sampleActivity, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
-import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, coveredFee, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
+import { tokens, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
+import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, simulateSponsorship, initialActivity, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
 const privateNotes = [200, 100, 50]
 export const privateTotal = privateNotes.reduce((sum, note) => sum + note, 0)
@@ -90,7 +90,7 @@ function loadSession(sampleTime?: number): Session {
   // Existing sessions may contain retired assets or predate the staging queue.
   const activity = Array.isArray(saved?.activity)
     ? saved.activity.filter(entry => walletTokens.some(t => t.symbol === entry?.symbol && t.network === entry.network))
-    : sampleActivity()
+    : initialActivity()
   // Split the original deposit once so existing sessions keep their total value.
   const deposit = activity.findIndex(tx => tx.kind === 'Receive' && !tx.network &&
     tx.from === 'daniel.eth' && tx.symbol === 'USDC' && tx.amount === 7295.12)
@@ -215,13 +215,8 @@ export function useDemoWallet() {
   function trySponsorship(address: string) {
     const grant = sponsorships.find(g => g.address === address)
     if (simulation || !grant?.active) return 'Sponsorship unavailable.'
-    const fee = coveredFee(grant, accounts, 0.04)
-    if (!fee) return grant.spent + 0.04 > grant.limit ? 'Monthly limit reached.' : 'Not enough ETH on Ethereum.'
-    const payment: Entry = {
-      kind: 'Send', account: 'personal', symbol: 'ETH', amount: fee.amount, time: Date.now(),
-      recipient: 'Network fees for ' + grant.name,
-      sponsoredFor: { address, name: grant.name, cost: fee.cost },
-    }
+    const payment = simulateSponsorship(grant, accounts)
+    if (typeof payment === 'string') return payment
     setSession({ ...session, activity: [payment, ...activity] })
   }
 

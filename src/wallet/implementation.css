@@ -109,6 +109,15 @@
 @media (prefers-reduced-motion: reduce) {
   .wallet-target:focus::after { outline-color: var(--primary) }
 }
+@media (max-width: 760px), (pointer: coarse) {
+  #account-implementation.wallet-target:not(:focus-visible)::after { outline-color: transparent }
+  @media (prefers-reduced-motion: no-preference) {
+    #account-implementation.wallet-target::after { animation: implementation-fade 320ms ease-out }
+    @keyframes implementation-fade {
+      from { outline-color: #909cffdc; box-shadow: 0 0 14px 2px #909cff45 }
+    }
+  }
+}
 
 .security-account a.implementation-open { text-decoration: none }
 .implementation-editor > .security-picker {
@@ -169,7 +178,7 @@
 .implementation-apply .policy-compatibility { flex-basis: 100% }
 .implementation-body .implementation-apply .policy-compatibility { margin-bottom: 12px }
 
-#account-implementation, #sponsorships { scroll-margin-top: 16px }
+#account-implementation { scroll-margin-top: 16px }
 .implementation-editor #account-policy, .implementation-pending {
   border-top: 1px solid var(--border);
   margin: 18px 0 0;
@@ -179,4 +188,3 @@
 #account-policy-heading { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.02em }
 #account-policy .security-picker { background: var(--surface) }
 #account-policy .portfolio-panel.key-signers { border: none; padding: 0; box-shadow: none }
-#sponsorships:focus { outline: none }

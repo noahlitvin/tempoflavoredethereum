@@ -12,7 +12,8 @@ export default function WalletApp() {
   const [, , view = 'home', detail] = pathname.split('/')
   const protocol = view === 'protocols' && detail ? protocolBySlug(detail) : undefined
   if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />
-  if (view === 'sponsorships') return <Navigate replace to={demo.simulation ? '/terminal/security' : '/terminal/security?sponsorships=1'} />
+  if (view === 'sponsorships' || (view === 'security' && (hash === '#sponsorships' || new URLSearchParams(search).has('sponsorships'))))
+    return <Navigate replace to={demo.simulation ? '/terminal/settings' : '/terminal/settings?sponsorships=1'} />
   if (view === 'device' && demo.simulation) return <Navigate replace to="/terminal/security" />
   if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.accounts.find(a => a.id === 'personal')!.total} />
   if (view === 'balances') return <Navigate replace to={{ pathname: '/terminal/assets', search, hash }} />

@@ -1,12 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountIds, accountInfo, chooseFee, defaultFees, coveredFee, sponsorshipUsage, initialGrants, overDailyLimit, feeOptions, holdings, otherAccounts } from './accounts.ts'
+import { accountIds, accountInfo, chooseFee, defaultFees, coveredFee, sponsorshipUsage, initialActivity, initialGrants, overDailyLimit, feeOptions, holdings, otherAccounts } from './accounts.ts'
 import { sampleActivity } from './wallet-data.ts'
 
 const entries = [...sampleActivity(), ...otherAccounts(0)]
 const accounts = accountIds.map(id => ({ ...accountInfo[id], id, assets: holdings(id, entries) }))
 const send = { kind: 'Send', symbol: 'USDC', amount: 1, recipient: 'alice.eth' }
 const sources = (...args) => feeOptions(...args).map(fee => fee.source)
+
+test('a new wallet starts with one Treasury Safe fee even just after the month rolls over', () => {
+  const now = new Date(2027, 0, 1, 0, 5)
+  const activity = initialActivity(now)
+  const { sponsorships, sponsoredFees } = sponsorshipUsage(initialGrants, activity, now)
+  assert.equal(sponsoredFees.length, 1)
+  assert.equal(sponsoredFees[0].address, accountInfo.treasury.address)
+  assert.equal(sponsorships[0].spent, 0.04)
+  const eth = holdings('personal', activity).find(t => t.symbol === 'ETH' && !t.network)
+  assert.equal(Math.round((accounts[0].assets[0].amount - eth.amount) * eth.price * 100), 4)
+})
 
 test('automatic fees use sponsorship or the sender’s assets on the same network', () => {
   assert.deepEqual(sources(send, accounts), ['usdc', 'eth'])

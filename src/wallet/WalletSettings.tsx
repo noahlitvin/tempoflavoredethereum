@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
 import type { Account, Demo } from './AccountMark'
 import { accountName } from './wallet-data'
+import Sponsorships from './Sponsorships'
 import './wallet-settings.css'
 
 const storageKey = 'ethereum.demo-wallet.rpc.v1'
@@ -91,7 +91,6 @@ function FeeSettings({ demo }: { demo: Demo }) {
           {accounts.map(account => <AccountFees key={account.id} demo={demo} account={account} />)}
         </div>
       </div>
-      {demo.accountId === 'personal' && <Link className="wallet-fee-link" to="/terminal/security?sponsorships=1">Cover network fees for others <ChevronRight size={15} /></Link>}
     </section>
   )
 }
@@ -125,6 +124,7 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
   return (
     <div className="wallet-settings">
       {demo.scope !== 'meridian' && <FeeSettings demo={demo} />}
+      {demo.accountId === 'personal' && <Sponsorships demo={demo} />}
       <section>
         <h2>Preferences</h2>
         <dl className="portfolio-panel wallet-details">

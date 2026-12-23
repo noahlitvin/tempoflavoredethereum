@@ -36,11 +36,6 @@ const topics = {
     text: 'A bundler submits the operation to EntryPoint. A paymaster can cover the network fee in ETH and charge you in USDC where supported.',
     links: ['today', 'reimbursement'],
   },
-  frameFees: {
-    stage: 'Hegotá',
-    text: 'The proposed transaction can include a separate payer’s approval. Separate sponsorship needs a submission route outside the public mempool under the current draft. USDC reimbursement still needs an agreement with the payer.',
-    links: ['frames'],
-  },
   policy: {
     stage: 'Available today',
     text: 'Compatible smart accounts can enforce signer thresholds and limited permissions today. Each implementation defines its own rules and modules.',

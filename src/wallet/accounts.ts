@@ -1,4 +1,4 @@
-import { accountAddress, accountName, tokens, usd, type AccountId, type Asset, type Entry, type FeeSource, type PaidFee, type Transfer } from './wallet-data.ts'
+import { accountAddress, accountName, sampleActivity, tokens, usd, type AccountId, type Asset, type Entry, type FeeSource, type PaidFee, type Transfer } from './wallet-data.ts'
 
 export const accountInfo = {
   personal: { name: accountName, address: accountAddress },
@@ -37,6 +37,29 @@ export type FeePreferences = { automatic: boolean; token: 'eth' | 'usdc'; allowS
 export const defaultFees: FeePreferences = { automatic: true, token: 'usdc', allowSponsor: true }
 export type Sponsorship = { address: string; name: string; active: boolean; limit: number }
 export const initialGrants: Sponsorship[] = [{ ...accountInfo.treasury, active: true, limit: 10 }]
+const demoFee = 0.04
+const feeInEth = (cost: number, price: number) => Number((cost / price).toFixed(8))
+
+function sponsorshipPayment({ address, name }: Sponsorship, amount: number, time: number): Entry {
+  return {
+    kind: 'Send', account: 'personal', symbol: 'ETH', amount, time,
+    recipient: 'Network fees for ' + name, sponsoredFor: { address, name, cost: demoFee },
+  }
+}
+
+export function simulateSponsorship(grant: Sponsorship & { spent: number }, accounts: Account[]) {
+  const fee = coveredFee(grant, accounts, demoFee)
+  if (!fee) return grant.spent + demoFee > grant.limit ? 'Monthly limit reached.' : 'Not enough ETH on Ethereum.'
+  return sponsorshipPayment(grant, fee.amount, Date.now())
+}
+
+export function initialActivity(now = new Date()): Entry[] {
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+  const eth = tokens.find(token => token.symbol === 'ETH')!
+  const fee = sponsorshipPayment(initialGrants[0], feeInEth(demoFee, eth.price), Math.max(monthStart, now.getTime() - 60 * 60_000))
+  return [...sampleActivity(), fee].sort((a, b) => b.time - a.time)
+}
+
 export const feeNames = {
   automatic: 'Automatic', eth: 'ETH', usdc: 'USDC', sponsor: 'App sponsor', covered: accountName,
 }
@@ -66,7 +89,7 @@ export function coveredFee(grant: Sponsorship & { spent: number }, accounts: Acc
   if (!grant.active || grant.spent + cost > grant.limit + 1e-10) return
   const eth = accounts.find(a => a.id === 'personal')?.assets.find(a => a.symbol === 'ETH' && !a.network)
   if (!eth) return
-  const amount = Number((cost / eth.price).toFixed(8))
+  const amount = feeInEth(cost, eth.price)
   if (eth.amount >= amount) return { source: 'covered', payer: 'personal', symbol: 'ETH', amount, cost }
 }
 

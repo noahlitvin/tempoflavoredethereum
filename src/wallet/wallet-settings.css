@@ -50,7 +50,7 @@ dl.wallet-details > div {
   font: 14px var(--mono);
   overflow-wrap: anywhere;
 }
-.wallet-settings .copy, .wallet-details .copy {
+.wallet-ens .copy, .wallet-details .copy {
   margin: 0 -6px 0 -4px;
   flex: none;
 }
@@ -124,17 +124,17 @@ dl.wallet-details > div {
 .wallet-node[open] summary svg { transform: rotate(90deg) }
 .wallet-ens { margin: 16px 0 }
 .wallet-ens span { margin-left: auto; color: var(--muted) }
-.wallet-settings p, .wallet-node-actions span {
+.wallet-node p, .wallet-node-actions span {
   color: var(--muted);
   font-size: 13px;
 }
-.wallet-settings p {
+.wallet-node p {
   margin: 6px 0 0;
 }
-.wallet-settings p[role="alert"] {
+.wallet-node p[role="alert"] {
   color: var(--danger);
 }
-.wallet-settings input {
+.wallet-node input {
   width: 100%;
   border: 1px solid var(--border);
   background: var(--bg);
@@ -143,7 +143,7 @@ dl.wallet-details > div {
   margin-top: 16px;
   padding: 11px 14px;
 }
-.wallet-settings input[aria-invalid="true"] {
+.wallet-node input[aria-invalid="true"] {
   border-color: var(--danger);
 }
 .wallet-node-actions {
@@ -179,7 +179,7 @@ dl.wallet-details > div {
     grid-template-columns: minmax(0, 1fr);
   }
   .wallet-details dd .copy { margin-left: auto }
-  .wallet-settings input {
+  .wallet-node input {
     font-size: 16px;
     padding-inline: 10px;
   }
@@ -190,6 +190,8 @@ dl.wallet-details > div {
 
 .wallet-settings .wallet-fee-note {
   margin: 0;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.55;
   text-wrap: balance;
 }
@@ -213,13 +215,3 @@ dl.wallet-details > div {
   font-weight: 500;
 }
 .wallet-account-fees select { min-width: 106px }
-.wallet-fee-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 14px;
-  color: var(--primary);
-  text-decoration: none;
-  font-size: 13px;
-}
-.wallet-fee-link:hover { color: var(--primary-hover) }

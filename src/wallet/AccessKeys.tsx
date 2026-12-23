@@ -12,7 +12,7 @@ import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
 import Draft from './Draft'
 import CurrentPolicy, { usePolicySelection } from './KeySigners'
-import Sponsorships from './Sponsorships'
+import ChangeLog from './ChangeLog'
 import TokenIcon from './TokenIcon'
 import { expiredKeys } from './expired-keys'
 import AccountImplementation, { ImplementationSection } from './AccountImplementation'
@@ -346,28 +346,6 @@ function Keys({ demo }: { demo: Demo }) {
   )
 }
 
-function ChangeLog({ changes, name, empty, icon: Icon }: {
-  changes: Demo['policyChanges']; name: string; empty: string; icon: LucideIcon
-}) {
-  if (!changes.length) return <p className="portfolio-panel access-empty">{empty}</p>
-  return (
-    <ol className="portfolio-panel access-card" aria-label={name}>
-      {changes.map((change, index) => (
-        <li className="access-row" key={index}>
-          <Icon size={19} />
-          <div>
-            <strong>{change.name}</strong>
-            <small>{change.detail}</small>
-          </div>
-          <time className="access-status" dateTime={new Date(change.time).toISOString()}>
-            {new Date(change.time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-          </time>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
 function Policies({ demo }: { demo: Demo }) {
   const [params, setParams] = useSearchParams()
   const selection = usePolicySelection(demo, params.get('policy') === 'escalating')
@@ -395,9 +373,7 @@ function Policies({ demo }: { demo: Demo }) {
 }
 
 export default function AccessKeys({ demo }: { demo: Demo }) {
-  const [params] = useSearchParams()
   useWalletAnchor('account-implementation', 'start')
-  useWalletAnchor('sponsorships', 'start', params.has('sponsorships'))
 
   return (
     <>
@@ -414,14 +390,6 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
       <ImplementationSection demo={demo}>
         <Policies demo={demo} />
       </ImplementationSection>
-      {demo.accountId === 'personal' && <section className="key-section" id="sponsorships" tabIndex={-1} aria-labelledby="sponsorships-heading">
-        <div className="key-heading"><h2 id="sponsorships-heading">Sponsorships</h2></div>
-        <Sponsorships demo={demo} />
-        {demo.sponsorshipChanges.length > 0 && <>
-          <h3 className="sponsorship-log">Sponsorship history</h3>
-          <ChangeLog changes={demo.sponsorshipChanges} name="Sponsorship history" empty="" icon={ShieldCheck} />
-        </>}
-      </section>}
     </>
   )
 }
