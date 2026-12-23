@@ -339,19 +339,13 @@
 .key-shared { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
 .key-owners { gap: 20px }
 .key-owners > span { gap: 6px; font-size: 13px }
-.key-private-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 13px;
-  cursor: pointer;
-}
 .key-policy-editor header .icon { margin-left: auto }
-@container (max-width: 320px) {
-  .key-signers > header:has(.key-private-toggle) > .account-mark { display: none }
-  .key-private-toggle { gap: 5px; font-size: 12px }
+.key-owners { flex-wrap: wrap }
+.key-shared > header { flex-wrap: wrap }
+.key-shared .policy-open { width: auto; font-size: 13px }
+@container (max-width: 640px) {
+  .key-shared > header { width: 100% }
+  .key-shared .policy-open { margin-left: auto }
 }
 .key-policy-editor form > small { margin: 0 4px 4px; line-height: 18px }
 .key-policy-editor .btn:disabled { opacity: .45; cursor: default }

@@ -167,10 +167,10 @@ const derivativeVenues = ['Meridian', 'Derive']
 
 function DerivativesSlide() {
   const mobile = useMedia('(max-width: 1023px)')
-  // Venue and account centers in the SVG viewBox. Meridian connects to both accounts.
+  // Venue and account centers in the SVG viewBox. Both venues connect to both accounts.
   const [perps, predict] = mobile ? [85.5, 280.25] : [93, 287]
   const [meridian, derive] = [175, 205]
-  const routes = [[meridian, perps], [meridian, predict], [derive, predict]]
+  const routes = [[meridian, perps], [meridian, predict], [derive, perps], [derive, predict]]
   return (
     <div className="demo-summary demo-derivatives">
       <h2>Trade perpetual futures, binary options, and event&nbsp;contracts on Ethereum</h2>

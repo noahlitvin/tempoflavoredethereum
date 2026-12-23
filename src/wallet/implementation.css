@@ -86,3 +86,11 @@
 .implementation-apply button { width: 100%; border: none }
 .implementation-apply button:disabled { opacity: .45; cursor: default }
 .implementation label.wa-field input { width: 100%; font: 13px var(--mono) }
+.address-policy { text-align: left }
+.address-policy header .icon { margin-left: auto }
+.address-policy .implementation-options button > span { display: block }
+.address-policy .implementation-account .account-mark { flex: none }
+.address-policy .implementation-body > header { gap: 6px }
+.key-signer > .policy-open { width: auto; margin-left: auto; flex: none; font-size: 13px }
+.key-signer > .policy-open span { white-space: nowrap }
+.key-signer > .policy-open svg:first-child { display: none }

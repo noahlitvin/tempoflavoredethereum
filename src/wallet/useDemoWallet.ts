@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { restorePolicies, requiresTwo, type Assignment, type Assignments } from './address-policies'
 import { initialImplementations, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
@@ -32,8 +33,8 @@ type Session = {
   scope: Scope
   chat: ChatSession
   credits: number
-  privatePolicy: boolean
-  linked: boolean
+  assignments: Assignments
+  protectNotes: boolean
   threshold: number
   guardians: string[]
   policy: FeePolicy
@@ -51,7 +52,7 @@ function appRequest(app: string, connectionTime: number): StagedTransfer {
 }
 
 function loadSession(sampleTime?: number): Session {
-  let saved: Session | undefined
+  let saved: (Session & { privatePolicy?: boolean; linked?: boolean }) | undefined
   try {
     saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
   } catch {
@@ -97,9 +98,10 @@ function loadSession(sampleTime?: number): Session {
   }
   return {
     activity, staged, showUnverified: saved?.showUnverified === true,
-    scope: saved?.privatePolicy === undefined ? 'personal' : saved.scope, credits: saved?.credits ?? 0,
+    scope: saved?.scope ?? 'personal', credits: saved?.credits ?? 0,
     chat: saved?.chat ?? initialChat,
-    privatePolicy: saved?.privatePolicy ?? true, linked: saved?.linked ?? true,
+    assignments: restorePolicies(saved?.assignments, saved?.privatePolicy, saved?.linked),
+    protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     policy: { limit: saved?.policy?.limit ?? defaultPolicy.limit, agents: saved?.policy?.agents ?? defaultPolicy.agents },
     policyChanges: saved?.policyChanges ?? [],
@@ -117,7 +119,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    privatePolicy: false, linked: false, preferences: {}, policy: defaultPolicy, policyChanges: [],
+    assignments: restorePolicies(undefined, false), protectNotes: false, preferences: {}, policy: defaultPolicy, policyChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -137,10 +139,12 @@ export function useDemoWallet() {
     }
   }, [login])
 
-  const { scope, policy, preferences, credits, privatePolicy, linked, threshold, guardians } = session
-  const isPrivate = (id: AccountId) => privatePolicy && id !== 'treasury' && (id !== 'meridian' || linked)
-  const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && (owner(tx) === 'treasury' ||
-    (isPrivate(owner(tx)) && tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0) >= threshold))
+  const { scope, policy, preferences, credits, assignments, protectNotes, threshold, guardians } = session
+  const isPrivate = (id: AccountId) => ['Everyday', 'Vault'].includes(assignments[id].preset)
+  const loginNeedsTwo = (amount: number) => requiresTwo(assignments.personal.preset, amount, threshold)
+  const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && requiresTwo(
+    assignments[owner(tx)].preset, tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0), threshold,
+  )
   const accountId = scope === 'all' ? 'personal' : scope
   const accounts = accountIds.filter(id => !simulation || id === 'personal').map(id => {
     const assets = holdings(id, activity, simulation?.balances)
@@ -189,17 +193,32 @@ export function useDemoWallet() {
     if (!isPrivate(owner(tx)) || !tx.approvals?.length || tx.approvals.every(name => access.signers.has(name))) return tx
     return { ...tx, approvals: [] }
   })
-  function updatePolicy(update: Partial<Pick<Session, 'privatePolicy' | 'threshold' | 'guardians' | 'linked' | 'policy'>>) {
+  function assignPolicy(id: AccountId, value: Assignment) {
+    if (simulation) return
+    const previous = assignments[id]
+    const changed = previous.preset !== value.preset
+    if (!changed && previous.customId === value.customId) return
+    const event = {
+      name: accountInfo[id].name, time: Date.now(),
+      detail: value.customId ? 'Custom policy preview · ' + value.preset + ' rules retained' : 'Policy set to ' + value.preset,
+    }
+    setSession({
+      ...session, assignments: { ...assignments, [id]: value },
+      staged: changed ? queue.map(tx => owner(tx) === id ? { ...tx, approvals: [] } : tx) : queue,
+      policyChanges: [event, ...session.policyChanges],
+    })
+  }
+
+  function updatePolicy(update: Partial<Pick<Session, 'protectNotes' | 'threshold' | 'guardians' | 'policy'>>) {
     const next = { ...session, ...update }
     const changes: Session['policyChanges'] = []
     const record = (name: string, detail: string) => changes.push({ name, detail, time: Date.now() })
-    if (next.privatePolicy !== privatePolicy) record('Private policy', next.privatePolicy ? 'Enabled' : 'Disabled')
     if (next.threshold !== threshold) record('Approval rules', 'Two signers from ' + usd(next.threshold).replace(/\.00$/, ''))
-    if (next.linked !== linked) record('Meridian Predict', next.linked ? 'Linked to private policy' : 'Unlinked from private policy')
     if (next.guardians.length !== guardians.length || next.guardians.some((name, i) => name !== guardians[i]))
       record('Recovery', 'Guardians updated')
     // Fee changes do not invalidate existing signatures.
-    if (changes.length) next.staged = queue.map(tx => owner(tx) === 'treasury' ? tx : { ...tx, approvals: [] })
+    if (changes.length) next.staged = queue.map(tx => assignments[owner(tx)].preset === 'Everyday' ? { ...tx, approvals: [] } : tx)
+    if (next.protectNotes !== protectNotes) record('Private balances', next.protectNotes ? 'Everyday policy' : 'Independent')
     if (next.policy.agents !== policy.agents) record('Session key fees', next.policy.agents ? 'Enabled' : 'Disabled')
     if (next.policy.limit !== policy.limit) record('Session key fees', 'Daily limit changed to ' + usd(next.policy.limit))
     if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })
@@ -324,7 +343,7 @@ export function useDemoWallet() {
   // The browser can consume prepaid inference credits. It never holds tokens.
   const personalEth = accounts.find(a => a.id === 'personal')!.assets.find(a => a.symbol === 'ETH' && !a.network)!.amount
   const browser = session.chat
-  const readChat = () => chatStatus(browser, credits, personalEth, privatePolicy && threshold <= chatPlan.topUp, Date.now(), baseUSDC)
+  const readChat = () => chatStatus(browser, credits, personalEth, loginNeedsTwo(chatPlan.topUp), Date.now(), baseUSDC)
   const chat = readChat()
   const [, refreshChat] = useState(0)
   useEffect(() => {
@@ -357,7 +376,7 @@ export function useDemoWallet() {
 
   function bridgeChat() {
     if (readChat().stage !== 'bridge' || chat.bridgeError) return
-    setSession({ ...session, activity: [...bridgeEntries(Date.now(), privatePolicy, chat.bridgeUsd), ...activity] })
+    setSession({ ...session, activity: [...bridgeEntries(Date.now(), isPrivate('personal'), chat.bridgeUsd), ...activity] })
   }
 
   function fundChat() {
@@ -389,18 +408,18 @@ export function useDemoWallet() {
   // A direct request requires the full authorization, but only the quoted cost settles.
   const canPayCloudflare = baseUSDC >= cloudflarePlan.max
   const cloudflareBridgeError = canPayCloudflare ? '' : bridgeStatus(
-    cloudflarePlan.bridge, personalEth, privatePolicy && threshold <= cloudflarePlan.bridge,
+    cloudflarePlan.bridge, personalEth, loginNeedsTwo(cloudflarePlan.bridge),
   ).bridgeError
 
   function bridgeCloudflare() {
     if (simulation || canPayCloudflare || cloudflareBridgeError) return false
-    const entries = bridgeEntries(Date.now(), privatePolicy, cloudflarePlan.bridge)
+    const entries = bridgeEntries(Date.now(), isPrivate('personal'), cloudflarePlan.bridge)
     setSession({ ...session, activity: [...entries, ...activity] })
     return true
   }
 
   function payCloudflare() {
-    if (simulation || !canPayCloudflare) return false
+    if (simulation || !canPayCloudflare || loginNeedsTwo(cloudflarePlan.max)) return false
     const payment: Entry = {
       kind: 'Send', symbol: 'USDC', network: 'Base', amount: cloudflarePlan.cost,
       recipient: 'Cloudflare', app: 'Cloudflare', account: 'personal', time: Date.now(),
@@ -410,11 +429,10 @@ export function useDemoWallet() {
   }
 
   return {
-    privatePolicy, linked, threshold, guardians, privateTotal, privateNotes, personalTotal,
-    isPrivate, needsTwo,
-    setPrivatePolicy: (privatePolicy: boolean) => updatePolicy({ privatePolicy }),
+    assignments, assignPolicy, protectNotes, threshold, guardians, privateTotal, privateNotes, personalTotal,
+    isPrivate, needsTwo, loginNeedsTwo,
+    setProtectNotes: (protectNotes: boolean) => updatePolicy({ protectNotes }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
-    setLinked: (linked: boolean) => updatePolicy({ linked }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
     scope, accountId, accounts, combinedTotal, account, total: account.total, assets: account.assets,
     implementations: session.implementations,

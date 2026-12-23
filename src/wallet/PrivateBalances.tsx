@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import type { Demo } from './AccountMark'
 import Draft from './Draft'
 import TokenIcon from './TokenIcon'
-import { accountName, tokens, units, usd } from './wallet-data'
+import { tokens, units, usd } from './wallet-data'
 import './subaccounts.css'
 
 const usdc = tokens.find(token => token.symbol === 'USDC')!
@@ -39,15 +39,15 @@ export default function PrivateBalances({ demo, hidden }: { demo: Demo; hidden: 
           <div>
             <dt>Policy</dt>
             <dd>
-              {demo.privatePolicy
-                ? <Link to="/terminal/security#account-policy">{accountName} · Private <ArrowRight size={14} /></Link>
+              {demo.protectNotes
+                ? <Link to="/terminal/security#account-policy">Everyday <ArrowRight size={14} /></Link>
                 : 'Independent'}
             </dd>
           </div>
         </dl>
         <p>
-          {demo.privatePolicy
-            ? 'The policy for ' + accountName + ' can authorize these notes without revealing its signers.'
+          {demo.protectNotes
+            ? 'The Everyday policy can authorize these notes without revealing its signers.'
             : 'Each note has its own spending key while private authorization is off.'}
           {' '}Deposits and withdrawals can still be visible onchain.
         </p>

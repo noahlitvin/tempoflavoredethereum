@@ -1,3 +1,4 @@
+import AddressPolicy from './AddressPolicy'
 import { ArrowRight, ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { Copy } from '../shared'
 import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
@@ -17,20 +18,10 @@ const meridianAvailable = 85
 type Props = { demo: Demo; hidden: boolean; home?: boolean; toggle?: () => void }
 
 function AccountPolicy({ account: { id }, demo }: { account: Account; demo: Demo }) {
-  const selectable = id === 'meridian'
-  const shared = demo.isPrivate(id)
   return (
     <div className="wallet-account-policy">
-      <dt>Policy {(selectable || shared) && <Draft topic="policy" />}</dt>
-      <dd>
-        {selectable && demo.privatePolicy ? (
-          <select aria-label="Meridian Predict policy" value={demo.linked ? 'personal' : 'independent'}
-            onChange={event => demo.setLinked(event.target.value === 'personal')}>
-            <option value="personal">{accountName} · Private</option>
-            <option value="independent">Independent</option>
-          </select>
-        ) : id === 'treasury' ? 'Treasury Safe · Shared' : shared ? accountName + ' · Private' : 'Independent'}
-      </dd>
+      <dt>Policy <Draft topic="policy" /></dt>
+      <dd><AddressPolicy demo={demo} id={id} /></dd>
     </div>
   )
 }

@@ -240,7 +240,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             }}><SquarePen size={17} /></button>}
           </div>
           {empty ? (
-            <h1 className="chat-welcome">What would you like to do?</h1>
+            <h1 className="chat-welcome">Ask questions and use protocols on Ethereum</h1>
           ) : (
             <div className="chat-log" role="log" aria-label="Conversation" ref={messages}>
               {turns.map((turn, index) => (
@@ -265,7 +265,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           <div className="chat-controls">
             <form onSubmit={event => { event.preventDefault(); send(draft) }}>
               <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-                placeholder="Ask about your account and use protocols on Ethereum"
+                placeholder="What would you like to do?"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

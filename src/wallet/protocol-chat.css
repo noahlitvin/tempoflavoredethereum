@@ -125,6 +125,7 @@
 #chat-models img { filter: brightness(0) invert(1) }
 .chat-answer strong { font-weight: 530 }
 .chat-welcome {
+  text-wrap: balance;
   margin: auto auto 28px;
   text-align: center;
   padding-top: 16px;
@@ -161,9 +162,6 @@
   font-size: 16px;
   line-height: 23px;
   letter-spacing: -.014em;
-}
-@media (max-width: 540px) {
-  .chat-controls textarea:placeholder-shown { min-height: 46px }
 }
 .chat-controls textarea::placeholder { color: #aaa; text-wrap: balance }
 .chat-controls form > div {

@@ -65,15 +65,6 @@
   align-items: center;
   gap: 7px;
 }
-.wallet-account-policy select {
-  border: none;
-  border-radius: 8px;
-  color: var(--text);
-  background: var(--surface-hover);
-  font: inherit;
-  padding: 7px 9px;
-  cursor: pointer;
-}
 .wallet-private-balances .wallet-token-icon { width: 30px; height: 30px }
 .wallet-private-balances dd a { text-decoration: none; color: var(--text) }
 .wallet-private-balances dd a:hover { color: var(--primary-hover) }

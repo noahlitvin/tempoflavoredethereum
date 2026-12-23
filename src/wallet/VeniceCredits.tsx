@@ -15,7 +15,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
   const [raw, setRaw] = useState('')
   const amount = Number(raw)
   const valid = /^\d{1,6}(\.\d{1,2})?$/.test(raw) && amount > 0
-  const propose = demo.privatePolicy && amount >= demo.threshold
+  const propose = demo.loginNeedsTwo(amount)
   const insufficient = demo.baseUSDC < 0.01 || (valid && amount > demo.baseUSDC)
 
   return (

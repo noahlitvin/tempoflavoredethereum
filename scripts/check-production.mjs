@@ -57,6 +57,23 @@ try {
   const spend = page.getByRole('group', { name: 'Metric' }).getByRole('button', { name: 'Spend' })
   assert.equal(await spend.getAttribute('aria-pressed'), 'true')
   await page.getByRole('slider', { name: 'Spend history' }).waitFor()
+  const policyButton = page.locator('.wallet-page-title .policy-open')
+  assert.match(await policyButton.innerText(), /^Everyday/)
+  await policyButton.click()
+  const policy = page.getByRole('dialog', { name: 'Address policy' })
+  await policy.getByRole('button', { name: 'Change policy' }).click()
+  await policy.getByRole('button', { name: /^Custom/ }).click()
+  const policyId = policy.getByLabel('Policy ID')
+  const applyPolicy = policy.getByRole('button', { name: 'Apply preview' })
+  for (const invalid of ['0x123', '0x' + 'a'.repeat(40), '0x' + 'z'.repeat(64)]) {
+    await policyId.fill(invalid)
+    assert.ok(await applyPolicy.isDisabled())
+  }
+  await policyId.fill('0x' + 'a'.repeat(64))
+  assert.ok(await applyPolicy.isEnabled())
+  await policy.getByRole('button', { name: 'Close', exact: true }).click()
+  await policy.waitFor({ state: 'hidden' })
+  assert.match(await policyButton.innerText(), /^Everyday/)
   const clickButton = name => page.getByRole('button', { name, exact: true }).click()
   const implementation = page.getByRole('dialog', { name: 'Account implementation' })
   await page.locator('.wallet-page-title').getByRole('heading', { name: 'Dashboard' }).waitFor()
@@ -353,7 +370,7 @@ try {
     } else if (name === 'Security') {
       const policyPanel = page.locator('#account-policy')
       const checkPolicies = async () => {
-        await policyPanel.getByRole('switch', { name: 'Private policy' }).waitFor()
+        await policyPanel.locator('.policy-open').first().waitFor()
         await policyPanel.getByRole('button', { name: 'Edit rules' }).waitFor()
         const safe = policyPanel.getByRole('region', { name: 'Treasury signers' })
         await safe.getByText(safeAddress, { exact: false }).waitFor()

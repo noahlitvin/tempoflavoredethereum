@@ -20,6 +20,7 @@ export default function CloudflarePayment({ demo, model, request, close, approve
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => openDialog(dialog.current), [])
   const { max, cost, bridge } = cloudflarePlan
+  const needsApproval = !!request && demo.loginNeedsTwo(max)
   const needsBridge = !!request && demo.loginUSDC < max
   return (
     <dialog className="wallet-action wallet-deposit" ref={dialog} aria-labelledby="cloudflare-heading"
@@ -60,7 +61,8 @@ export default function CloudflarePayment({ demo, model, request, close, approve
         {needsBridge ? demo.cloudflareBridgeError && <p className="fund-note" role="alert">{demo.cloudflareBridgeError}</p> :
           <p className="fund-note">This preview uses sample pricing and Base USDC. <a href="https://developers.cloudflare.com/ai-gateway/features/machine-payments/"
             target="_blank" rel="noopener noreferrer">Live access</a> requires a US-based user, a card on file and an authenticated Cloudflare gateway with an API token.</p>}
-        <button className="btn wa-submit" disabled={needsBridge && !!demo.cloudflareBridgeError}>
+        {needsApproval && !needsBridge && <p className="fund-note">This payment needs two signers. The chat demo only supports one.</p>}
+        <button className="btn wa-submit" disabled={needsApproval || (needsBridge && !!demo.cloudflareBridgeError)}>
           {needsBridge ? 'Simulate swap and bridge' : request ? 'Simulate payment' : 'Done'}
         </button>
       </form>

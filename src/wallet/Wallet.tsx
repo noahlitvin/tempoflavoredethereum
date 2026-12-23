@@ -1,3 +1,4 @@
+import AddressPolicy from './AddressPolicy'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
@@ -146,7 +147,10 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
     <header className="wallet-overview">
       <div className="wallet-page-title">
         <h1>{title}</h1>
-        {view === 'home' && !all && !simulation && <AccountImplementation demo={demo} toolbar />}
+        {view === 'home' && !all && !simulation && <>
+          <AccountImplementation demo={demo} toolbar />
+          <AddressPolicy demo={demo} id={demo.accountId} />
+        </>}
       </div>
       {!globalSecurity && <Copy value={accountAddress} label={shorten(accountAddress)} />}
       {!globalSecurity && !meridian && (

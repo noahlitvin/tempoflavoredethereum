@@ -1,3 +1,4 @@
+import AddressPolicy from './AddressPolicy'
 import { useEffect, useRef, useState } from 'react'
 import { Fingerprint, Plus, Usb, Minus, X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
@@ -141,25 +142,22 @@ export function AccountKeys({ demo }: { demo: Demo }) {
   )
 }
 
-function Protected({ demo }: { demo: Demo }) {
+function Assignments({ demo }: { demo: Demo }) {
   return (
     <section>
-      <div className="policy-label"><h3>Protected addresses</h3></div>
-      <div className="key-signer">
-        <AccountMark id="personal" />
-        <span>{accountName}<small>{shortAccount(accountInfo.personal.address)}</small></span>
-        <small>Ethereum · Base</small>
-      </div>
-      <div className="key-signer">
-        <AccountMark id="meridian" />
-        <span>Meridian Predict<small>{shortAccount(accountInfo.meridian.address)} · {demo.linked ? 'Protected' : 'Independent'}</small></span>
-        <button className="wallet-switch" role="switch" aria-label="Protect Meridian Predict"
-          aria-checked={demo.linked} onClick={() => demo.setLinked(!demo.linked)} />
-      </div>
+      <div className="policy-label"><h3>Address policies</h3></div>
+      {(['personal', 'meridian'] as const).map(id => (
+        <div key={id} className="key-signer">
+          <AccountMark id={id} />
+          <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
+          <AddressPolicy demo={demo} id={id} />
+        </div>
+      ))}
       <div className="key-signer">
         <LockKeyhole size={16} />
-        <span>Private balances</span>
-        <small>{demo.privateNotes.length} notes</small>
+        <span>Private balances<small>{demo.protectNotes ? 'Everyday' : 'Independent'} · {demo.privateNotes.length} notes</small></span>
+        <button className="wallet-switch" role="switch" aria-label="Protect private balances with Everyday"
+          aria-checked={demo.protectNotes} onClick={() => demo.setProtectNotes(!demo.protectNotes)} />
       </div>
     </section>
   )
@@ -172,43 +170,34 @@ function AccountPolicy({ demo }: { demo: Demo }) {
     <section className="portfolio-panel key-signers">
       <header>
         <AccountMark id="personal" />
-        <h3>Your policy</h3>
+        <h3>Everyday</h3>
         <Draft topic="policy" />
-        <label className="key-private-toggle">
-          <span>Private</span>
-          <button className="wallet-switch" role="switch" aria-label="Private policy" aria-checked={demo.privatePolicy}
-            onClick={() => demo.setPrivatePolicy(!demo.privatePolicy)} />
-        </label>
       </header>
-      <small className="policy-summary">{demo.privatePolicy
-        ? 'The same signers and recovery rules cover all protected addresses and private notes.'
-        : 'Private policy off. Any one signer can approve a transfer from ' + accountName + '. Meridian Predict is independent.'}</small>
-      {demo.privatePolicy && (
-        <div className="key-policy-grid">
-          <div>
-            <section>
-              <div className="policy-label">
-                <h3>Approval rules</h3>
-                <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>
-              </div>
-              <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
-              <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
-              <small className="policy-summary">Changing the rules resets pending approvals.</small>
-            </section>
-            <section>
-              <div className="policy-label">
-                <h3>Recovery</h3>
-                <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
-              </div>
-              <div className="key-signer">
-                <Users size={16} />
-                <span>2 of 3 guardians<small>{demo.guardians.join(' · ')}</small></span>
-              </div>
-            </section>
-          </div>
-          <Protected demo={demo} />
+      <small className="policy-summary">These rules apply to every address and private note using Everyday.</small>
+      <div className="key-policy-grid">
+        <div>
+          <section>
+            <div className="policy-label">
+              <h3>Approval rules</h3>
+              <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>
+            </div>
+            <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
+            <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
+            <small className="policy-summary">Changing the rules resets pending approvals.</small>
+          </section>
+          <section>
+            <div className="policy-label">
+              <h3>Recovery</h3>
+              <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
+            </div>
+            <div className="key-signer">
+              <Users size={16} />
+              <span>2 of 3 guardians<small>{demo.guardians.join(' · ')}</small></span>
+            </div>
+          </section>
         </div>
-      )}
+        <Assignments demo={demo} />
+      </div>
       {editing && <EditPolicy mode={editing} demo={demo} close={() => edit(undefined)} />}
     </section>
   )
@@ -222,7 +211,8 @@ export default function CurrentPolicy({ demo }: { demo: Demo }) {
       <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
         <header>
           <AccountMark id="treasury" />
-          <h3>{safe.name}<small>{shortAccount(safe.address)} · 2 of 3 signatures required</small></h3>
+          <h3>{safe.name}<small>{shortAccount(safe.address)}</small></h3>
+          <AddressPolicy demo={demo} id="treasury" />
         </header>
         <div className="key-owners">
           {['You', 'Alice', 'Bob'].map(name => (
