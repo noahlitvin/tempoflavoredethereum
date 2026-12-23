@@ -184,26 +184,24 @@ dl.wallet-details > div {
 }
 
 .wallet-settings .wallet-fee-note {
-  margin: -8px 0 16px;
+  margin: 0;
   line-height: 1.55;
-  max-width: 90ch;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .wallet-fee-accounts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-  gap: 16px;
+  gap: 0 32px;
   align-items: start;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
 }
 .portfolio-panel.wallet-account-fees {
-  padding-block: 16px 4px;
+  padding-block: 18px 4px;
   border-radius: 16px;
 }
 .wallet-account-fees h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
+  margin: 16px 0 0;
   border-bottom: 1px solid var(--border);
   padding-bottom: 14px;
   font-size: 15px;

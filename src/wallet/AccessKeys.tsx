@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, KeyRound, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
-import { builtInSigners, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type Connection } from './useAgentAccess'
+import { builtInSigners, ownerSigner, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
-import { accountName, usd } from './wallet-data'
+import { accountName } from './wallet-data'
 import NewKey from './NewKey'
 import type { Target } from './implementations'
-import { policyName } from './address-policies'
+import { personalPresets, policyDescriptions, policyName, type Preset } from './address-policies'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
 import Draft from './Draft'
@@ -52,22 +52,23 @@ function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
   const [expanded, expand] = useState(false)
   const [removing, remove] = useState(false)
   const builtIn = builtInSigners.some(item => item.name === signer.name)
-  const targets = (Object.keys(demo.assignments) as Target[]).filter(id => id !== 'treasury').map(id => ({
-    name: policyName(id), preset: demo.assignments[id].preset,
-  }))
-  const single = targets.some(address => address.preset === 'Single signer')
-  const scope = single ? 'Default Policy, Vault, Single signer' : 'Default Policy, Vault'
+  const isOwner = signer.name === ownerSigner.name
+  const policies: Preset[] = personalPresets.filter(name => isOwner || name !== 'Default Policy')
+  const descriptions = policyDescriptions(demo.threshold)
+  const targets = (Object.keys(demo.assignments) as Target[])
+    .filter(id => id !== 'treasury' && policies.includes(demo.assignments[id].preset))
+    .map(id => policyName(id) + ' (' + demo.assignments[id].preset + ')')
   return (
     <section className="access-app" aria-label={signer.name + ' permissions'}>
       <Summary name={signer.name} type={signer.type} icon={signer.type === 'Passkey' ? Fingerprint : Usb}
-        scope={scope} permission="Sign transactions" expanded={expanded}
+        scope={policies.join(', ')} permission="Sign transactions" expanded={expanded}
         toggle={() => { expand(!expanded); remove(false) }} />
       {expanded && (
         <div className="signer-details">
-          <div><span>Default Policy</span>One signer below {usd(demo.threshold).replace(/\.00$/, '')}, two at or above it.</div>
-          <div><span>Vault</span>Two signers for every transfer.</div>
-          {single && <div><span>Single signer</span>Any signer can approve a transfer.</div>}
-          <div><span>Addresses</span>{targets.map(({ name, preset }) => name + ' (' + preset + ')').join(' · ')}</div>
+          {policies.map(name => (
+            <div key={name}><span>{name}</span>{name === 'Default Policy' ? 'Account owner' : descriptions[name]}</div>
+          ))}
+          <div><span>Addresses</span>{targets.join(' · ') || 'None'}</div>
           <div><span>Expires</span>Never</div>
           {!builtIn && !removing && <button className="access-stage" onClick={() => remove(true)}>Remove signer</button>}
           {removing && (
@@ -310,11 +311,11 @@ function ChangeLog({ changes, name, empty, icon: Icon }: {
 
 function Policies({ demo }: { demo: Demo }) {
   const [params, setParams] = useSearchParams()
-  const selection = usePolicySelection(demo)
+  const selection = usePolicySelection(demo, params.get('policy') === 'escalating')
   const { target } = selection
   const view = params.has('history') ? 'History' : 'Active'
   const history = demo.policyChanges.filter(change => change.name === policyName(target) ||
-    (demo.assignments[target].preset === 'Default Policy' && change.name.startsWith('Default Policy ·')))
+    (demo.assignments[target].preset === 'Escalating' && change.name.startsWith('Escalating ·')))
   useWalletAnchor('account-policy', 'start', view !== 'Active')
   useWalletAnchor('treasury-policy', 'center')
 

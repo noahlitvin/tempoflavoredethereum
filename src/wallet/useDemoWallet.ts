@@ -3,7 +3,7 @@ import { policyName, policyTarget, restorePolicies, requiresTwo, usesPrivatePoli
 import { initialImplementations, personalTarget, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
-import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
+import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, coveredFee, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
@@ -35,6 +35,7 @@ type Session = {
   scope: Scope
   chat: ChatSession
   credits: number
+  policyVersion: 2
   assignments: Assignments
   protectNotes: boolean
   threshold: number
@@ -55,7 +56,7 @@ function appRequest(app: string, connectionTime: number): StagedTransfer {
 }
 
 function loadSession(sampleTime?: number): Session {
-  let saved: (Session & { showBaseImplementation?: boolean; policy?: unknown; privatePolicy?: boolean; linked?: boolean }) | undefined
+  let saved: (Session & { showBaseImplementation?: boolean; policy?: unknown; privatePolicy?: boolean }) | undefined
   try {
     saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
   } catch {
@@ -106,7 +107,10 @@ function loadSession(sampleTime?: number): Session {
   // Older sessions stored sponsorships alongside policy changes.
   const history = saved?.policyChanges ?? []
   const sponsorship = (change: Change) => change.detail.startsWith('Sponsorship ')
-  const assignments = restorePolicies(saved?.assignments, saved?.privatePolicy, saved?.linked)
+  const legacy = !!saved && saved.policyVersion !== 2
+  const assignments = restorePolicies(saved?.assignments, legacy)
+  const rename = (text: string) => text.replaceAll('Default Policy', 'Escalating').replaceAll('Single signer', 'Default Policy')
+  const policyChanges = history.filter(change => !sponsorship(change) && change.name !== 'Private balances')
   const implementations = { ...initialImplementations, ...saved?.implementations }
   const active = saved?.personalTarget ? personalTarget(targetChain(saved.personalTarget))
     : saved?.showBaseImplementation ? 'base' : 'personal'
@@ -114,11 +118,13 @@ function loadSession(sampleTime?: number): Session {
     activity, staged, showUnverified: saved?.showUnverified === true,
     scope: saved?.scope ?? 'personal', credits: saved?.credits ?? 0,
     chat: saved?.chat ?? initialChat,
-    assignments,
+    policyVersion: 2, assignments,
     protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     grants: saved?.grants ?? initialGrants,
-    policyChanges: history.filter(change => !sponsorship(change) && change.name !== 'Private balances'),
+    policyChanges: legacy ? policyChanges.map(change => ({
+      ...change, name: rename(change.name), detail: rename(change.detail),
+    })) : policyChanges,
     sponsorshipChanges: saved?.sponsorshipChanges ?? history.filter(sponsorship),
     preferences: saved?.preferences ?? {},
     implementations, personalTarget: assignments[active] && implementations[active] ? active : 'personal',
@@ -133,7 +139,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    assignments: restorePolicies(undefined, false), protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
+    assignments: restorePolicies(), protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -154,6 +160,7 @@ export function useDemoWallet() {
   }, [login])
 
   const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
+  const ownerOnly = (tx: Transfer) => assignments[policyTarget(tx)].preset === 'Default Policy'
   const isPrivate = (target: Target) => usesPrivatePolicy(assignments[target].preset)
   const policyNeedsTwo = (target: Target, amount: number) => requiresTwo(assignments[target].preset, amount, threshold)
   const baseNeedsTwo = (amount: number) => policyNeedsTwo('base', amount)
@@ -257,10 +264,10 @@ export function useDemoWallet() {
     const next = { ...session, ...update }
     const changes: Session['policyChanges'] = []
     const record = (name: string, detail: string) => changes.push({ name, detail, time: Date.now() })
-    if (next.threshold !== threshold) record('Default Policy · Two-signature threshold', usd(threshold) + ' → ' + usd(next.threshold))
+    if (next.threshold !== threshold) record('Escalating · Two-signature threshold', usd(threshold) + ' → ' + usd(next.threshold))
     if (next.guardians.length !== guardians.length || next.guardians.some((name, i) => name !== guardians[i]))
-      record('Default Policy · Recovery', guardians.join(', ') + ' → ' + next.guardians.join(', '))
-    if (changes.length) next.staged = queue.map(tx => assignments[policyTarget(tx)].preset === 'Default Policy' ? { ...tx, approvals: [] } : tx)
+      record('Escalating · Recovery', guardians.join(', ') + ' → ' + next.guardians.join(', '))
+    if (changes.length) next.staged = queue.map(tx => assignments[policyTarget(tx)].preset === 'Escalating' ? { ...tx, approvals: [] } : tx)
     if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })
   }
 
@@ -346,7 +353,7 @@ export function useDemoWallet() {
 
   function signStaged(id: string, source?: FeeSource, signer?: string) {
     const tx = staged.find(item => item.id === id)
-    if (!tx || stagedError(id, source)) return false
+    if (!tx || stagedError(id, source) || (ownerOnly(tx) && signer !== ownerSigner.name)) return false
     const approvals = tx.approvals ?? []
     const fee = payerFor(tx, approvals.length ? tx.source : source)!
     if (needsTwo(tx) && approvals.length < 2) {
@@ -477,7 +484,7 @@ export function useDemoWallet() {
 
   return {
     assignments, assignPolicy, protectNotes, threshold, guardians, privateTotal, privateNotes, personalTotal,
-    isPrivate, needsTwo, baseNeedsTwo,
+    ownerOnly, isPrivate, needsTwo, baseNeedsTwo,
     setProtectNotes: (protectNotes: boolean) => setSession({ ...session, protectNotes }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
@@ -491,7 +498,7 @@ export function useDemoWallet() {
       setSession({
         ...session, personalTarget: target,
         implementations: { ...session.implementations, [target]: session.implementations[target] ?? { name: 'Default', extensions: [] } },
-        assignments: { ...assignments, [target]: assignments[target] ?? { preset: 'Single signer' } },
+        assignments: { ...assignments, [target]: assignments[target] ?? { preset: 'Default Policy' } },
       })
     },
     setImplementation: (target: Target, value: Implementation) => setSession({

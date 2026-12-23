@@ -31,8 +31,9 @@ type Change = Connection & { name: string; action: 'Connected' | 'Limit changed'
 type Save = (name: string, action: Change['action'], limit: number, mode?: KeyMode) => void
 export type Signer = { name: string; type: 'Passkey' | 'Hardware wallet' }
 type SignerChange = Signer & { action: 'Added' | 'Removed'; time: number }
+export const ownerSigner: Signer = { name: 'MacBook', type: 'Passkey' }
 export const builtInSigners: Signer[] = [
-  { name: 'MacBook', type: 'Passkey' },
+  ownerSigner,
   { name: 'Ledger', type: 'Hardware wallet' },
 ]
 

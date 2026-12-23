@@ -22,7 +22,6 @@
 .implementation-body h2 { font-size: 18px; font-weight: 500 }
 .implementation-account { gap: 10px; font-size: 15px }
 .implementation-account small { margin-top: 2px }
-.implementation .wallet-chart-options button { flex: 1 }
 .implementation .wa-row { flex-wrap: wrap; min-height: 24px }
 .implementation .wa-row > span, .implementation a { color: var(--text) }
 .implementation .draft-info { margin-left: 4px }
@@ -48,13 +47,7 @@
   overflow: hidden;
   background: var(--surface);
 }
-.implementation-option {
-  display: flex;
-  align-items: center;
-  border-top: 1px solid var(--border);
-}
-.implementation-option > .draft-info { margin: 0 14px 0 0 }
-.implementation-options button:is([aria-expanded], [aria-pressed]) {
+.implementation-options button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -66,11 +59,11 @@
   font-size: 14px;
   color: var(--text);
 }
+.implementation-options button + button { border-top: 1px solid var(--border) }
 .implementation-options button:focus-visible { outline-offset: -3px }
-.implementation-options button:not(.draft-mark):enabled:hover { background: var(--surface-hover) }
-.implementation-options button:disabled { opacity: .6; cursor: default }
-.implementation-options button:not(.draft-mark) > :is(img, svg):first-child { width: 20px; height: 20px; flex: none }
-.implementation-options button > span { flex: 1; min-width: 0 }
+.implementation-options button:hover { background: var(--surface-hover) }
+.implementation-options button > svg:first-child { width: 20px; height: 20px; flex: none }
+.implementation-options button > span { display: block; flex: 1; min-width: 0 }
 .implementation-options small { margin-top: 3px; line-height: 1.4 }
 .implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
 .implementation-extensions label {
@@ -86,34 +79,35 @@
 .implementation label.wa-field input { width: 100%; font: 13px var(--mono) }
 .address-policy { text-align: left }
 .address-policy header .icon { margin-left: auto }
-.address-policy .implementation-options button > span { display: block }
 .address-policy .implementation-account .account-mark { flex: none }
 .address-policy .implementation-body > header { gap: 6px }
-.key-signer > .policy-open { width: auto; margin-left: auto; flex: none; font-size: 13px }
-.key-signer > .policy-open span { white-space: nowrap }
-.key-signer > .policy-open svg:first-child { display: none }
 
 .wallet-target { position: relative }
 .wallet-target::after {
   content: '';
   pointer-events: none;
   position: absolute;
-  inset: -1px;
+  inset: -12px;
   border-radius: inherit;
+  outline: 1px solid transparent;
 }
-.wallet-target.key-section::after { inset: -7px; border-radius: 22px }
+.wallet-target.key-section::after { border-radius: 24px }
+@media (max-width: 680px) {
+  .wallet-target::after { inset: -9px }
+}
+/* Keep the nested policy outline below the implementation divider. */
+#account-policy.wallet-target::after { top: 6px }
 .wallet-target:focus { outline: none }
-.wallet-target:focus-visible::after { outline: 2px solid var(--primary) }
+.wallet-target:focus-visible::after { outline-color: var(--primary) }
 @media (prefers-reduced-motion: no-preference) {
   .wallet-target::after { animation: wallet-halo 1.35s ease-out }
   @keyframes wallet-halo {
-    0% { box-shadow: 0 0 0 6px #909cff00, 0 0 24px 5px #909cff00 }
-    18%, 38% { box-shadow: 0 0 0 2px #909cffdc, 0 0 14px 3px #909cff45 }
-    100% { box-shadow: 0 0 0 2px #909cff00, 0 0 14px 3px #909cff00 }
+    0% { outline-offset: 4px; outline-color: transparent; box-shadow: 0 0 24px 5px #909cff00 }
+    18%, 38% { outline-offset: 0; outline-color: #909cffdc; box-shadow: 0 0 14px 2px #909cff45 }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wallet-target:focus::after { outline: 2px solid var(--primary) }
+  .wallet-target:focus::after { outline-color: var(--primary) }
 }
 
 .security-account a.implementation-open { text-decoration: none }

@@ -4,6 +4,7 @@ import { Bot, PenLine, ShieldCheck, X } from 'lucide-react'
 import { CowMark } from '../ServiceMarks'
 import { openDialog } from '../openDialog'
 import { timeLabel } from './WalletActivity'
+import { ownerSigner } from './useAgentAccess'
 import FeeReview from './FeeReview'
 import { accountInfo, owner, networkName } from './accounts'
 import { tokens, units } from './wallet-data'
@@ -43,7 +44,7 @@ function Review({ tx, demo, close, announce }: {
   const approving = two && approvals.length < 2
   const [choice, choose] = useState('')
   const signers = [...demo.access.signers.keys()].filter(name => !approvals.includes(name))
-  const signer = signers.includes(choice) ? choice : signers[0]
+  const signer = demo.ownerOnly(tx) ? ownerSigner.name : signers.includes(choice) ? choice : signers[0]
   const action = demo.simulation ? 'Simulate' : !two ? 'Sign' : !approving ? 'Execute' : safe && approvals.includes('You') ? 'Simulate Alice' : 'Approve'
 
   function decide(sign: boolean) {

@@ -40,14 +40,14 @@ export default function PrivateBalances({ demo, hidden }: { demo: Demo; hidden: 
             <dt>Policy</dt>
             <dd>
               {demo.protectNotes
-                ? <Link to="/terminal/security#account-policy" onClick={() => demo.selectImplementationNetwork('Ethereum')}>Default Policy <ArrowRight size={14} /></Link>
+                ? <Link to="/terminal/security?policy=escalating#account-policy" onClick={() => demo.selectImplementationNetwork('Ethereum')}>Escalating <ArrowRight size={14} /></Link>
                 : 'Independent'}
             </dd>
           </div>
         </dl>
         <p>
           {demo.protectNotes
-            ? 'The Default Policy can authorize these notes without revealing its signers.'
+            ? 'The Escalating policy can authorize these notes without revealing its signers.'
             : 'Each note has its own spending key while private authorization is off.'}
           {' '}Deposits and withdrawals can still be visible onchain.
         </p>

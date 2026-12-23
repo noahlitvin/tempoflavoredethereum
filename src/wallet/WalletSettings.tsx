@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
-import AccountMark, { type Account, type Demo } from './AccountMark'
+import type { Account, Demo } from './AccountMark'
 import { accountName } from './wallet-data'
 import './wallet-settings.css'
 
@@ -41,8 +41,8 @@ type Props = { demo: Demo; showUnverified: boolean; onChange: (show: boolean) =>
 function AccountFees({ demo, account: { id, name } }: { demo: Demo; account: Account }) {
   const { automatic, token, allowSponsor } = demo.feePreferences(id)
   return (
-    <div className="portfolio-panel wallet-account-fees">
-      <h3><AccountMark id={id} />{name}</h3>
+    <div>
+      {demo.scope === 'all' && <h3>{name}</h3>}
       <dl className="wallet-details">
         <div>
           <dt>Payment method</dt>
@@ -82,12 +82,14 @@ function FeeSettings({ demo }: { demo: Demo }) {
   return (
     <section>
       <h2>Network fees</h2>
-      <p className="wallet-fee-note">
-        Automatic tries sponsorship first, then your preferred token, then the other token on the same network.
-        Manual uses only your preferred token. You can change how you pay during review.
-      </p>
-      <div className="wallet-fee-accounts">
-        {accounts.map(account => <AccountFees key={account.id} demo={demo} account={account} />)}
+      <div className="portfolio-panel wallet-account-fees">
+        <p className="wallet-fee-note">
+          Automatic tries sponsorship first, then your preferred token, then the other token on the same network.
+          Manual uses only your preferred token. You can change how you pay during review.
+        </p>
+        <div className="wallet-fee-accounts">
+          {accounts.map(account => <AccountFees key={account.id} demo={demo} account={account} />)}
+        </div>
       </div>
       {demo.accountId === 'personal' && <Link className="wallet-fee-link" to="/terminal/security?sponsorships=1">Cover network fees for others <ChevronRight size={15} /></Link>}
     </section>

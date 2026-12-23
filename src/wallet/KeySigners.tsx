@@ -1,14 +1,13 @@
-import AddressPolicy, { PolicyDialog, PolicyId, policyIcons, type Option } from './AddressPolicy'
+import AddressPolicy, { PolicyDialog, PolicyId, policyIcons } from './AddressPolicy'
 import { useActiveTab } from '../DetailTabs'
 import { useSlidingHighlight } from '../useSlidingHighlight'
-import { personalPresets, usesPrivatePolicy, validPolicyId } from './address-policies'
+import { formatThreshold, matchesPolicy, personalOptions, policyChoice, usesPrivatePolicy, validPolicyId } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
 import { X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
 import { targetAccount } from './implementations'
 import { accountInfo } from './accounts'
-import { usd } from './wallet-data'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
 
 type Edit = 'rules' | 'guardians'
@@ -69,25 +68,25 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
 }
 
 type Network = Exclude<Demo['implementationTarget'], 'treasury'>
+type Choice = typeof personalOptions[number]
 
-export function usePolicySelection(demo: Demo) {
+export function usePolicySelection(demo: Demo, showNotes: boolean) {
   const target = demo.implementationTarget
-  const [preview, choose] = useState<Choice>()
-  const saved = demo.assignments[target]
-  const choice: Option = preview ?? (saved.customId ? 'Custom' : saved.preset)
+  const [preview, choose] = useState<Choice | undefined>(showNotes && target === 'personal' ? 'Escalating' : undefined)
+  const choice = preview ?? policyChoice(demo.assignments[target])
   return { target, choice, choose, privatePolicy: usesPrivatePolicy(choice) }
 }
 
 type Selection = ReturnType<typeof usePolicySelection>
 
 function Assignments({ demo, choice, customId, target }: {
-  demo: Demo; choice: Option; customId: string; target: Network
+  demo: Demo; choice: Choice; customId: string; target: Network
 }) {
   const [confirm, setConfirm] = useState(false)
   const custom = choice === 'Custom'
   const id = targetAccount(target)
   const current = demo.assignments[target]
-  const assigned = custom ? current.customId === customId : !current.customId && current.preset === choice
+  const assigned = matchesPolicy(current, choice, customId)
   return (
     <section>
       <div className="policy-label"><h3>Addresses</h3></div>
@@ -105,21 +104,18 @@ function Assignments({ demo, choice, customId, target }: {
   )
 }
 
-const options = [...personalPresets, 'Custom'] as const
-type Choice = typeof options[number]
-
 function PolicyTabs({ choice, choose, threshold }: { choice: Choice; choose: (name: Choice) => void; threshold: string }) {
   const rail = useSlidingHighlight<HTMLDivElement>(choice)
   const selected = useActiveTab(choice)
   const summaries = {
-    'Default Policy': '2 signers at ' + threshold + '+',
+    'Default Policy': 'Owner only',
+    Escalating: '2 signers at ' + threshold + '+',
     Vault: 'Always two signers',
-    'Single signer': 'One approval',
     Custom: 'Use a policy ID',
   }
   return (
     <div ref={rail} className="security-picker sliding-highlight" role="group" aria-label="Choose policy">
-      {options.map(name => {
+      {personalOptions.map(name => {
         const active = name === choice
         const Icon = policyIcons[name]
         return (
@@ -142,9 +138,9 @@ function AccountPolicy({ demo, target, choice, choose }: {
   const [editing, edit] = useState<Edit>()
   const saved = demo.assignments[target]
   const [raw, setRaw] = useState(saved.customId ?? '')
-  const threshold = usd(demo.threshold).replace(/\.00$/, '')
+  const threshold = formatThreshold(demo.threshold)
   const custom = choice === 'Custom'
-  const standard = choice === 'Default Policy'
+  const escalating = choice === 'Escalating'
   return (
     <>
       <PolicyTabs choice={choice} choose={choose} threshold={threshold} />
@@ -157,16 +153,16 @@ function AccountPolicy({ demo, target, choice, choose }: {
               <section>
                 <div className="policy-label">
                   <h3>Approval rules</h3>
-                  {standard && <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>}
+                  {escalating && <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>}
                 </div>
-                {standard ? <>
+                {escalating ? <>
                   <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
                   <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
-                  <small className="policy-summary">These rules apply across chains using Default Policy.</small>
-                </> : <div className="key-signer"><span>All transfers</span><small>{choice === 'Vault' ? 'Two signers' : 'Any signer'}</small></div>}
+                  <small className="policy-summary">These rules apply across chains using Escalating.</small>
+                </> : <div className="key-signer"><span>All transfers</span><small>{choice === 'Vault' ? 'Two signers' : 'Owner signature'}</small></div>}
               </section>
             )}
-            {standard && <section>
+            {escalating && <section>
               <div className="policy-label">
                 <h3>Recovery</h3>
                 <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
@@ -179,12 +175,12 @@ function AccountPolicy({ demo, target, choice, choose }: {
           </div>
           <div>
             <Assignments demo={demo} target={target} choice={choice} customId={raw.trim().toLowerCase()} />
-            {target === 'personal' && standard && <section>
+            {target === 'personal' && escalating && <section>
               <div className="policy-label"><h3>Private notes</h3></div>
               <div className="key-signer">
                 <LockKeyhole size={16} />
-                <span>Use Default Policy for spending<small>{demo.privateNotes.length} USDC notes on Ethereum</small></span>
-                <button className="wallet-switch" role="switch" aria-label="Protect private balances with Default Policy"
+                <span>Use Escalating for spending<small>{demo.privateNotes.length} USDC notes on Ethereum</small></span>
+                <button className="wallet-switch" role="switch" aria-label="Protect private balances with Escalating"
                   aria-checked={demo.protectNotes} onClick={() => demo.setProtectNotes(!demo.protectNotes)} />
               </div>
             </section>}

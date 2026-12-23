@@ -56,6 +56,9 @@ export default function FeeReview({ demo, tx, source, change }: Props) {
         <div><span>Paymaster</span><span className="fee-value">Circle (demo)</span></div>
         <small>Circle pays the network in ETH and charges your account in USDC on {networkName(tx)}.</small>
       </>}
+      {!demo.simulation && demo.ownerOnly(tx) && (
+        <div><span>Approval</span><span className="fee-value">Owner signature</span></div>
+      )}
       {privateAccount && fee && (
         <div className="fee-visibility" aria-live="polite">
           <div>Private approval <Draft topic="approval" /></div>

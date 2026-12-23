@@ -5,33 +5,26 @@ import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
 import { implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import PolicyCompatibility from './PolicyCompatibility'
-import { personalPresets, validPolicyId, type Assignment, type Preset } from './address-policies'
+import { matchesPolicy, personalOptions, policyChoice, policyDescriptions, validPolicyId, type Assignment, type PolicyOption, type Preset } from './address-policies'
 import { accountInfo } from './accounts'
 import Draft from './Draft'
-import { usd, type AccountId } from './wallet-data'
+import type { AccountId } from './wallet-data'
 import './implementation.css'
 
-export type Option = Preset | 'Custom'
-export const policyIcons = { 'Default Policy': ShieldCheck, Vault, 'Single signer': Fingerprint, '2 of 3': Users, Custom: Hash }
+export const policyIcons = { 'Default Policy': Fingerprint, Escalating: ShieldCheck, Vault, '2 of 3': Users, Custom: Hash }
 type Props = { demo: Demo; id: AccountId }
 
 function PolicyPicker({ demo, treasury, choice, choose, choosing, showOptions }: {
   demo: Demo
   treasury?: boolean
-  choice: Option
-  choose: (value: Option) => void
+  choice: PolicyOption
+  choose: (value: PolicyOption) => void
   choosing: boolean
   showOptions: (open: boolean) => void
 }) {
-  const options: Option[] = treasury ? ['2 of 3', 'Custom'] : [...personalPresets, 'Custom']
-  const descriptions = {
-    'Default Policy': 'One signer below ' + usd(demo.threshold).replace(/\.00$/, '') + ', two at or above it.',
-    Vault: 'Two signers for every transfer.',
-    'Single signer': 'Any one signer can approve a transfer.',
-    '2 of 3': 'Two of the three Safe owners must approve.',
-    Custom: 'Reference a policy by its 32-byte ID.',
-  }
-  function label(name: Option) {
+  const options: readonly PolicyOption[] = treasury ? ['2 of 3', 'Custom'] : personalOptions
+  const descriptions = policyDescriptions(demo.threshold)
+  function label(name: PolicyOption) {
     const Icon = policyIcons[name]
     return <><Icon /><span>{name}<small>{descriptions[name]}</small></span></>
   }
@@ -42,11 +35,9 @@ function PolicyPicker({ demo, treasury, choice, choose, choosing, showOptions }:
         <ChevronDown size={16} />
       </button>
       {choosing && options.map(name => (
-        <div className="implementation-option" key={name}>
-          <button aria-pressed={choice === name} onClick={() => { choose(name); showOptions(false) }}>
-            {label(name)}{choice === name && <Check size={15} />}
-          </button>
-        </div>
+        <button key={name} aria-pressed={choice === name} onClick={() => { choose(name); showOptions(false) }}>
+          {label(name)}{choice === name && <Check size={15} />}
+        </button>
       ))}
     </div>
   )
@@ -77,13 +68,13 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
   const id = targetAccount(target)
   const saved = demo.assignments[target]
   const draft = initial ?? saved
-  const [choice, choose] = useState<Option>(draft.customId ? 'Custom' : draft.preset)
+  const [choice, choose] = useState(policyChoice(draft))
   const [choosing, showOptions] = useState(false)
   const [raw, setRaw] = useState(draft.customId ?? '')
   const customId = raw.trim().toLowerCase()
   const custom = choice === 'Custom'
   const valid = validPolicyId(customId)
-  const changed = custom ? customId !== saved.customId : !!saved.customId || choice !== saved.preset
+  const changed = !matchesPolicy(saved, choice, customId)
   const address = accountInfo[id]
   return (
     <dialog className="wallet-action implementation address-policy" ref={ref} aria-labelledby={title} onClose={close}
@@ -123,8 +114,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
 export default function AddressPolicy({ demo, id, toolbar }: Props & { toolbar?: boolean }) {
   const [open, setOpen] = useState(false)
   const target = id === 'personal' ? demo.personalTarget : id
-  const { preset, customId } = demo.assignments[target]
-  const name = customId ? 'Custom' : preset
+  const name = policyChoice(demo.assignments[target])
   const Icon = policyIcons[name]
   if (toolbar) return (
     <Link className="implementation-open policy-open" aria-description={'Policy on ' + targetChain(target)}
