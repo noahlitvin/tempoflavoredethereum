@@ -185,7 +185,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       {view === 'activity' && (
         <section className={'portfolio-panel activity-view' + (staged ? '' : ' portfolio-activity')} aria-label="Wallet activity">
           <div className="wallet-chart-options" role="group" aria-label="Activity views">
-            <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulations' : ' awaiting signature')}
+            <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulated proposals' : ' awaiting review')}
               onClick={() => setParams({ proposed: '1' }, { replace: true })}>
               Proposed
               {demo.staged.length > 0 && <span className="staged-count demo-glow" aria-hidden="true">{demo.staged.length}</span>}
@@ -206,7 +206,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       </>}
       {view === 'keys' && !simulation && (
         <>
-          <div className="wallet-app-tabs" role="group" aria-label="App connections">
+          <div className="wallet-app-tabs" role="group" aria-label="Key views">
             <button aria-pressed={!history} onClick={showActive}>Active</button>
             <button aria-pressed={history} onClick={() => setParams({ history: '1' }, { replace: true })}>History</button>
           </div>

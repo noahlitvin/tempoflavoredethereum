@@ -288,7 +288,7 @@ function InferenceRoutes() {
       </svg>
       <VenueHelp
         label="How Venice and Cloudflare work"
-        description="With x402, your agent uses your Venice balance for DeepSeek and pays Cloudflare per request for Qwen."
+        description="In this example, your agent uses Venice credits for DeepSeek and pays Cloudflare per Qwen request via x402."
       >
         {providers.map(([name, id]) => (
           <img key={id} src={'/brand/models/' + id + '.svg'} alt={name} width="22" height="22" />

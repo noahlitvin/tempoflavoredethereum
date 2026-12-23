@@ -62,7 +62,7 @@ type FundingProps = {
   confirm: (tx: Transfer) => void
 }
 
-const chatPath = '/terminal/protocols/cowswap'
+const chatPath = '/terminal/protocols'
 
 export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -114,13 +114,13 @@ export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: 
                   <dt>To</dt><dd>{demo.account.name}</dd>
                   <dt>Exchange rate</dt><dd>1 ETH = {usd(chatPlan.ethPrice)}</dd>
                 </dl>
-                <p className="fund-note">You’ll swap some ETH for USDC on Base to pay for chat. This demo won’t charge you.</p>
+                <p className="fund-note">You can use ETH to get USDC on Base for chat. This demo won’t charge you.</p>
                 <button className="btn wa-submit"><Apple />Simulate Apple Pay</button>
                 {!needsEth && <Link className="fund-simulate" replace to={destination}>Use existing ETH</Link>}
               </>
             ) : (
               <>
-                <p className="fund-note">Your demo ETH is ready. Continue to CoW Swap to set up chat with Venice.</p>
+                <p className="fund-note">Your demo ETH is ready. Continue to Terminal Chat to set up Venice.</p>
                 <Link className="btn wa-submit" replace to={destination}>Continue to chat <ArrowRight size={16} /></Link>
               </>
             )}

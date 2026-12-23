@@ -98,7 +98,7 @@ function ChatPermission({ demo }: { demo: Demo }) {
           {!revoking && (
             <div className="access-options">
               <small>${price.format(limit)} per day · ${credits.toFixed(2)} in Venice credits</small>
-              <Link className="access-stage" to={'/terminal/protocols/cowswap' + (ready ? '' : '?setup=1')}>
+              <Link className="access-stage" to={'/terminal/protocols' + (ready ? '' : '?setup=1')}>
                 {ready ? 'Open chat' : 'Resume setup'} <ArrowRight size={14} />
               </Link>
             </div>

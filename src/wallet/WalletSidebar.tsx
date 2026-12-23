@@ -103,7 +103,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
       <nav aria-label="Wallet">
         {pages.map(({ label, icon: Icon, path }) => (
           <NavLink key={path} to={path} end={path === '/terminal'}
-            aria-description={label === 'Activity' && staged ? staged + (demo.simulation ? ' simulated proposals' : ' awaiting signature') : undefined}>
+            aria-description={label === 'Activity' && staged ? staged + (demo.simulation ? ' simulated proposals' : ' awaiting review') : undefined}>
             <Icon size={20} strokeWidth={1.45} />
             {label}
             {label === 'Activity' && staged > 0 && <span className="staged-count demo-glow" aria-hidden="true">{staged}</span>}

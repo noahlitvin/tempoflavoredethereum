@@ -106,7 +106,15 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
     <section className="staged-empty">
       <PenLine size={22} />
       <h2>{demo.simulation ? 'No proposals to simulate' : 'No transactions to sign'}</h2>
-      {demo.simulation ? <p>Propose a swap in <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> to preview it here.</p> : <p>Requests from <Link to="/terminal/keys">connected apps</Link> and <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> will appear here.</p>}
+      {demo.simulation ? (
+        <p>Propose a swap in <Link to="/terminal/protocols">Terminal Chat</Link> to simulate it here.</p>
+      ) : demo.scope === 'meridian' ? (
+        <p>Meridian Predict is read-only in this preview.</p>
+      ) : demo.scope === 'treasury' ? (
+        <p>Transactions proposed by Safe owners or in <Link to="/terminal/protocols">Terminal Chat</Link> appear here for review.</p>
+      ) : (
+        <p>Review transactions proposed by <Link to="/terminal/keys">connected apps</Link> or in <Link to="/terminal/protocols">Terminal Chat</Link>.</p>
+      )}
     </section>
   )
 

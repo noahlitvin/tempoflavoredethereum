@@ -33,7 +33,7 @@ function KeyReview() {
         <dt>Daily limit</dt><dd>{usd(limit)}</dd>
         <dt>Expires in</dt><dd>{days} days</dd>
       </dl>
-      <p className="fund-note">This browser can use your Venice x402 balance for replies across protocol chats. You approve top-ups and trades separately. Revoke access anytime in Keys.</p>
+      <p className="fund-note">This browser can use your Venice credits for replies in Terminal Chat. You approve top-ups and trades separately. Revoke access anytime in Keys.</p>
     </>
   )
 }
@@ -93,7 +93,7 @@ function VeniceReview({ chat, baseUSDC }: Review) {
         )}
       </dl>
       {(ready || !chat.bridgeError) && <p className="fund-note">{ready
-        ? 'Replies use simulated credits. Transactions stay in Proposed until you approve them.'
+        ? 'Venice replies use simulated credits. Review proposed transactions in Activity.'
         : 'This demo assumes sponsored gas on Base. Each reply draws from your Venice balance.'}</p>}
     </>
   )

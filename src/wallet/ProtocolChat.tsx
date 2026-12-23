@@ -138,7 +138,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
     const context = skillFor(question, request)
     const swap = context?.name === 'CoW Swap' ? request : undefined
     let answer = context ? reply(context, question, swap)
-      : 'This preview supports example prompts from all protocols. For a swap quote, try “Swap 0.1 ETH for USDC on CoW Swap.”'
+      : 'Choose a protocol to see example questions you can try in this chat.'
     if (balances && swap) {
       const available = demo.assets.find(asset => !asset.network && asset.symbol === swap.sell)?.amount ?? 0
       answer += ` ${demo.account.name} has ${units(available)} ${swap.sell} on Ethereum mainnet.`
@@ -265,7 +265,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           <div className="chat-controls">
             <form onSubmit={event => { event.preventDefault(); send(draft) }}>
               <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-                placeholder="Ask about Ethereum…"
+                placeholder="Ask about your Ethereum account…"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
