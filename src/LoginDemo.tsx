@@ -162,28 +162,26 @@ function TokenSlide({ playing, quotes, error, retry }: SlideProps) {
   )
 }
 
-const derivativeVenues = [
-  ['Meridian', 'Perps and Predict'],
-  ['Derive', 'Predict'],
-]
+const derivativeVenues = ['Meridian', 'Derive']
 
 function DerivativesSlide() {
   const mobile = useMedia('(max-width: 1023px)')
   // Venue and account centers in the SVG viewBox. Meridian connects to both accounts.
   const [perps, predict] = mobile ? [85.5, 280.25] : [93, 287]
-  const [meridian, derive] = [152, 228]
+  const [meridian, derive] = [175, 205]
   const routes = [[meridian, perps], [meridian, predict], [derive, predict]]
   return (
     <div className="demo-summary demo-derivatives">
       <h2>Trade perpetual futures, binary options, and event&nbsp;contracts on Ethereum</h2>
       <p>Go long or short with leverage or predict events.</p>
-      <div className="derivatives-venues">
-        {derivativeVenues.map(([name, accounts]) => (
-          <div className="demo-glow" key={name} tabIndex={0} data-tooltip={name + ' · ' + accounts}>
-            <img src={'/brand/' + name.toLowerCase() + '.svg'} alt={name} width="22" height="22" />
-          </div>
+      <VenueHelp
+        label="How Meridian and Derive work"
+        description="The Perps Account uses Meridian. The Predict Account uses both Meridian and Derive."
+      >
+        {derivativeVenues.map((name) => (
+          <img key={name} src={'/brand/' + name.toLowerCase() + '.svg'} alt={name} width="22" height="22" />
         ))}
-      </div>
+      </VenueHelp>
       <svg viewBox="0 0 380 68" className="demo-routes" aria-hidden="true">
         {routes.map(([x, end], i) => (
           <DemoRoute key={i} d={`M${x} 0 C${x} 36 ${end} 32 ${end} 68`} delay={i * 0.8} />
@@ -270,42 +268,25 @@ const models = [
   ['Qwen', 'qwen'],
   ['GPT', 'openai'],
 ]
-const providers = [
-  ['OpenRouter', 'openrouter'],
-  ['Venice', 'venice'],
-]
+const veniceMark = '/brand/models/venice.svg'
 
-// Each half has a direct route on the outside and a provider serving two models.
+// Claude and GPT connect directly. The two middle routes go through Venice.
 function InferenceRoutes() {
   return (
     <div className="agent-network">
       <svg className="demo-routes" viewBox="0 0 380 144" preserveAspectRatio="none" aria-hidden="true">
-        {[false, true].map((right) => (
-          <g key={String(right)} transform={right ? 'translate(380 0) scale(-1 1)' : undefined}>
-            {[
-              'M190 0 C190 22 24 1 24 72 C24 108 47.5 115 47.5 144',
-              'M190 0 C190 20 95 18 95 44',
-              'M95 100 C95 122 47.5 119 47.5 144',
-              'M95 100 C95 122 142.5 119 142.5 144',
-            ].map((d, i) => (
-              <DemoRoute
-                key={d}
-                d={d}
-                delay={(right ? 2.4 : 0) + [0, 0.7, 1.85, 2.4][i]}
-                duration={i ? 1 : 2.4}
-              />
-            ))}
-          </g>
-        ))}
+        <DemoRoute d="M190 0 V52" delay={0.7} duration={1} />
+        <DemoRoute d="M190 0 C190 36 47.5 12 47.5 96 V144" duration={2.4} />
+        <DemoRoute d="M190 92 C190 120 142.5 116 142.5 144" delay={1.85} duration={1} />
+        <DemoRoute d="M190 92 C190 120 237.5 116 237.5 144" delay={2.4} duration={1} />
+        <DemoRoute d="M190 0 C190 36 332.5 12 332.5 96 V144" delay={2.4} duration={2.4} />
       </svg>
-      <div className="agent-providers">
-        {providers.map(([label, id]) => (
-          <div key={id}>
-            <img src={'/brand/models/' + id + '.svg'} alt="" width="20" height="20" />
-            {label}
-          </div>
-        ))}
-      </div>
+      <VenueHelp
+        label="How Venice works"
+        description="In this example, your agent uses Venice to reach DeepSeek and Qwen."
+      >
+        <img src={veniceMark} alt="Venice" width="22" height="22" />
+      </VenueHelp>
     </div>
   )
 }
@@ -410,8 +391,9 @@ export default function LoginDemo() {
     }
     preloadLending()
     preload('/brand/eth.svg', { as: 'image' })
-    for (const [name] of derivativeVenues) preload('/brand/' + name.toLowerCase() + '.svg', { as: 'image' })
-    for (const [, id] of [...models, ...providers]) preload('/brand/models/' + id + '.svg', { as: 'image' })
+    for (const name of derivativeVenues) preload('/brand/' + name.toLowerCase() + '.svg', { as: 'image' })
+    for (const [, id] of models) preload('/brand/models/' + id + '.svg', { as: 'image' })
+    preload(veniceMark, { as: 'image' })
     preload('/brand/models/anthropic.svg', { as: 'image' })
     preloadGallery()
     preloadPrivacy()

@@ -71,7 +71,6 @@ export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: 
   const ready = stage === 'ready'
   const start = !demo.chat.created && !purchased
   const destination = ready ? chatPath : chatPath + '?setup=1'
-  const title = start ? 'Try Terminal Chat' : ready ? 'Open Terminal Chat' : 'Resume Terminal Chat setup'
 
   useEffect(() => {
     if (open) openDialog(dialog.current)
@@ -79,11 +78,13 @@ export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: 
 
   return (
     <>
-      <Link className="wallet-pending chat-entry" to={start ? '/terminal?chat=1' : destination}>
-        <MessageCircle aria-hidden="true" size={17} />
-        {title}
-        <ChevronRight aria-hidden="true" size={16} />
-      </Link>
+      {(start || ready) && (
+        <Link className="wallet-pending chat-entry" to={start ? '/terminal?chat=1' : destination}>
+          <MessageCircle aria-hidden="true" size={17} />
+          {start ? 'Try Terminal Chat' : 'Open Terminal Chat'}
+          <ChevronRight aria-hidden="true" size={16} />
+        </Link>
+      )}
       {open && (
         <dialog ref={dialog} className="wallet-action wallet-deposit chat-funding" aria-labelledby="chat-funding-title"
           onClose={() => setParams(params => { params.delete('chat'); return params }, { replace: true })}

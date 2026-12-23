@@ -173,19 +173,6 @@
   text-wrap: balance;
   margin: 12px auto 28px;
 }
-.derivatives-venues {
-  display: grid;
-  grid-template-columns: repeat(2, 20%);
-  justify-content: center;
-  justify-items: center;
-}
-.derivatives-venues .demo-glow {
-  padding: 10px;
-  cursor: help;
-}
-.derivatives-venues img {
-  object-fit: contain;
-}
 .derivatives-examples {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -228,7 +215,6 @@
 .derivatives-position .position-badge {
   margin-left: auto;
 }
-.derivatives-venues img,
 .derivatives-position img {
   filter: brightness(0) invert(1);
 }
@@ -669,18 +655,8 @@
   width: 100%;
   height: 100%;
 }
-.agent-providers {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  font-weight: 510;
-}
-.agent-providers img {
-  object-fit: contain;
-  display: block;
-  margin: 0 auto 6px;
-  background: white;
-  border-radius: 3px;
-  box-shadow: 0 0 0 3px white;
+.agent-network .venue-help img {
+  opacity: 1;
 }
 @media (max-height: 700px) {
   .demo-agents p {

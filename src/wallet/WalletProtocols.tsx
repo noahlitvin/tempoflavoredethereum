@@ -61,10 +61,11 @@ type Props = {
   protocol?: Protocol
   ask: (question: string) => void
   launch: () => void
+  widget?: () => void
   close?: () => void
 }
 
-export default function WalletProtocols({ protocol, ask, launch, close }: Props) {
+export default function WalletProtocols({ protocol, ask, launch, widget, close }: Props) {
   const activeRow = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     activeRow.current?.scrollIntoView({ block: 'nearest' })
@@ -99,6 +100,7 @@ export default function WalletProtocols({ protocol, ask, launch, close }: Props)
                           <ArrowRight size={14} />{example.label}
                         </button>
                       ))}
+                      {widget && <button className="protocol-widget" onClick={widget}>Use the app<ArrowRight size={14} /></button>}
                       {protocolSites[item.name] && (
                         <button className="protocol-launch" onClick={launch} aria-haspopup="dialog">
                           Open {item.name}<ArrowUpRight size={14} />

@@ -479,14 +479,14 @@ try {
   })
   await save('login')
   await button('Pause carousel').click()
-  async function venueGlow(control, size = [72, 40]) {
+  async function venueGlow(control) {
     const glow = await control.evaluate((el) => ({
       size: [el.offsetWidth, el.offsetHeight],
       radius: getComputedStyle(el).borderRadius,
       shadow: getComputedStyle(el).boxShadow,
       mist: getComputedStyle(el, '::before').backgroundImage,
     }))
-    assert.deepEqual(glow.size, size)
+    assert.deepEqual(glow.size, [72, 40])
     assert.equal(glow.radius, '14px')
     assert.notEqual(glow.shadow, 'none')
     assert.equal(glow.mist.match(/radial-gradient/g)?.length, 2)
@@ -691,7 +691,8 @@ try {
   assert.equal(await page.locator('.lend-diagram rect').count(), 12)
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Trade perpetual futures, binary options, and event contracts on Ethereum' }).waitFor()
-  const venues = page.locator('.derivatives-venues img')
+  const derivativesHelp = button('How Meridian and Derive work')
+  const venues = derivativesHelp.locator('img')
   await venues.evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
   assert.deepEqual(await venues.evaluateAll((imgs) => imgs.map((img) => img.alt)), [
     'Meridian',
@@ -702,15 +703,13 @@ try {
     return [style.backgroundColor, style.boxShadow]
   }
   const accountPanel = await page.locator('.derivatives-examples > div').first().evaluate(panelStyle)
-  const venueBoxes = await page.locator('.derivatives-venues > div').all()
-  assert.equal(venueBoxes.length, 2)
-  for (const box of venueBoxes) assert.deepEqual(await venueGlow(box, [42, 42]), swapGlow)
+  assert.deepEqual(await venueGlow(derivativesHelp), swapGlow)
   const routes = await page.locator('.demo-derivatives .demo-routes path').evaluateAll((paths) => {
     const center = (el) => {
       const rect = el.getBoundingClientRect()
       return rect.left + rect.width / 2
     }
-    const sources = Array.from(document.querySelectorAll('.derivatives-venues img'), center)
+    const sources = Array.from(document.querySelectorAll('.demo-derivatives .venue-help img'), center)
     const accounts = Array.from(document.querySelectorAll('.derivatives-examples > div'), center)
     return paths.map((path) => {
       const x = (distance) => path.getPointAtLength(distance).matrixTransform(path.getScreenCTM()).x
@@ -742,6 +741,10 @@ try {
   assert.deepEqual(await events.locator('.derivatives-event span').allTextContents(), ['Yes', 'No'])
   await page.getByText('Go long or short with leverage or predict events.', { exact: true }).waitFor()
   await save('login-derivatives')
+  await derivativesHelp.hover()
+  assert.match(await page.getByRole('tooltip').innerText(), /Perps.*Meridian.*Predict.*Meridian and Derive/)
+  await page.keyboard.press('Escape')
+  assert.equal(await page.getByRole('tooltip').count(), 0)
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Collect and publish on Ethereum' }).waitFor()
   const art = page.locator('.nft-prints img')
@@ -810,34 +813,29 @@ try {
   await checkCaption('login-eas', 24)
   await button('Next slide').click()
   await page.getByRole('heading', { name: 'Transact with AI agents on Ethereum' }).waitFor()
-  const marks = page.locator('.agent-marks img, .agent-providers img')
-  assert.equal(await marks.count(), 6)
+  const marks = page.locator('.agent-marks img, .agent-network img')
+  assert.equal(await marks.count(), 5)
+  const veniceHelp = button('How Venice works')
+  assert.deepEqual(await venueGlow(veniceHelp), swapGlow)
+  assert.equal(await veniceHelp.locator('img').getAttribute('src'), '/brand/models/venice.svg')
   const inference = await page.locator('.agent-network path').evaluateAll((paths) => {
-    const targets = document.querySelectorAll('.agent-providers img, .agent-marks img')
-    const center = (el) => {
-      const rect = el.getBoundingClientRect()
-      return rect.left + rect.width / 2
-    }
-    const ports = [
-      center(document.querySelector('.agent-label')),
-      ...Array.from(targets, center),
-    ]
+    const targets = document.querySelectorAll('.agent-label, .agent-network button, .agent-marks img')
+    const ports = Array.from(targets, (el) => el.getBoundingClientRect())
     return paths.map((path) =>
-      [0, path.getTotalLength()].map((distance) => {
-        const x = path.getPointAtLength(distance).matrixTransform(path.getScreenCTM()).x
-        return ports.findIndex((port) => Math.abs(port - x) < 0.5)
+      [0, path.getTotalLength()].map((distance, end) => {
+        const { x, y } = path.getPointAtLength(distance).matrixTransform(path.getScreenCTM())
+        return ports.findIndex((rect) =>
+          Math.abs(rect.left + rect.width / 2 - x) < 0.5 && Math.abs((end ? rect.top : rect.bottom) - y) < 10,
+        )
       }),
     )
   })
   assert.deepEqual(inference, [
-    [0, 3],
     [0, 1],
+    [0, 2],
     [1, 3],
     [1, 4],
-    [0, 6],
-    [0, 2],
-    [2, 6],
-    [2, 5],
+    [0, 5],
   ])
   assert.deepEqual(await page.locator('.agent-marks > div').allTextContents(), [
     'Claude',
@@ -845,7 +843,6 @@ try {
     'Qwen',
     'GPT',
   ])
-  assert.deepEqual(await page.locator('.agent-providers > div').allTextContents(), ['OpenRouter', 'Venice'])
   await page.getByText('Qwen', { exact: true }).waitFor()
   const agentLabel = page.locator('.agent-label')
   assert.equal(await agentLabel.innerText(), 'Your agent')

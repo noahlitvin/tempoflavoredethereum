@@ -108,6 +108,13 @@
 }
 .protocol-details button svg { flex: none; color: var(--muted) }
 .protocol-details button:hover { background: var(--surface-hover); color: var(--text) }
+.protocol-details .protocol-widget {
+  color: #f1ecff;
+  border-color: #ab94ff54;
+  background: linear-gradient(110deg, #432e72, #30274c);
+  box-shadow: 0 0 18px #905eff30;
+}
+.protocol-details .protocol-widget:hover { background: #49347a }
 .protocol-details .protocol-launch {
   background: #f5f5f5;
   color: #111;

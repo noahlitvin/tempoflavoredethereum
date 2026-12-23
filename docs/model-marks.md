@@ -1,6 +1,6 @@
 # Login carousel artwork
 
-The login preview uses local copies of seven SVGs in [public/brand/models](../public/brand/models/). These examples identify products and providers. The preview has no model integrations and implies no endorsement. The trademarks belong to their respective owners.
+The login preview uses six of the seven SVGs in [public/brand/models](../public/brand/models/). OpenRouter is retained for reference. These examples identify products and providers. The preview has no model integrations and implies no endorsement. The trademarks belong to their respective owners.
 
 | File | Artwork | Source |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Layers, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
+import { Layers, SlidersHorizontal, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
@@ -27,6 +27,21 @@ const models = [
 
 type Turn = { protocol?: Protocol; question: string; answer: string; model: string; swap?: SwapRequest }
 
+const protocols = Object.values(groups).flat()
+const auction = /\bauctions?\b|\bsolvers?\b/i
+
+// The directory controls browsing only. Resolve examples even when they omit a name.
+function skillFor(question: string, swap?: SwapRequest) {
+  const example = protocols.find(({ name }) =>
+    protocolSkills[name].examples.some(item => item.question === question))
+  if (example) return example
+  const words = ' ' + question.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '
+  const named = protocols.find(({ name }) =>
+    words.includes(' ' + name.toLowerCase() + ' ') || words.includes(' ' + name.toLowerCase().replaceAll(' ', '') + ' '))
+  if (named) return named
+  if (swap || auction.test(question)) return protocols.find(item => item.name === 'CoW Swap')
+}
+
 function parseSwap(question: string): SwapRequest | undefined {
   const text = question.toUpperCase().replace(/(\d),(?=\d{3}\b)/g, '$1')
   const match = text.match(/(?:^|\s|\$)(\d{1,10}(?:\.\d{1,8})?|\.\d{1,8})\s*(USDC|ETH)\b/)
@@ -39,7 +54,7 @@ function parseSwap(question: string): SwapRequest | undefined {
 
 function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
   const { examples } = protocolSkills[protocol.name]
-  const explainAuction = protocol.name === 'CoW Swap' && /\bauctions?\b|\bsolvers?\b/i.test(question)
+  const explainAuction = protocol.name === 'CoW Swap' && auction.test(question)
   if (swap) {
     const { sell, amount } = swap
     const buy = sell === 'ETH' ? 'USDC' : 'ETH'
@@ -69,6 +84,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   const ready = demo.chat.stage === 'ready'
   const [model, setModel] = useState(models[0])
   const [turns, setTurns] = useState<Turn[]>([])
+  const [draft, setDraft] = useState('')
   const [opened, setOpened] = useState<Protocol>()
   const appOpen = !!opened && opened === protocol
   const setAppOpen = (open: boolean) => setOpened(open ? protocol : undefined)
@@ -80,18 +96,19 @@ export default function ProtocolChat({ protocol, demo, overview }: {
   const compact = useMedia('(max-width: 800px), (min-width: 941px) and (max-width: 1050px)')
   const warning = useRef<HTMLDialogElement>(null)
   const llama = protocol?.name === 'LlamaSwap'
-  const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
-  const skill = protocol && protocolSkills[protocol.name]
-  const prompt = `You are the ${protocol?.name} assistant in an Ethereum wallet. ${skill?.instruction} Use illustrative data only. Never request secrets, sign transactions or claim a transaction succeeded.`
+  const harness = useRef<HTMLDialogElement>(null)
+  const [balances, setBalances] = useState(false)
+  const [proposals, setProposals] = useState(true)
+  const prompt = [
+    'You are the Ethereum assistant in Terminal. Use the protocol skills relevant to each request.',
+    'Ask for clarification if the user’s intent is unclear.',
+    balances ? 'Use the selected account’s balances when relevant.' : 'Do not include wallet balances.',
+    proposals ? 'Offer supported swaps for review.' : 'Do not propose transactions.',
+    'Use illustrative data only. Never request secrets, sign transactions or claim a transaction succeeded.',
+  ].join(' ')
   const empty = !turns.length
-  const skillButton = (
-    <button popoverTarget="chat-skill" className="chat-skill">
-      <i />Skill loaded<ChevronDown size={14} />
-    </button>
-  )
-
   useLayoutEffect(() => {
     const log = messages.current
     if (log) log.scrollTop = log.scrollHeight
@@ -106,12 +123,19 @@ export default function ProtocolChat({ protocol, demo, overview }: {
       if (!ready) showSetup(true)
       return
     }
-    const words = ' ' + question.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '
-    const context = protocol ?? Object.values(groups).flat().find(item =>
-      words.includes(' ' + item.name.toLowerCase() + ' '))
-    const swap = context?.name === 'CoW Swap' ? parseSwap(question) : undefined
-    const answer = context ? reply(context, question, swap)
-      : 'Choose a protocol to load its skill and try an example. For a swap quote, try “Swap 0.1 ETH for USDC on CoW Swap.”'
+    const request = parseSwap(question)
+    const context = skillFor(question, request)
+    const swap = context?.name === 'CoW Swap' ? request : undefined
+    let answer = context ? reply(context, question, swap)
+      : 'This preview supports example prompts from all protocols. For a swap quote, try “Swap 0.1 ETH for USDC on CoW Swap.”'
+    if (balances && swap) {
+      const available = demo.assets.find(asset => !asset.network && asset.symbol === swap.sell)?.amount ?? 0
+      answer += ` ${demo.account.name} has ${units(available)} ${swap.sell} on Ethereum mainnet.`
+    } else if (!context && /\b(my balance|balances?|holdings|what do i own)\b/i.test(question)) {
+      answer = balances
+        ? `${demo.account.name} holds ${usd(demo.total)} in this demo account.`
+        : 'Turn on “Include balances” in Harness settings to ask about your account.'
+    }
     setTurns(previous => [...previous, { protocol: context, question, answer, model: model.name, swap }])
     setDraft('')
   }
@@ -122,6 +146,8 @@ export default function ProtocolChat({ protocol, demo, overview }: {
         {!appOpen && (!compact || browse) && (
           <aside className="protocol-browser">
             <WalletProtocols protocol={protocol} ask={send}
+              widget={protocol?.name === 'CoW Swap' ? () => setAppOpen(true)
+                : llama && !demo.simulation ? () => openDialog(warning.current) : undefined}
               close={compact ? () => setBrowse(false) : undefined} launch={() => openDialog(external.current)} />
           </aside>
         )}
@@ -177,6 +203,10 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                 <img src="/brand/models/venice.svg" alt="" />
                 <span>Venice</span> {model.name}<ChevronDown size={14} />
               </button>
+              <button className="chat-settings" aria-label="Harness settings" data-tooltip="Harness settings"
+                aria-haspopup="dialog" onClick={() => openDialog(harness.current)}>
+                <SlidersHorizontal size={16} />
+              </button>
               <div popover="auto" id="chat-models" className="chat-popup">
                 <small>Venice models</small>
                 {models.map(item => (
@@ -204,28 +234,15 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             </div>
           </header>
           <div className="chat-context">
-            {compact && !empty && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
-            {!empty && <>
-              {protocol && <><span>{protocol.name}</span>{skillButton}</>}
-              <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
-                setTurns([])
-                setDraft('')
-                input.current?.focus()
-              }}><SquarePen size={17} /></button>
-            </>}
+            {compact && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
+            {!empty && <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
+              setTurns([])
+              setDraft('')
+              input.current?.focus()
+            }}><SquarePen size={17} /></button>}
           </div>
           {empty ? (
-            <section className="chat-welcome">
-              {protocol ? <>
-                <ProtocolIcon icon={protocol.icon} />
-                <h1>{protocol.name}</h1>
-                <div className="chat-intro">{skillButton}</div>
-              </> : <>
-                <img className="chat-eth" src="/brand/eth.svg" alt="" />
-                <h1>What would you like to do?</h1>
-                <div className="chat-intro"><p>Choose a protocol or ask a question.</p></div>
-              </>}
-            </section>
+            <h1 className="chat-welcome">What would you like to do?</h1>
           ) : (
             <div className="chat-log" role="log" aria-label="Conversation" ref={messages}>
               {turns.map((turn, index) => (
@@ -238,7 +255,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                       <span>{turn.model}</span>
                       <p>{turn.answer}</p>
                       <div className="chat-answer-actions">
-                        {turn.swap && <StageSwap demo={demo} {...turn.swap} />}
+                        {proposals && turn.swap && <StageSwap demo={demo} {...turn.swap} />}
                         <Copy value={turn.answer} />
                       </div>
                     </div>
@@ -250,7 +267,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           <div className="chat-controls">
             <form onSubmit={event => { event.preventDefault(); send(draft) }}>
               <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-                placeholder={protocol ? 'Ask about ' + protocol.name + '…' : 'Ask about Ethereum…'}
+                placeholder="Ask about Ethereum…"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -265,15 +282,6 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                 <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
               </div>
             </form>
-            <div className="chat-examples">
-              {(protocol?.name === 'CoW Swap' || (llama && !demo.simulation)) && !appOpen && (
-                <button className="chat-launch" aria-haspopup={llama ? 'dialog' : undefined}
-                  onClick={() => llama ? openDialog(warning.current) : setAppOpen(true)}>
-                  Use the app<ArrowUpRight size={14} />
-                </button>
-              )}
-              {compact && <button onClick={() => setBrowse(true)}>{protocol ? 'Examples and links' : 'Browse protocols'}</button>}
-            </div>
           </div>
         </div>
       </div>
@@ -281,11 +289,50 @@ export default function ProtocolChat({ protocol, demo, overview }: {
         showSetup(false)
         requestAnimationFrame(() => input.current?.focus())
       }} />}
-      {protocol && <section popover="auto" id="chat-skill" className="chat-popup">
-        <header><ProtocolIcon icon={protocol.icon} /><strong>{protocol.name} skill</strong><Copy value={prompt} /></header>
-        <small>System prompt</small>
-        <p>{prompt}</p>
-      </section>}
+      <dialog className="chat-harness" ref={harness} aria-labelledby="harness-heading"
+        onClick={event => { if (event.target === event.currentTarget) harness.current?.close() }}>
+        <div>
+          <header>
+            <h2 id="harness-heading">Harness settings</h2>
+            <button aria-label="Close" onClick={() => harness.current?.close()}><X size={18} /></button>
+          </header>
+          <p>Venice · {model.name}</p>
+          <section>
+            <strong>Skills and context</strong>
+            <p>This chat has skills and context for all {protocols.length} listed protocols. Ask about any of them without switching chats or selecting one first.</p>
+            <details className="harness-skills">
+              <summary>Protocol skills</summary>
+              {protocols.map(item => (
+                <details key={item.name} name="protocol-skill">
+                  <summary><ProtocolIcon icon={item.icon} />{item.name}<ChevronDown size={14} /></summary>
+                  <p>{protocolSkills[item.name].instruction}</p>
+                </details>
+              ))}
+            </details>
+            <details>
+              <summary>System prompt</summary>
+              <div><p>{prompt}</p><Copy value={prompt} /></div>
+            </details>
+          </section>
+          <div className="harness-option">
+            <div>
+              <strong>Include balances</strong>
+              <p>Use {demo.account.name}’s balance in replies and swap estimates.</p>
+            </div>
+            <button role="switch" className="wallet-switch" aria-label="Include balances"
+              aria-checked={balances} onClick={() => setBalances(!balances)} />
+          </div>
+          <div className="harness-option">
+            <div>
+              <strong>Transaction proposals</strong>
+              <p>Show an option to send CoW Swap quotes to Activity for your approval.</p>
+            </div>
+            <button role="switch" className="wallet-switch" aria-label="Transaction proposals"
+              aria-checked={proposals} onClick={() => setProposals(!proposals)} />
+          </div>
+          <footer>Messages and settings reset when you leave Protocols. This preview runs locally and sends nothing to Venice.</footer>
+        </div>
+      </dialog>
     </div>
   )
 }
