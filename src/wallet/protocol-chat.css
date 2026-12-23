@@ -125,7 +125,6 @@
 #chat-models img { filter: brightness(0) invert(1) }
 .chat-answer strong { font-weight: 530 }
 .chat-welcome {
-  text-wrap: balance;
   margin: auto auto 28px;
   text-align: center;
   padding-top: 16px;
@@ -248,7 +247,7 @@
     #chat-models { top: calc(anchor(bottom, 197px) + 7px); left: anchor(left, 16px) }
   }
   .chat-log article { font-size: 15px }
-  .chat-welcome { margin-bottom: 22px; font-size: 26px }
+  .chat-welcome { margin-bottom: 22px; font-size: min(26px, 8.4cqi) }
   .chat-controls form { padding: 12px 10px 10px 14px }
 }
 @media (max-width: 405px) {
