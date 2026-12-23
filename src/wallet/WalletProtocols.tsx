@@ -93,7 +93,7 @@ export default function WalletProtocols() {
             <h2>{label}</h2>
             <div>
               {matches.map(protocol => (
-                <Link key={protocol.name} to={'/wallet/protocols/' + protocolSlug(protocol)}>
+                <Link key={protocol.name} to={'/terminal/protocols/' + protocolSlug(protocol)}>
                   <ProtocolIcon icon={protocol.icon} />
                   {protocol.name}
                   <ChevronRight size={15} />

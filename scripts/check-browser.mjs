@@ -591,7 +591,7 @@ try {
   assert.ok(await switchToPrivy.evaluate((el) => document.activeElement === el))
   const toast = page.locator('.preview-toast > div')
   assert.equal(await toast.count(), 0)
-  assert.equal(await page.locator('a[href^="/wallet"]').count(), 0)
+  assert.equal(await page.locator('a[href^="/wallet"], a[href^="/terminal"]').count(), 0)
   const form = page.locator('.login-form')
   const before = await form.boundingBox()
   for (const method of ['Google', 'email', 'mobile']) {
@@ -1100,7 +1100,7 @@ try {
 
   // The standalone demo is available only by direct URL.
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await open('/wallet')
+  await open('/terminal')
   await page.getByRole('heading', { name: 'Wallet balance', exact: true }).waitFor()
   await save('wallet')
   await page.setViewportSize({ width: 390, height: 844 })
@@ -1129,8 +1129,8 @@ try {
   }
   await open('/')
   await button('Explorer').waitFor()
-  assert.equal(await page.locator('a[href^="/wallet"]').count(), 0)
-  await open('/wallet')
+  assert.equal(await page.locator('a[href^="/wallet"], a[href^="/terminal"]').count(), 0)
+  await open('/terminal')
   await page.locator('.portfolio-entry').first().waitFor()
   assert.match(await page.locator('.portfolio-entry').first().innerText(), /0\.1 ETH/)
   await page.locator('.portfolio-activity a').click()
@@ -1142,7 +1142,7 @@ try {
   await button('Open menu').click()
   await link('Log out').click()
   await filter.waitFor()
-  await open('/wallet')
+  await open('/terminal')
   await page.locator('.portfolio-entry').first().waitFor()
   assert.match(await page.locator('.portfolio-entry').first().innerText(), /0\.42 ETH/)
   assert.deepEqual(walletRequests, [])

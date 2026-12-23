@@ -65,7 +65,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
             </button>
           </>
         )}
-        <Link replace to="/wallet/apps">{approved ? 'Back to apps' : 'Cancel'}</Link>
+        <Link replace to="/terminal/apps">{approved ? 'Back to apps' : 'Cancel'}</Link>
       </div>
     </main>
   )

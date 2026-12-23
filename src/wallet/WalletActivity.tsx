@@ -202,7 +202,7 @@ export default function WalletActivity({ entries, home, changes = [] }: {
 
   return (
     <section className="portfolio-panel portfolio-activity" aria-label="Wallet activity">
-      {home && <h2><Link to="/wallet/activity">Activity</Link></h2>}
+      {home && <h2><Link to="/terminal/activity">Activity</Link></h2>}
       <div className="wallet-activity-tools">
         <button popoverTarget={id} onClick={event => {
           const rect = event.currentTarget.getBoundingClientRect()

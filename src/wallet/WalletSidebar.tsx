@@ -7,18 +7,19 @@ import { accountName } from './wallet-data'
 import './wallet-sidebar.css'
 
 const pages = [
-  { label: 'Home', icon: House, path: '/wallet' },
-  { label: 'Activity', icon: Clock, path: '/wallet/activity' },
-  { label: 'Assets', icon: Wallet, path: '/wallet/assets' },
-  { label: 'Protocols', icon: Layers, path: '/wallet/protocols' },
-  { label: 'Apps', icon: LayoutGridCircles, path: '/wallet/apps' },
-  { label: 'Settings', icon: Settings, path: '/wallet/settings' },
+  { label: 'Home', icon: House, path: '/terminal' },
+  { label: 'Activity', icon: Clock, path: '/terminal/activity' },
+  { label: 'Assets', icon: Wallet, path: '/terminal/assets' },
+  { label: 'Protocols', icon: Layers, path: '/terminal/protocols' },
+  { label: 'Apps', icon: LayoutGridCircles, path: '/terminal/apps' },
+  { label: 'Settings', icon: Settings, path: '/terminal/settings' },
 ]
 
 function WalletLogo() {
   return (
-    <Link to="/" className="wallet-logo" aria-label="Ethereum explorer home">
+    <Link to="/terminal" className="wallet-logo">
       <img src="/brand/eth.svg" width="17" height="27" alt="" />
+      Terminal
     </Link>
   )
 }
@@ -39,7 +40,7 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
       </header>
       <nav aria-label="Wallet">
         {pages.map(({ label, icon: Icon, path }) => (
-          <NavLink key={path} to={path} end={path === '/wallet'}>
+          <NavLink key={path} to={path} end={path === '/terminal'}>
             <Icon size={20} strokeWidth={1.45} />
             {label}
           </NavLink>
@@ -50,7 +51,7 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
           <strong>Let your agent pay</strong>
           <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
           <p>Connect Claude, Codex or Cursor to pay within limits you approve.</p>
-          <Link to="/wallet/apps?connect=1">Connect app</Link>
+          <Link to="/terminal/apps?connect=1">Connect app</Link>
         </div>
       )}
       {mobile ? (

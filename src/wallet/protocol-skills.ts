@@ -15,7 +15,7 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
       {
         label: 'Explain auctions',
         question: 'How does a CoW Swap batch auction work?',
-        answer: 'Imagine you want ETH and another trader wants USDC. Solvers compete to match your orders, using liquidity pools for any remainder. The auction picks a winning settlement for the batch.',
+        answer: 'Solvers compete to fill your order alongside others in the batch. They can match you with traders going the other way or use liquidity pools. The winning settlement determines what you receive after fees.',
       },
     ],
   },

@@ -7,7 +7,7 @@
   padding: 20px var(--wallet-gap) 70px;
   overflow: auto;
 }
-.protocol-chat button, .chat-toolbar a {
+:where(.protocol-chat) button, .chat-toolbar a {
   background: transparent;
   border: 0;
   padding: 0;
@@ -44,7 +44,17 @@
   color: #555;
   margin-right: 9px;
 }
-.chat-tools { margin-left: auto }
+.chat-tools { margin-left: auto; gap: 16px }
+.chat-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: help;
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.chat-budget span span { color: var(--muted) }
 .chat-tools > button, .chat-toolbar .chat-reset {
   font-size: 13px;
   background: #252525;
@@ -60,6 +70,18 @@
 .chat-tools img { width: 16px; height: 16px; object-fit: contain }
 .chat-model img { filter: brightness(0) invert(1) }
 .chat-model span { margin-right: 4px; border-right: 1px solid #444; padding-right: 10px }
+.protocol-chat .chat-skill {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chat-skill:hover, .chat-skill:focus-visible {
+  background: var(--surface);
+  color: var(--text);
+}
 .chat-skill i {
   width: 6px;
   height: 6px;
@@ -84,7 +106,12 @@
   .chat-model { anchor-name: --chat-model-button }
   .chat-skill { anchor-name: --chat-skill-button }
   #chat-models { position-anchor: --chat-model-button }
-  #chat-skill { position-anchor: --chat-skill-button }
+  #chat-skill {
+    position-anchor: --chat-skill-button;
+    top: calc(anchor(bottom, 54px) + 6px);
+    right: clamp(16px, anchor(right, 16px), 100vw - 370px);
+    position-try-fallbacks: flip-block;
+  }
   .chat-popup {
     top: calc(anchor(bottom, 54px) + 7px);
     right: anchor(right, var(--wallet-gap));
@@ -133,7 +160,20 @@
   line-height: 1.25;
   margin: 0;
 }
-.chat-welcome p { margin: 7px 0 0; font-size: 15px; color: var(--muted) }
+.chat-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+.chat-intro p { margin: 0; font-size: 15px; color: var(--muted) }
+.chat-intro .chat-skill::before {
+  content: '';
+  height: 14px;
+  width: 1px;
+  background: #414141;
+  margin-right: 6px;
+}
 .chat-controls, .chat-log article {
   width: min(100%, var(--chat-width));
   margin-inline: auto;
@@ -229,28 +269,122 @@
   .protocol-chat { margin: 0; height: calc(100dvh - 56px); padding-top: 0 }
   .chat-popup { inset: 100px 16px auto auto }
 }
-@media (max-width: 670px) {
+@media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
   .chat-toolbar { flex-wrap: wrap; gap: 6px }
   .chat-toolbar h1 { flex: 1; font-size: 14px }
   .chat-toolbar .chat-reset { margin-left: auto }
-  .chat-tools { order: 1; flex-basis: 100%; gap: 6px }
+  .chat-tools { order: 1; flex-basis: 100%; gap: 6px; justify-content: space-between }
+  .chat-budget { font-size: 12px; gap: 4px }
   .chat-tools > button { font-size: 12px; height: 36px; padding: 0 9px; gap: 5px }
   .chat-model span { padding-right: 7px; margin-right: 2px }
   .chat-popup { top: 140px }
   #chat-models { left: 16px; right: auto }
   .chat-log article { font-size: 15px }
   .chat-welcome h1 { font-size: 26px }
-  .chat-welcome p { font-size: 14px }
+  .chat-intro { flex-direction: column; gap: 4px }
+  .chat-intro p { font-size: 14px }
+  .chat-intro .chat-skill::before { display: none }
   .chat-welcome { margin-bottom: 22px }
   .chat-controls form { padding: 12px 10px 10px 14px }
   .chat-examples { gap: 6px; margin-top: 10px }
   .chat-examples button { font-size: 12px; padding: 7px 10px }
   .chat-examples svg { display: none }
 }
-@media (max-width: 385px) {
+@media (max-width: 405px) {
   .chat-model span { display: none }
   .chat-tools > button { padding-inline: 6px }
+  .chat-toolbar .chat-skill { font-size: 12px; padding-inline: 3px; gap: 4px }
+  .protocol-chat:not(.chat-empty) .chat-toolbar a { font-size: 0; gap: 0; width: 28px }
+  .chat-toolbar h1::before { display: none }
 }
 @media (max-width: 350px) {
-  .chat-tools > button { font-size: 11px }
+  .chat-tools > button, .chat-budget { font-size: 11px }
+}
+.chat-workspace {
+  flex: 1;
+  display: flex;
+  gap: clamp(18px, 2.5vw, 48px);
+  min-height: 0;
+}
+.chat-thread:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  overflow: auto;
+}
+.chat-examples .chat-launch {
+  color: #f1ecff;
+  border-color: #ab94ff54;
+  background: linear-gradient(110deg, #432e72, #30274c);
+  box-shadow: 0 0 18px #905eff30, inset 0 1px #ffffff12;
+}
+.chat-examples .chat-launch:hover {
+  background: #49347a;
+  box-shadow: 0 0 22px #905eff55;
+}
+.chat-launch svg { color: inherit }
+.chat-app {
+  width: min(43%, 390px);
+  max-height: 100%;
+  align-self: center;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  padding: 18px;
+}
+.chat-app > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.chat-app > header strong { font-size: 16px; font-weight: 500; letter-spacing: -.03em }
+.chat-app > header button {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.chat-app > header button:hover { background: var(--surface-hover) }
+.chat-app .chat-external {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chat-app .chat-external:hover { color: var(--text) }
+.chat-warning {
+  width: min(410px, 100% - 32px);
+  padding: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.chat-warning::backdrop { background: #0009; backdrop-filter: blur(4px) }
+.chat-warning > div { padding: 24px }
+.chat-warning h2 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.035em }
+.chat-warning p { line-height: 1.55; color: var(--muted); margin: 10px 0 22px }
+.chat-warning strong { color: var(--text); font-weight: 500 }
+.chat-warning footer { display: flex; gap: 8px }
+.chat-warning button, .chat-warning a {
+  background: var(--surface-hover);
+  flex: 1;
+  border-radius: 11px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.chat-warning a { background: #f5f5f5; color: var(--bg); text-decoration: none }
+.chat-warning footer > :hover { opacity: .85 }
+@media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
+  .chat-app { width: min(100%, 400px); margin-inline: auto; padding: 14px }
+  .chat-examples .chat-launch { padding-inline: 12px }
 }

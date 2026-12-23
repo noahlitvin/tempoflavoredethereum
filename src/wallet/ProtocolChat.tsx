@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen } from 'lucide-react'
+import { ArrowLeft, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
+import { openDialog } from '../openDialog'
+import { useMedia } from '../useMedia'
+import SwapPreview from './SwapPreview'
 import { Copy } from '../shared'
 import { ProtocolIcon, type Protocol } from './WalletProtocols'
 import { protocolSkills } from './protocol-skills'
@@ -37,12 +40,20 @@ function reply(protocol: Protocol, question: string) {
 export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
   const [model, setModel] = useState(models[0])
   const [turns, setTurns] = useState<Turn[]>([])
+  const [appOpen, setAppOpen] = useState(false)
+  const compact = useMedia('(max-width: 800px), (min-width: 941px) and (max-width: 1050px)')
+  const warning = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
   const skill = protocolSkills[protocol.name]
   const prompt = `You are the ${protocol.name} assistant in an Ethereum wallet. ${skill.instruction} Use illustrative data only. Never request secrets, sign transactions or claim a transaction succeeded.`
   const empty = !turns.length
+  const skillButton = (
+    <button popoverTarget="chat-skill" className="chat-skill">
+      <i />Skill loaded<ChevronDown size={14} />
+    </button>
+  )
 
   useLayoutEffect(() => {
     const log = messages.current
@@ -59,8 +70,8 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
   return (
     <main id="explorer-content" className={'protocol-chat' + (empty ? ' chat-empty' : '')}>
       <header className="chat-toolbar">
-        <Link to="/wallet/protocols"><ArrowLeft size={16} />Protocols</Link>
-        {!empty && <h1>{protocol.name}</h1>}
+        <Link to="/terminal/protocols"><ArrowLeft size={16} />Protocols</Link>
+        {!empty && <><h1>{protocol.name}</h1>{skillButton}</>}
         <div className="chat-tools">
           <button popoverTarget="chat-models" className="chat-model">
             <img src="/brand/models/venice.svg" alt="" />
@@ -78,14 +89,10 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
               </button>
             ))}
           </div>
-          <button popoverTarget="chat-skill" className="chat-skill">
-            <i />Skill loaded<ChevronDown size={14} />
-          </button>
-          <section popover="auto" id="chat-skill" className="chat-popup">
-            <header><ProtocolIcon icon={protocol.icon} /><strong>{protocol.name} skill</strong><Copy value={prompt} /></header>
-            <small>System prompt</small>
-            <p>{prompt}</p>
-          </section>
+          <span className="chat-budget" tabIndex={0} data-tooltip="Demo inference budget for Venice. No funds are spent.">
+            <img src="/brand/tokens/USDC.png" alt="" />
+            <span>5.00 USDC <span>on Base</span></span>
+          </span>
         </div>
         {!empty && (
           <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
@@ -95,55 +102,97 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
           }}><SquarePen size={17} /></button>
         )}
       </header>
-      {empty ? (
-        <section className="chat-welcome">
-          <ProtocolIcon icon={protocol.icon} />
-          <h1>{protocol.name}</h1>
-          <p>{protocol.summary}</p>
-        </section>
-      ) : (
-        <div className="chat-log" role="log" aria-label="Conversation" ref={messages}>
-          {turns.map((turn, index) => (
-            <article key={index}>
-              <p className="chat-question">{turn.question}</p>
-              <div className="chat-answer">
-                <ProtocolIcon icon={protocol.icon} />
-                <div>
-                  <strong>{protocol.name}</strong>
-                  <span>{turn.model}</span>
-                  <p>{turn.answer}</p>
-                  <Copy value={turn.answer} />
-                </div>
+      <div className="chat-workspace">
+        <div className="chat-thread" hidden={appOpen && compact}>
+          {empty ? (
+            <section className="chat-welcome">
+              <ProtocolIcon icon={protocol.icon} />
+              <h1>{protocol.name}</h1>
+              <div className="chat-intro"><p>{protocol.summary}</p>{skillButton}</div>
+            </section>
+          ) : (
+            <div className="chat-log" role="log" aria-label="Conversation" ref={messages}>
+              {turns.map((turn, index) => (
+                <article key={index}>
+                  <p className="chat-question">{turn.question}</p>
+                  <div className="chat-answer">
+                    <ProtocolIcon icon={protocol.icon} />
+                    <div>
+                      <strong>{protocol.name}</strong>
+                      <span>{turn.model}</span>
+                      <p>{turn.answer}</p>
+                      <Copy value={turn.answer} />
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="chat-controls">
+            <form onSubmit={event => { event.preventDefault(); send(draft) }}>
+              <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
+                placeholder={'Ask about ' + protocol.name + '…'}
+                onChange={event => setDraft(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    send(draft)
+                  }
+                }} />
+              <div>
+                <small>Simulated replies</small>
+                <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
               </div>
-            </article>
-          ))}
-        </div>
-      )}
-      <div className="chat-controls">
-        <form onSubmit={event => { event.preventDefault(); send(draft) }}>
-          <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-            placeholder={'Ask about ' + protocol.name + '…'}
-            onChange={event => setDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                send(draft)
-              }
-            }} />
-          <div>
-            <small>Simulated replies</small>
-            <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
+            </form>
+            <div className="chat-examples">
+              {protocol.name === 'CoW Swap' && !appOpen && (
+                <button className="chat-launch" onClick={() => setAppOpen(true)}>
+                  Use the app<ArrowUpRight size={14} />
+                </button>
+              )}
+              {skill.examples.map(example => (
+                <button key={example.question} onClick={() => send(example.question)}
+                  data-tooltip={example.question}>
+                  {example.label}<ArrowUpRight size={14} />
+                </button>
+              ))}
+            </div>
           </div>
-        </form>
-        <div className="chat-examples">
-          {skill.examples.map(example => (
-            <button key={example.question} onClick={() => send(example.question)}
-              data-tooltip={example.question}>
-              {example.label}<ArrowUpRight size={14} />
-            </button>
-          ))}
         </div>
+        {protocol.name === 'CoW Swap' && (
+          <aside className="chat-app" aria-label="CoW Swap app" hidden={!appOpen}>
+            <header>
+              <ProtocolIcon icon={protocol.icon} />
+              <strong>CoW Swap</strong>
+              <button aria-label="Close app" onClick={() => setAppOpen(false)}><X size={17} /></button>
+            </header>
+            <SwapPreview onAsk={question => {
+              send(question)
+              if (compact) setAppOpen(false)
+            }} />
+            <button className="chat-external" onClick={() => openDialog(warning.current)}>
+              Open swap.cow.fi <ArrowUpRight size={14} />
+            </button>
+            <dialog className="chat-warning" ref={warning} aria-labelledby="external-heading"
+              onClick={event => { if (event.target === event.currentTarget) warning.current?.close() }}>
+              <div>
+                <h2 id="external-heading">Leaving Terminal</h2>
+                <p>You’re opening <strong>swap.cow.fi</strong> in a new tab. Check the address before connecting your wallet and review each request before signing.</p>
+                <footer>
+                  <button onClick={() => warning.current?.close()}>Cancel</button>
+                  <a href="https://swap.cow.fi/" target="_blank" rel="noopener noreferrer"
+                    onClick={() => warning.current?.close()}>Continue <ArrowUpRight size={15} /></a>
+                </footer>
+              </div>
+            </dialog>
+          </aside>
+        )}
       </div>
+      <section popover="auto" id="chat-skill" className="chat-popup">
+        <header><ProtocolIcon icon={protocol.icon} /><strong>{protocol.name} skill</strong><Copy value={prompt} /></header>
+        <small>System prompt</small>
+        <p>{prompt}</p>
+      </section>
     </main>
   )
 }

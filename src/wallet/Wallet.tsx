@@ -70,7 +70,7 @@ function Collectibles({ compact }: { compact?: boolean }) {
   return (
     <section className="portfolio-art portfolio-panel">
       {compact
-        ? <header><h2>Collectibles</h2><Link to="/wallet/assets/collectibles">View all <ChevronRight /></Link></header>
+        ? <header><h2>Collectibles</h2><Link to="/terminal/assets/collectibles">View all <ChevronRight /></Link></header>
         : <header><h2>Collectibles</h2><small>Demo collection</small></header>}
       <div>
         {art.slice(0, compact ? 4 : art.length).map(([slug, name]) => (
@@ -118,8 +118,15 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const [params, setParams] = useSearchParams()
   const available = agents.filter(agent => !demo.access.active.has(agent.name))
   const history = params.has('history')
-  const connecting = available.length > 0 && (params.has('connect') || !demo.access.active.size && !history)
+  const firstApp = !demo.access.active.size && !history
+  const connecting = available.length > 0 && params.has('connect') && !firstApp
   const showActive = () => setParams({}, { replace: true })
+  const setConnecting = (open: boolean) => {
+    const next = new URLSearchParams(params)
+    if (open) next.set('connect', '1')
+    else next.delete('connect')
+    setParams(next, { replace: true })
+  }
   const holdingsProps = {
     assets, total, hidden,
     toggle: () => hide(!hidden),
@@ -135,8 +142,8 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
         <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
         <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
         <button className="wallet-add" popoverTarget="wallet-funding"><Plus />Add funds</button>
-        {view === 'apps' && !connecting && available.length > 0 && (
-          <button className="wallet-connect" onClick={() => setParams({ connect: '1' }, { replace: true })}>
+        {view === 'apps' && !firstApp && available.length > 0 && (
+          <button className="wallet-connect" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
             <LinkIcon />Connect app
           </button>
         )}
@@ -151,12 +158,13 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
             <button aria-pressed={!history} onClick={showActive}>Active</button>
             <button aria-pressed={history} onClick={() => setParams({ history: '1' }, { replace: true })}>History</button>
           </div>
-          {connecting ? (
+          {firstApp ? (
             <>
-              <ConnectApp available={available} cancel={demo.access.active.size ? showActive : undefined} />
+              <ConnectApp available={available} />
               <AgentServices />
             </>
           ) : <AccessKeys history={history} access={demo.access} />}
+          {connecting && <ConnectApp available={available} cancel={() => setConnecting(false)} />}
         </>
       )}
       {view === 'assets' && (

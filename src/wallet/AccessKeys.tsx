@@ -16,12 +16,12 @@ const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
 type PermissionProps = { name: string; limit: number; time: number; save: Save }
 
 function Permission({ name, limit, time, save }: PermissionProps) {
-  const [expanded, expand] = useState(true)
   const sample = name === sampleApp
+  const [expanded, expand] = useState(!sample)
   const key = appKey(name, time)
   const expires = time + durationDays * 86_400_000
   const limits = sample
-    ? [{ token: 'USDC', spent: 0.36, cap: limit }, { token: 'USDS', spent: 0, cap: 100 }]
+    ? [{ token: 'USDC', spent: 0.46, cap: limit }, { token: 'USDS', spent: 0, cap: 100 }]
     : [{ token: 'USDC', spent: 0, cap: limit }]
   const spent = limits.reduce((total, item) => total + item.spent, 0)
   const [mode, setMode] = useState<'view' | 'edit' | 'revoke'>('view')

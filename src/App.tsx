@@ -15,7 +15,7 @@ const WalletApp = lazy(() => import('./wallet/WalletApp'))
 
 // Only a new pathname swaps the page. Keep polling, pagination and filters local.
 export default function App() {
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const home = pathname === '/'
   const login = pathname === '/login' || pathname === '/login/'
   useLayoutEffect(() => {
@@ -29,7 +29,10 @@ export default function App() {
     const title = segment === 'login' ? 'Log in' : segment
     document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
-  if (/^\/wallet(\/(activity|assets(\/collectibles)?|apps|protocols(\/[a-z0-9-]+)?|agents|device|settings|balances|collectibles|keys))?\/?$/.test(pathname)) {
+  if (pathname === '/wallet' || pathname.startsWith('/wallet/')) {
+    return <Navigate replace to={{ pathname: pathname.replace('/wallet', '/terminal'), search, hash }} />
+  }
+  if (/^\/terminal(\/(activity|assets(\/collectibles)?|apps|protocols(\/[a-z0-9-]+)?|agents|device|settings|balances|collectibles|keys))?\/?$/.test(pathname)) {
     return <Suspense fallback={null}><WalletApp /></Suspense>
   }
   return (

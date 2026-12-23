@@ -8,15 +8,15 @@ import DeviceAuthorization from './DeviceAuthorization'
 import { useDemoWallet } from './useDemoWallet'
 
 export default function WalletApp() {
-  const { pathname } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const demo = useDemoWallet()
   const [, , view = 'home', detail] = pathname.split('/')
   const protocol = view === 'protocols' && detail ? protocolBySlug(detail) : undefined
-  if (view === 'protocols' && detail && !protocol) return <Navigate replace to="/wallet/protocols" />
+  if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />
   if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.total} />
-  if (view === 'balances') return <Navigate replace to="/wallet/assets" />
-  if (view === 'keys' || view === 'agents') return <Navigate replace to="/wallet/apps" />
-  if (view === 'collectibles') return <Navigate replace to="/wallet/assets/collectibles" />
+  if (view === 'balances') return <Navigate replace to={{ pathname: '/terminal/assets', search, hash }} />
+  if (view === 'keys' || view === 'agents') return <Navigate replace to={{ pathname: '/terminal/apps', search, hash }} />
+  if (view === 'collectibles') return <Navigate replace to={{ pathname: '/terminal/assets/collectibles', search, hash }} />
 
   function logout() {
     demo.logout()

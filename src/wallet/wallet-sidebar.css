@@ -25,11 +25,13 @@
   color: var(--text);
 }
 .wallet-logo {
-  display: grid;
-  place-items: center;
-  width: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   height: 40px;
-  margin-left: -10px;
+  font-size: 19px;
+  font-weight: 520;
+  letter-spacing: -.04em;
   border-radius: 9px;
 }
 .wallet-sidebar button,

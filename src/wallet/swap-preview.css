@@ -1,0 +1,92 @@
+.swap-preview {
+  container-type: inline-size;
+  position: relative;
+  font-size: 14px;
+  letter-spacing: -.015em;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.swap-preview-field {
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: var(--surface);
+}
+.swap-preview-field:focus-within { border-color: #555 }
+.swap-preview-field + .swap-preview-field { margin-top: 6px }
+.swap-preview-field > span, .swap-preview-rate, .swap-preview p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.swap-preview-field > div, .swap-preview-rate, .swap-preview-coin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.swap-preview-field > div { margin-top: 6px }
+.swap-preview-field input, .swap-preview-field > div > :first-child {
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  font-size: clamp(20px, 8cqw, 28px);
+  line-height: 34px;
+  letter-spacing: -.04em;
+  border: none;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.swap-preview-coin {
+  flex: none;
+  border-radius: 20px;
+  padding: 7px 10px 7px 7px;
+  font-weight: 510;
+  gap: 6px;
+  background: #333;
+}
+.swap-preview-coin img { object-fit: contain }
+.swap-preview button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  border: none;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  border-radius: 11px;
+}
+.swap-preview .swap-preview-reverse {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: -14px auto;
+  border: 3px solid var(--panel);
+  background: #353535;
+}
+.swap-preview-reverse:hover { background: #454545 }
+.swap-preview-rate { margin: 15px 4px; flex-wrap: wrap; gap: 0 6px }
+.swap-preview-rate span:last-child { color: var(--text) }
+.swap-preview p { margin: 0 4px 14px }
+.swap-preview .swap-preview-review {
+  background: #f5f5f5;
+  color: #111;
+  font-weight: 510;
+}
+.swap-preview .swap-preview-review:disabled { opacity: .45 }
+.swap-preview .swap-preview-review:hover:enabled { background: #ddd }
+.swap-preview .swap-preview-ask {
+  margin-top: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.swap-preview .swap-preview-ask:hover { color: var(--text); background: var(--surface) }
+@container (max-width: 280px) {
+  .swap-preview-field { padding: 12px 10px }
+  .swap-preview-coin { font-size: 13px; padding-right: 8px }
+}
