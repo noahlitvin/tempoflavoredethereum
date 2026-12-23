@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDownUp, ArrowLeft, ChevronDown, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
+import TokenIcon from './TokenIcon'
 import { accountAddress, accountName, units, usd, type Asset, type Transfer } from './wallet-data'
 import './wallet-action.css'
 
@@ -36,7 +37,7 @@ function TokenPicker({ asset, assets, label, onSelect }: {
 }) {
   return (
     <span className="wa-picker">
-      <img src={asset.icon} width="23" height="23" alt="" />
+      <TokenIcon icon={asset.icon} network={asset.network} size={23} />
       {asset.symbol}
       {onSelect && (
         <>
@@ -94,7 +95,7 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
   function submit() {
     if (!ready) return
     if (!review) return changeStep(true)
-    const transfer = { symbol: asset.symbol, amount }
+    const transfer = { symbol: asset.symbol, amount, network: asset.network }
     if (action === 'Send') onConfirm({ ...transfer, kind: action, recipient: dest })
     if (action === 'Receive') onConfirm({ ...transfer, kind: action })
     if (action === 'Swap' && to) onConfirm({ ...transfer, kind: action, toSymbol: to.symbol, toAmount: output })
@@ -128,7 +129,7 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
             </button>
           )}
           <h2 id="wa-title">{review ? 'Review' : action}</h2>
-          <span>Demo account</span>
+          <span>{asset.network && asset.network + ' · '}Demo account</span>
           <button type="button" className="icon" aria-label="Close" onClick={() => dialog.current?.close()}>
             <X />
           </button>

@@ -34,13 +34,13 @@
   background: var(--surface);
   stroke-width: 1.5;
 }
-.wallet-coins img, .wallet-unverified svg {
+.wallet-coins .wallet-token-icon, .wallet-unverified svg {
   width: 30px;
   height: 30px;
   object-fit: contain;
   border-radius: 50%;
 }
-.wallet-coins img[src="/brand/eth.svg"] { padding: 4px; background: #2b2e44 }
+.wallet-coins img[src="/brand/eth.svg"] { padding: 4px; background: #2b2e44; border-radius: 50% }
 .wallet-tokens h2 { margin: 3px 0 12px }
 .wallet-tokens .wallet-coins button:first-child { margin-right: 52px }
 .wallet-unverified { margin-right: 128px }
@@ -51,7 +51,7 @@
   .wallet-tokens .wallet-coins button:first-child { margin-right: 0 }
   .wallet-unverified { margin-right: 66px }
   .wallet-unverified svg { padding: 4px }
-  .wallet-coins img, .wallet-unverified svg { width: 24px; height: 24px }
+  .wallet-coins .wallet-token-icon, .wallet-unverified svg { width: 24px; height: 24px }
   .wallet-coins > div { gap: 3px }
   .wallet-coins button:first-child, .wallet-coins .wallet-unverified { font-size: 13px; gap: 6px }
 }

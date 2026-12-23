@@ -26,9 +26,6 @@ const groups: Record<string, Protocol[]> = {
   Derivatives: [
     { name: 'Meridian', icon: 'meridian', summary: 'Explore perpetuals and event contracts.' },
     { name: 'Derive', icon: 'derive', summary: 'Compare options across strike prices.' },
-    { name: 'Variational', icon: 'variational', summary: 'Explore perpetual futures markets.' },
-    { name: 'Lighter', icon: 'lighter', summary: 'Inspect a perpetual futures order book.' },
-    { name: 'Trueo', icon: 'trueo', summary: 'Explore markets for future events.' },
   ],
   Collectibles: [
     { name: 'OpenSea', icon: <Ship />, summary: 'Browse digital art and NFT collections.' },

@@ -175,7 +175,7 @@
 }
 .derivatives-venues {
   display: grid;
-  grid-template-columns: repeat(5, 72px);
+  grid-template-columns: repeat(2, 20%);
   justify-content: center;
   justify-items: center;
 }
@@ -720,9 +720,6 @@
   .nft-prints,
   .demo-routes {
     width: 100%;
-  }
-  .derivatives-venues {
-    grid-template-columns: repeat(5, 1fr);
   }
   .demo-controls {
     top: 10px;

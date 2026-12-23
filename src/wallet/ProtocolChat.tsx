@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
-import SwapPreview from './SwapPreview'
+import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
+import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
+import { units } from './wallet-data'
+import TokenIcon from './TokenIcon'
 import { Copy } from '../shared'
 import { ProtocolIcon, type Protocol } from './WalletProtocols'
 import { protocolSkills } from './protocol-skills'
@@ -17,27 +20,35 @@ const models = [
   { name: 'DeepSeek V4.1 Flash', icon: 'deepseek' },
 ]
 
-type Turn = { question: string; answer: string; model: string }
+type Turn = { question: string; answer: string; model: string; swap?: SwapRequest }
 
-function reply(protocol: Protocol, question: string) {
+function parseSwap(question: string): SwapRequest | undefined {
+  const text = question.toUpperCase().replace(/(\d),(?=\d{3}\b)/g, '$1')
+  const match = text.match(/(?:^|\s|\$)(\d{1,10}(?:\.\d{1,8})?|\.\d{1,8})\s*(USDC|ETH)\b/)
+  if (!match) return
+  const sell = match[2] === 'ETH' ? 'ETH' : 'USDC'
+  if (!(sell === 'ETH' ? /\bUSDC\b/ : /\bETH\b/).test(text)) return
+  const amount = Number(match[1])
+  if (quoteSwap(sell, amount) >= 1e-8) return { sell, amount }
+}
+
+function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
   const { examples } = protocolSkills[protocol.name]
+  const explainAuction = protocol.name === 'CoW Swap' && /\bauctions?\b|\bsolvers?\b/i.test(question)
+  if (swap) {
+    const { sell, amount } = swap
+    const buy = sell === 'ETH' ? 'USDC' : 'ETH'
+    const quote = `At a sample price of ${units(swapRate)} USDC per ETH, ${units(amount)} ${sell} would buy ${units(quoteSwap(sell, amount))} ${buy} before fees.`
+    return explainAuction ? quote + ' ' + examples[1].answer : quote
+  }
+  if (explainAuction) return examples[1].answer
   const match = examples.find(item => item.question === question)
   if (match) return match.answer
-
-  if (protocol.name === 'CoW Swap') {
-    if (/\bauctions?\b|\bsolvers?\b/i.test(question)) return examples[1].answer
-    const swap = question.replaceAll(',', '').match(/\b(\d+(?:\.\d+)?)\s*USDC\b.*\bETH\b/i)
-    if (swap && Number(swap[1]) > 0 && Number(swap[1]) <= 1e9) {
-      const amount = Number(swap[1])
-      const eth = (amount / 3200).toLocaleString('en-US', { maximumFractionDigits: 8 })
-      return `At a sample price of 3,200 USDC per ETH, ${amount.toLocaleString('en-US', { maximumFractionDigits: 6 })} USDC would buy about ${eth} ETH before fees. The auction would determine the final amount.`
-    }
-  }
 
   return `This preview uses sample replies. Try “${examples[0].label}” or “${examples[1].label}” to explore ${protocol.name}.`
 }
 
-export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
+export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; demo: ReturnType<typeof useDemoWallet> }) {
   const [model, setModel] = useState(models[0])
   const [turns, setTurns] = useState<Turn[]>([])
   const [appOpen, setAppOpen] = useState(false)
@@ -47,6 +58,7 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
   const skill = protocolSkills[protocol.name]
+  const budget = demo.assets.find(asset => asset.network === 'Base' && asset.symbol === 'USDC')?.amount ?? 0
   const prompt = `You are the ${protocol.name} assistant in an Ethereum wallet. ${skill.instruction} Use illustrative data only. Never request secrets, sign transactions or claim a transaction succeeded.`
   const empty = !turns.length
   const skillButton = (
@@ -63,7 +75,8 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
   function send(text: string) {
     const question = text.trim()
     if (!question) return
-    setTurns(previous => [...previous, { question, answer: reply(protocol, question), model: model.name }])
+    const swap = protocol.name === 'CoW Swap' ? parseSwap(question) : undefined
+    setTurns(previous => [...previous, { question, answer: reply(protocol, question, swap), model: model.name, swap }])
     setDraft('')
   }
 
@@ -90,8 +103,8 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
             ))}
           </div>
           <span className="chat-budget" tabIndex={0} data-tooltip="Demo inference budget for Venice. No funds are spent.">
-            <img src="/brand/tokens/USDC.png" alt="" />
-            <span>5.00 USDC <span>on Base</span></span>
+            <TokenIcon icon="/brand/tokens/USDC.png" network="Base" size={16} />
+            <span>{budget.toFixed(2)} USDC <span>on Base</span></span>
           </span>
         </div>
         {!empty && (
@@ -121,7 +134,10 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
                       <strong>{protocol.name}</strong>
                       <span>{turn.model}</span>
                       <p>{turn.answer}</p>
-                      <Copy value={turn.answer} />
+                      <div className="chat-answer-actions">
+                        {turn.swap && <StageSwap demo={demo} {...turn.swap} />}
+                        <Copy value={turn.answer} />
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -166,7 +182,7 @@ export default function ProtocolChat({ protocol }: { protocol: Protocol }) {
               <strong>CoW Swap</strong>
               <button aria-label="Close app" onClick={() => setAppOpen(false)}><X size={17} /></button>
             </header>
-            <SwapPreview onAsk={question => {
+            <SwapPreview demo={demo} onAsk={question => {
               send(question)
               if (compact) setAppOpen(false)
             }} />

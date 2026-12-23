@@ -1,4 +1,5 @@
 import { ArrowRightLeft, ArrowUpRight, CircleHelp, Eye, EyeOff } from 'lucide-react'
+import TokenIcon from './TokenIcon'
 import { usd, type Asset } from './wallet-data'
 import './holdings.css'
 
@@ -14,35 +15,44 @@ type Props = {
   home?: boolean
   showUnverified?: boolean
   inspect: (asset: Asset) => void
-  start: (kind: 'Send' | 'Swap', symbol: string) => void
+  start: (kind: 'Send' | 'Swap', symbol: string, network?: Asset['network']) => void
 }
 
 export default function Holdings({ assets, total, hidden, toggle, home, showUnverified, inspect, start }: Props) {
   const balances = assets.filter(a => a.amount > 0)
-  const allocation = balances.map(a => ({ symbol: a.symbol, share: a.price * a.amount / total }))
+  const values = new Map<string, number>()
+  for (const { symbol, price, amount } of balances) {
+    values.set(symbol, (values.get(symbol) ?? 0) + price * amount)
+  }
+  const allocation = Array.from(values, ([symbol, value]) => ({ symbol, share: value / total }))
   const money = (n: number) => hidden ? '••••' : usd(n).replace(/\.00$/, '')
 
   const rows = (
     <div className="wallet-coins">
-      {balances.map(asset => (
-        <div key={asset.symbol}>
-          <button onClick={() => inspect(asset)}>
-            <img src={asset.icon} alt="" />
-            {asset.name}
-            <span>{money(asset.amount * asset.price)}</span>
-          </button>
-          {!home && (
-            <>
-              <button aria-label={'Swap ' + asset.symbol} data-tooltip="Swap" onClick={() => start('Swap', asset.symbol)}>
-                <ArrowRightLeft />
-              </button>
-              <button aria-label={'Send ' + asset.symbol} data-tooltip="Send" onClick={() => start('Send', asset.symbol)}>
-                <ArrowUpRight />
-              </button>
-            </>
-          )}
-        </div>
-      ))}
+      {balances.map(asset => {
+        const { symbol, network } = asset
+        const chain = network ?? 'Ethereum mainnet'
+        const value = money(asset.amount * asset.price)
+        return (
+          <div key={symbol + '-' + chain}>
+            <button aria-label={asset.name + ' on ' + chain + ', ' + value} onClick={() => inspect(asset)}>
+              <TokenIcon icon={asset.icon} network={network} />
+              {asset.name}
+              <span>{value}</span>
+            </button>
+            {!home && (
+              <>
+                <button aria-label={'Swap ' + symbol + ' on ' + chain} data-tooltip="Swap" onClick={() => start('Swap', symbol, network)}>
+                  <ArrowRightLeft />
+                </button>
+                <button aria-label={'Send ' + symbol + ' on ' + chain} data-tooltip="Send" onClick={() => start('Send', symbol, network)}>
+                  <ArrowUpRight />
+                </button>
+              </>
+            )}
+          </div>
+        )
+      })}
       {!home && showUnverified && (
         <div className="wallet-unverified">
           <CircleHelp aria-hidden="true" />

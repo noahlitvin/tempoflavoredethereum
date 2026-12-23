@@ -10,7 +10,7 @@ export const agents = [
 
 export const sampleApp = 'Ethereum CLI'
 
-// Display-only identifiers shared by Apps and Activity.
+// Display-only identifiers shared by Keys and Activity.
 export function appKey(name: string, time: number) {
   const index = agents.findIndex(agent => agent.name === name) + 1
   return '0xdea' + index + time.toString(16).padStart(36, '0')

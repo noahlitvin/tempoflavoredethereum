@@ -7,11 +7,12 @@ import {
 import { exportPage } from '../csv'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
+import TokenIcon from './TokenIcon'
 import { tokens, units, type Entry } from './wallet-data'
 import { appKey, sampleApp, type AgentAccess } from './useAgentAccess'
 import './wallet-activity.css'
 
-const labels = { All: 'All', Send: 'Sent', Receive: 'Received', Swap: 'Swapped', App: 'Apps' }
+const labels = { All: 'All', Send: 'Sent', Receive: 'Received', Swap: 'Swapped', App: 'Keys' }
 const icons = { Send: ArrowUpRight, Receive: ArrowDownLeft, Swap: ArrowRightLeft }
 type Filter = keyof typeof labels
 type Changes = AgentAccess['changes']
@@ -50,7 +51,7 @@ function appActivity(changes: Changes): AppEvent[] {
   return events
 }
 
-function timeLabel(time: number) {
+export function timeLabel(time: number) {
   const minutes = Math.floor((Date.now() - time) / 60000)
   if (minutes < 1) return 'Just now'
   if (minutes < 60) return minutes + ' min ago'
@@ -75,6 +76,8 @@ function exportActivity(rows: Activity[]) {
     'Time (UTC)': new Date(tx.time).toISOString(),
     Type: labels[tx.kind],
     'From/to': party(tx),
+    Network: tx.network ?? 'Ethereum Mainnet',
+    App: tx.kind === 'Receive' ? '' : tx.app ?? '',
     Amount: tx.amount,
     Token: tx.symbol,
     'Swap output': tx.kind === 'Swap' ? tx.toAmount : '',
@@ -96,7 +99,9 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
           <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
         </header>
         <dl>
+          {tx.kind !== 'Receive' && tx.app && <><dt>Prepared by</dt><dd>{tx.app}</dd></>}
           <dt>Amount</dt><dd>{units(tx.amount)} {tx.symbol}</dd>
+          <dt>Network</dt><dd>{tx.network ?? 'Ethereum Mainnet'}</dd>
           {tx.kind === 'Swap'
             ? <><dt>Received</dt><dd>{units(tx.toAmount)} {tx.toSymbol}</dd></>
             : <><dt>{tx.kind === 'Send' ? 'To' : 'From'}</dt><dd>{party(tx)}</dd></>}
@@ -131,7 +136,7 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
       </td>
       <td>
         <div className="wallet-tx-amount">
-          {icon && <img src={icon} alt="" width={20} height={20} />}
+          {icon && <TokenIcon icon={icon} network={tx.network} size={20} />}
           <span>{units(tx.amount)} <span>{tx.symbol}</span></span>
         </div>
       </td>

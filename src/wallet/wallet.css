@@ -150,8 +150,8 @@
   gap: 8px;
   margin-bottom: 24px;
 }
-.wallet-overview h1 { margin-right: auto }
-.wallet-overview > button {
+.wallet-page-title { display: flex; align-items: center; gap: 12px; margin-right: auto }
+.wallet-overview button {
   background: #292929;
   color: var(--text);
   border: 0;
@@ -168,19 +168,14 @@
   white-space: nowrap;
   transition: background 150ms;
 }
-.wallet-overview > button:hover { background: #383838 }
-.wallet-overview > button svg { width: 16px; height: 16px; stroke-width: 1.55 }
+.wallet-overview button:hover { background: #383838 }
+.wallet-overview button svg { width: 16px; height: 16px; stroke-width: 1.55 }
 .wallet-overview > .copy { width: auto; padding-inline: 12px; gap: 6px }
 .wallet-overview > .copy svg { width: 14px; height: 14px }
 .wallet-overview > .wallet-add { anchor-name: --wallet-add }
-.wallet-overview > button:last-child { color: #111; background: #f4f4f4 }
-.wallet-overview > button:last-child:hover { background: #ddd }
-@media (min-width: 631px) and (max-width: 1060px) {
-  .wallet-overview:has(.wallet-connect) > button { padding-inline: 9px; gap: 5px }
-}
-@media (max-width: 630px) {
-  .wallet-overview:has(.wallet-connect) .wallet-connect { grid-column: 1 / -1 }
-}
+.wallet-overview .wallet-primary { color: #111; background: #f4f4f4 }
+.wallet-overview .wallet-primary:hover { background: #ddd }
+.wallet-page-title button { padding-inline: 10px; gap: 4px; height: 28px; font-size: 13px }
 .portfolio-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7.1fr);
@@ -263,6 +258,7 @@
   .portfolio-panel { padding: 16px; border-radius: 16px }
   .wallet-total { margin-top: 6px }
   .wallet-overview { margin-bottom: 16px }
+  .wallet-overview > button { padding-inline: 10px }
 }
 @media (max-width: 630px) {
   .wallet-overview {
@@ -270,7 +266,7 @@
     grid-template-columns: 1fr 1fr 1.24fr;
     gap: 14px 7px;
   }
-  .wallet-overview h1 { grid-area: 1 / 1 / 2 / 3 }
+  .wallet-page-title { grid-area: 1 / 1 / 2 / 3; gap: 8px }
   .wallet-overview > .copy { grid-area: 1 / 2 / 2 / 4; justify-self: end }
   .wallet-overview > button { font-size: 13px; padding-inline: 6px; height: 36px; gap: 5px }
   .wallet-overview > .copy { height: 32px }

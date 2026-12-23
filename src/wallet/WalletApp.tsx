@@ -15,7 +15,7 @@ export default function WalletApp() {
   if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />
   if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.total} />
   if (view === 'balances') return <Navigate replace to={{ pathname: '/terminal/assets', search, hash }} />
-  if (view === 'keys' || view === 'agents') return <Navigate replace to={{ pathname: '/terminal/apps', search, hash }} />
+  if (view === 'apps' || view === 'agents') return <Navigate replace to={{ pathname: '/terminal/keys', search, hash }} />
   if (view === 'collectibles') return <Navigate replace to={{ pathname: '/terminal/assets/collectibles', search, hash }} />
 
   function logout() {
@@ -29,10 +29,10 @@ export default function WalletApp() {
   return (
     <div className="wallet-frame">
       <a href="#explorer-content" className="eth-skip">Skip to main content</a>
-      <WalletSidebar logout={logout} />
+      <WalletSidebar logout={logout} staged={demo.staged.length} />
       <ViewTransition key={pathname} enter="page-fade" exit="page-fade" update="none">
         {protocol
-          ? <ProtocolChat protocol={protocol} />
+          ? <ProtocolChat protocol={protocol} demo={demo} />
           : <Wallet demo={demo} view={detail || view || 'home'} />}
       </ViewTransition>
     </div>

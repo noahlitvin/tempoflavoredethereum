@@ -1,10 +1,25 @@
 import { useState } from 'react'
-import { ArrowDownUp, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowDownUp, Check, MessageCircle } from 'lucide-react'
+import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
 import { tokens, units } from './wallet-data'
 import './swap-preview.css'
 
-const rate = 3200
+type Demo = ReturnType<typeof useDemoWallet>
 type Symbol = 'ETH' | 'USDC'
+export type SwapRequest = { sell: Symbol; amount: number }
+
+function alreadyStaged(demo: Demo, sell: Symbol, amount: number) {
+  return demo.staged.some(tx => tx.kind === 'Swap' && tx.symbol === sell && tx.amount === amount)
+}
+
+export function StageSwap({ demo, sell, amount }: SwapRequest & { demo: Demo }) {
+  return alreadyStaged(demo, sell, amount) ? (
+    <Link className="stage-swap" to="/terminal/activity?staged=1"><Check size={15} />View staged</Link>
+  ) : (
+    <button type="button" className="stage-swap" onClick={() => demo.stageSwap(sell, amount)}>Stage swap</button>
+  )
+}
 
 function Coin({ symbol }: { symbol: Symbol }) {
   return (
@@ -15,14 +30,26 @@ function Coin({ symbol }: { symbol: Symbol }) {
   )
 }
 
-export default function SwapPreview({ onAsk }: { onAsk: (question: string) => void }) {
+export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string) => void; demo: Demo }) {
   const [sell, setSell] = useState<Symbol>('USDC')
   const [draft, setDraft] = useState('500')
   const [review, setReview] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   const buy = sell === 'ETH' ? 'USDC' : 'ETH'
   const amount = Number(draft)
-  const received = sell === 'ETH' ? amount * rate : amount / rate
+  const received = quoteSwap(sell, amount)
   const valid = amount > 0 && received >= 1e-8
+  const funded = amount <= (demo.assets.find(asset => asset.symbol === sell)?.amount ?? 0)
+  const pending = alreadyStaged(demo, sell, amount)
+
+  function submit() {
+    if (!valid || !funded || pending) return
+    demo.confirm({
+      kind: 'Swap', app: 'CoW Swap', symbol: sell, amount,
+      toSymbol: buy, toAmount: Number(received.toFixed(8)),
+    })
+    setSubmitted(true)
+  }
 
   function reverse() {
     setSell(buy)
@@ -58,19 +85,27 @@ export default function SwapPreview({ onAsk }: { onAsk: (question: string) => vo
       </div>
       <div className="swap-preview-rate">
         <span>Simulated quote</span>
-        <span>1 ETH = {units(rate)} USDC</span>
+        <span>1 ETH = {units(swapRate)} USDC</span>
       </div>
-      {review && (
-        <p role="status">This preview excludes fees. No order will be placed.</p>
-      )}
-      <button type="button" className="swap-preview-review" disabled={!valid} onClick={() => setReview(!review)}>
-        {review ? 'Edit swap' : 'Review swap'}
-      </button>
-      <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid
+      {review && <p role="status">
+        {submitted ? 'Swap completed in your demo account.'
+          : pending ? 'This swap is already staged for review.'
+          : !funded ? 'Insufficient ' + sell + ' balance.'
+          : 'This preview excludes fees. No order will be placed.'}
+      </p>}
+      <div className="swap-preview-actions">
+        <button type="button" disabled={!valid} onClick={() => { setReview(!review); setSubmitted(false) }}>
+          {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
+        </button>
+        {review && (submitted ? <Link to="/terminal/activity">View history</Link>
+          : pending ? <Link to="/terminal/activity?staged=1">View staged</Link>
+          : <button type="button" disabled={!funded} onClick={submit}>Simulate swap</button>)}
+      </div>
+      {!submitted && <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid
         ? 'How would a CoW Swap auction handle my swap of ' + units(amount) + ' ' + sell + ' for ' + buy + '?'
         : 'How does a CoW Swap batch auction work?')}>
         <MessageCircle size={15} /> Ask in chat
-      </button>
+      </button>}
     </div>
   )
 }

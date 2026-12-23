@@ -163,10 +163,7 @@ function TokenSlide({ playing, quotes, error, retry }: SlideProps) {
 }
 
 const derivativeVenues = [
-  ['Variational', 'Perps'],
-  ['Lighter', 'Perps'],
   ['Meridian', 'Perps and Predict'],
-  ['Trueo', 'Predict'],
   ['Derive', 'Predict'],
 ]
 
@@ -174,11 +171,8 @@ function DerivativesSlide() {
   const mobile = useMedia('(max-width: 1023px)')
   // Venue and account centers in the SVG viewBox. Meridian connects to both accounts.
   const [perps, predict] = mobile ? [85.5, 280.25] : [93, 287]
-  const venues = mobile ? [38, 114, 190, 190, 266, 342] : [46, 118, 190, 190, 262, 334]
-  const routes = venues.map((x, i) => {
-    const end = i < 3 ? perps : predict
-    return `M${x} 0 C${x} 36 ${end} 32 ${end} 68`
-  })
+  const [meridian, derive] = [152, 228]
+  const routes = [[meridian, perps], [meridian, predict], [derive, predict]]
   return (
     <div className="demo-summary demo-derivatives">
       <h2>Trade perpetual futures, binary options, and event&nbsp;contracts on Ethereum</h2>
@@ -191,8 +185,8 @@ function DerivativesSlide() {
         ))}
       </div>
       <svg viewBox="0 0 380 68" className="demo-routes" aria-hidden="true">
-        {routes.map((d, i) => (
-          <DemoRoute key={d} d={d} delay={i * 0.8} />
+        {routes.map(([x, end], i) => (
+          <DemoRoute key={i} d={`M${x} 0 C${x} 36 ${end} 32 ${end} 68`} delay={i * 0.8} />
         ))}
       </svg>
       <div className="derivatives-examples">

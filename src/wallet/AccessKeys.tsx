@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Bot, Pencil, Unlink } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ArrowRight, Bot, Pencil, Unlink } from 'lucide-react'
 import { Copy } from '../shared'
 import { appKey, durationDays, sampleApp, type AgentAccess } from './useAgentAccess'
+import type { useDemoWallet } from './useDemoWallet'
 import './access-keys.css'
 
 type Save = AgentAccess['save']
+type Demo = ReturnType<typeof useDemoWallet>
 
 function daily(limit: number) {
   return limit.toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDC per day'
@@ -13,17 +16,18 @@ function daily(limit: number) {
 const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
 
-type PermissionProps = { name: string; limit: number; time: number; save: Save }
+type PermissionProps = { name: string; limit: number; time: number; save: Save; demo: Demo }
 
-function Permission({ name, limit, time, save }: PermissionProps) {
+function Permission({ name, limit, time, save, demo }: PermissionProps) {
+  const navigate = useNavigate()
   const sample = name === sampleApp
   const [expanded, expand] = useState(!sample)
   const key = appKey(name, time)
   const expires = time + durationDays * 86_400_000
-  const limits = sample
-    ? [{ token: 'USDC', spent: 0.46, cap: limit }, { token: 'USDS', spent: 0, cap: 100 }]
-    : [{ token: 'USDC', spent: 0, cap: limit }]
-  const spent = limits.reduce((total, item) => total + item.spent, 0)
+  const staged = demo.staged.some(request => request.app === name)
+  const spent = demo.spentToday(name)
+  const limits = [{ token: 'USDC', remaining: Math.max(0, limit - spent), cap: limit }]
+  if (sample) limits.push({ token: 'USDS', remaining: 100, cap: 100 })
   const [mode, setMode] = useState<'view' | 'edit' | 'revoke'>('view')
   const [draft, setDraft] = useState('')
   const valid = /^\d*\.?\d{0,6}$/.test(draft) && Number(draft) > 0 && Number(draft) * 1e6 <= Number.MAX_SAFE_INTEGER
@@ -47,12 +51,12 @@ function Permission({ name, limit, time, save }: PermissionProps) {
             <span>Expires {date.format(expires)}</span>
             <span className="access-count">{limits.length === 1 ? '1 asset' : limits.length + ' assets'}</span>
           </div>
-          {limits.map(({ token, spent, cap }) => (
+          {limits.map(({ token, remaining, cap }) => (
             <div className="access-grid access-token" key={token}>
               <span><img src={'/brand/tokens/' + token + '.png'} width={20} height={20} alt="" />{token}</span>
               <div className="access-meter" data-tooltip={'Daily limit in ' + token} tabIndex={0}>
-                <div>${price.format(cap - spent)} <span>of ${price.format(cap)}</span></div>
-                <div><div style={{ width: (1 - spent / cap) * 100 + '%' }} /></div>
+                <div>${price.format(remaining)} <span>of ${price.format(cap)}</span></div>
+                <div><div style={{ width: (remaining / cap) * 100 + '%' }} /></div>
               </div>
               {!sample && (
                 <button className="access-icon" aria-label="Edit limit" data-tooltip="Edit daily limit"
@@ -60,6 +64,14 @@ function Permission({ name, limit, time, save }: PermissionProps) {
               )}
             </div>
           ))}
+          {mode === 'view' && (
+            <button className="access-stage" onClick={() => {
+              if (!staged) demo.stage(name)
+              navigate('/terminal/activity?staged=1')
+            }}>
+              {staged ? 'View staged' : 'Stage transaction'} <ArrowRight size={14} />
+            </button>
+          )}
         </>
       )}
       {mode === 'edit' && (
@@ -94,14 +106,14 @@ function Permission({ name, limit, time, save }: PermissionProps) {
   )
 }
 
-export default function AccessKeys({ history, access }: { history: boolean; access: AgentAccess }) {
+export default function AccessKeys({ history, access, demo }: { history: boolean; access: AgentAccess; demo: Demo }) {
   if (!history) return (
     <div className="portfolio-panel access-list">
       <div className="access-grid access-head" aria-hidden="true">
         <span>App</span><span>Site</span><span>Spent</span><span>Limit left</span><span>Actions</span>
       </div>
       {[...access.active].toReversed().map(([name, connection]) => (
-        <Permission key={name} name={name} {...connection} save={access.save} />
+        <Permission key={name} name={name} {...connection} save={access.save} demo={demo} />
       ))}
     </div>
   )

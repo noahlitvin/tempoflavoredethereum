@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
-import { accountAddress, tokens } from './wallet-data'
+import { accountAddress, tokens, type Asset } from './wallet-data'
 import './receive.css'
 
 type Props = {
   initialSymbol?: string
+  initialNetwork?: Asset['network']
   onClose: () => void
-  onSimulate: (symbol: string) => void
+  onSimulate: (symbol: string, network?: Asset['network']) => void
 }
 
 // Decorative dots only. The pattern is independent of any address or payment data.
@@ -40,9 +41,9 @@ function DemoCode({ network }: { network: string }) {
   )
 }
 
-export default function Receive({ initialSymbol, onClose, onSimulate }: Props) {
+export default function Receive({ initialSymbol, initialNetwork, onClose, onSimulate }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [network, setNetwork] = useState('Ethereum')
+  const [network, setNetwork] = useState(initialNetwork ?? 'Ethereum')
   const [symbol, setSymbol] = useState(initialSymbol)
   const [copied, setCopied] = useState(false)
   const [help, setHelp] = useState(false)
@@ -96,7 +97,7 @@ export default function Receive({ initialSymbol, onClose, onSimulate }: Props) {
           </select>
         </label>
         <p id="receive-warning">Demo account. Do not send real funds to this address. The QR code is a placeholder.</p>
-        <button className="receive-link" onClick={() => onSimulate(token.symbol)}>Simulate deposit</button>
+        <button className="receive-link" onClick={() => onSimulate(token.symbol, network === 'Base' ? network : undefined)}>Simulate deposit</button>
         <button className="receive-link" aria-expanded={help} onClick={() => setHelp(!help)}>Where are my funds?</button>
         {help && (
           <p>After you confirm a simulated deposit, check Activity for the transfer and Assets for your new balance. This demo cannot receive real funds.</p>

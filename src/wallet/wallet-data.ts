@@ -1,5 +1,6 @@
 export type Asset = {
   symbol: string
+  network?: 'Base'
   name: string
   amount: number
   price: number
@@ -7,10 +8,11 @@ export type Asset = {
   icon: string
 }
 
-export type Transfer =
-  | { kind: 'Send'; symbol: string; amount: number; recipient: string }
-  | { kind: 'Swap'; symbol: string; amount: number; toSymbol: string; toAmount: number }
+export type Transfer = { network?: Asset['network'] } & (
+  | { kind: 'Send'; symbol: string; amount: number; recipient: string; app?: string }
+  | { kind: 'Swap'; symbol: string; amount: number; toSymbol: string; toAmount: number; app?: string }
   | { kind: 'Receive'; symbol: string; amount: number; from?: string }
+)
 
 export const accountName = 'atlas.eth'
 export const accountAddress = '0x7b18a35c5c5be9a92d94432e43db410ad012c97e'
@@ -29,6 +31,13 @@ export const tokens: Omit<Asset, 'amount'>[] = [
 
 export type Entry = Transfer & { time: number; from?: string }
 
+export function sampleUSDC(time: number): Entry[] {
+  return [
+    { kind: 'Receive', symbol: 'USDC', amount: 7290.12, from: 'daniel.eth', time },
+    { kind: 'Receive', symbol: 'USDC', network: 'Base', amount: 5, from: 'daniel.eth', time },
+  ]
+}
+
 export function sampleActivity(): Entry[] {
   const ago = (minutes: number) => Date.now() - minutes * 60_000
   return [
@@ -43,7 +52,7 @@ export function sampleActivity(): Entry[] {
     { kind: 'Send', symbol: 'USDC', amount: 28, recipient: 'lucy.eth', time: ago(9 * 1440) },
     { kind: 'Send', symbol: 'USDC', amount: 250, recipient: 'alice.eth', time: ago(13 * 1440) },
     { kind: 'Send', symbol: 'USDC', amount: 125, recipient: 'bob.eth', time: ago(19 * 1440) },
-    { kind: 'Receive', symbol: 'USDC', amount: 7295.12, from: 'daniel.eth', time: ago(24 * 1440) },
+    ...sampleUSDC(ago(24 * 1440)),
     { kind: 'Receive', symbol: 'ETH', amount: 5.579, from: 'alice.eth', time: ago(365 * 1440) },
   ]
 }

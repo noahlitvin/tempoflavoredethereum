@@ -472,7 +472,7 @@ try {
   await page.waitForFunction(() => {
     const resources = performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname)
     return (
-      ['/data/lend.json', '/brand/aave.svg', '/brand/variational.svg', '/brand/models/claude.svg'].every((path) =>
+      ['/data/lend.json', '/brand/aave.svg', '/brand/meridian.svg', '/brand/models/claude.svg'].every((path) =>
         resources.includes(path),
       ) && resources.filter((path) => path.startsWith('/brand/collections/')).length >= 50
     )
@@ -694,10 +694,7 @@ try {
   const venues = page.locator('.derivatives-venues img')
   await venues.evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
   assert.deepEqual(await venues.evaluateAll((imgs) => imgs.map((img) => img.alt)), [
-    'Variational',
-    'Lighter',
     'Meridian',
-    'Trueo',
     'Derive',
   ])
   const panelStyle = (el) => {
@@ -706,7 +703,7 @@ try {
   }
   const accountPanel = await page.locator('.derivatives-examples > div').first().evaluate(panelStyle)
   const venueBoxes = await page.locator('.derivatives-venues > div').all()
-  assert.equal(venueBoxes.length, 5)
+  assert.equal(venueBoxes.length, 2)
   for (const box of venueBoxes) assert.deepEqual(await venueGlow(box, [42, 42]), swapGlow)
   const routes = await page.locator('.demo-derivatives .demo-routes path').evaluateAll((paths) => {
     const center = (el) => {
@@ -725,11 +722,8 @@ try {
   })
   assert.deepEqual(routes, [
     [0, 0],
-    [1, 0],
-    [2, 0],
-    [2, 1],
-    [3, 1],
-    [4, 1],
+    [0, 1],
+    [1, 1],
   ])
   const positions = page.getByRole('group', { name: 'Perps Account' })
   assert.deepEqual(await positions.locator('strong').allTextContents(), ['ANT', 'EUR'])

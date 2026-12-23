@@ -259,7 +259,21 @@
 .chat-answer strong { font-size: 14px }
 .chat-answer div > span { color: var(--muted); font-size: 12px; margin-left: 9px }
 .chat-answer p { margin: 6px 0 8px; text-wrap: pretty }
-.chat-answer button.copy { color: var(--muted); margin-left: -6px }
+.chat-answer-actions { display: flex; align-items: center; gap: 8px }
+.chat-answer .stage-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.chat-answer .stage-swap:hover { background: var(--surface-hover) }
+.chat-answer button.copy { color: var(--muted) }
+.chat-answer button.copy:first-child { margin-left: -6px }
 .chat-answer button.copy:hover { color: white }
 @media (prefers-reduced-motion: no-preference) {
   .chat-answer { animation: page-fade 200ms 100ms backwards }

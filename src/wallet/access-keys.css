@@ -178,6 +178,18 @@
   background: #464646;
 }
 .access-meter > div > div { height: 100%; background: var(--text); border-radius: inherit }
+.access-stage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 12px 0 auto;
+  padding: 6px 12px;
+  font-size: 13px;
+  background: var(--surface-hover);
+  border: 0;
+  border-radius: 8px;
+}
+.access-stage:hover { filter: brightness(1.2) }
 .access-app + .access-app { margin-top: 12px }
 .access-app:has(.access-summary.expanded) { padding-bottom: 1px }
 .access-app .access-row { background: var(--surface); border-radius: 12px; margin-top: 10px }
@@ -204,4 +216,5 @@
   .access-meter { grid-column: 2; font-size: 13px }
   .access-meter > div:last-child { margin-top: 6px }
   .access-token .access-icon { margin-right: -8px }
+  .access-stage { width: calc(100% - 24px); justify-content: center; min-height: 38px }
 }

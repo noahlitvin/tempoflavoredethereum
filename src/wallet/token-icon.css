@@ -1,0 +1,30 @@
+.wallet-token-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.wallet-frame .wallet-token-icon > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+.token-network-base {
+  position: absolute;
+  width: 46%;
+  height: 46%;
+  bottom: -5%;
+  right: -6%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1.5px var(--panel);
+}
+.token-network-base::before {
+  content: '';
+  width: 55%;
+  height: 55%;
+  background: #0000ff;
+}

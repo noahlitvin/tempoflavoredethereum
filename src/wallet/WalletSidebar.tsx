@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Layers, ChevronsUpDown, Clock, Compass, House, LayoutGridCircles, LogOut, Menu, Settings, UserRound, Wallet, X } from 'lucide-react'
+import { Layers, ChevronsUpDown, Clock, Compass, House, KeyRound, LogOut, Menu, Settings, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
@@ -11,7 +11,7 @@ const pages = [
   { label: 'Activity', icon: Clock, path: '/terminal/activity' },
   { label: 'Assets', icon: Wallet, path: '/terminal/assets' },
   { label: 'Protocols', icon: Layers, path: '/terminal/protocols' },
-  { label: 'Apps', icon: LayoutGridCircles, path: '/terminal/apps' },
+  { label: 'Keys', icon: KeyRound, path: '/terminal/keys' },
   { label: 'Settings', icon: Settings, path: '/terminal/settings' },
 ]
 
@@ -24,7 +24,7 @@ function WalletLogo() {
   )
 }
 
-export default function WalletSidebar({ logout }: { logout: () => void }) {
+export default function WalletSidebar({ logout, staged }: { logout: () => void; staged: number }) {
   const mobile = useMedia('(max-width: 940px)')
   const drawer = useRef<HTMLDialogElement>(null)
   const [showTip, setShowTip] = useState(true)
@@ -40,9 +40,11 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
       </header>
       <nav aria-label="Wallet">
         {pages.map(({ label, icon: Icon, path }) => (
-          <NavLink key={path} to={path} end={path === '/terminal'}>
+          <NavLink key={path} to={path} end={path === '/terminal'}
+            aria-description={label === 'Activity' && staged ? staged + ' awaiting signature' : undefined}>
             <Icon size={20} strokeWidth={1.45} />
             {label}
+            {label === 'Activity' && staged > 0 && <span className="staged-count" aria-hidden="true">{staged}</span>}
           </NavLink>
         ))}
       </nav>
@@ -51,7 +53,7 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
           <strong>Let your agent pay</strong>
           <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
           <p>Connect Claude, Codex or Cursor to pay within limits you approve.</p>
-          <Link to="/terminal/apps?connect=1">Connect app</Link>
+          <Link to="/terminal/keys?connect=1">New key</Link>
         </div>
       )}
       {mobile ? (

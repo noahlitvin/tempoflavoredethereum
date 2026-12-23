@@ -43,7 +43,7 @@ export default function ConnectApp({ available, cancel }: Props) {
         <button className="connect-close" aria-label="Close" onClick={() => dialog.current?.close()}><X size={16} /></button>
         <div className="connect-icon"><Link size={22} strokeWidth={1.55} /></div>
       </>}
-      <h2 id="connect-title">{cancel ? 'Connect an app' : 'Connect your first app'}</h2>
+      <h2 id="connect-title">{cancel ? 'New key' : 'Create your first key'}</h2>
       <p>Pick an app and run this command to simulate payments within limits you approve.</p>
       <div className="connect-console">
         <div className="connect-tabs" role="group" aria-label="App">

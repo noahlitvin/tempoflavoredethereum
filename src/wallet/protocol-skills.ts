@@ -10,7 +10,7 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
       {
         label: 'Preview a swap',
         question: 'How much ETH could I get for 500 USDC on CoW Swap?',
-        answer: 'In this example, 500 USDC buys 0.15625 ETH at 3,200 USDC per ETH. After a sample fee of 0.00025 ETH, you’d receive 0.156 ETH.',
+        answer: 'In this example, 500 USDC buys 0.15625 ETH at 3,200 USDC per ETH before fees.',
       },
       {
         label: 'Explain auctions',
@@ -94,36 +94,6 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
       },
     ],
   },
-  Variational: {
-    instruction: 'Explain Variational perpetual futures. Separate position size, funding payments and open interest, with units and time intervals.',
-    examples: [
-      {
-        label: 'Estimate funding',
-        question: 'What would one funding payment look like on an ETH perpetual?',
-        answer: 'For a sample $2,000 position with longs paying shorts 0.01% for one interval, the long pays $0.20. The next interval can have a different rate or payment direction.',
-      },
-      {
-        label: 'Explain open interest',
-        question: 'How does open interest differ from volume?',
-        answer: 'Open interest measures contracts still open. Volume counts trades during a period. If a pair of traders opens and closes one $1,000 contract, volume rises by $2,000 and open interest ends where it started.',
-      },
-    ],
-  },
-  Lighter: {
-    instruction: 'Read a sample Lighter order book. Explain bid, ask, spread and how much depth is available at each price.',
-    examples: [
-      {
-        label: 'Check the spread',
-        question: 'What is the spread on a sample ETH order book?',
-        answer: 'With a best bid of $3,199 and a best ask of $3,201, the spread is $2 per ETH. The midpoint is $3,200.',
-      },
-      {
-        label: 'Explore market depth',
-        question: 'Why might a 2 ETH order fill at two prices?',
-        answer: 'Suppose only 1 ETH is offered at $3,200 and the next 1 ETH costs $3,204. Buying both would cost $6,404, an average of $3,202 per ETH before fees.',
-      },
-    ],
-  },
   Meridian: {
     instruction: 'Distinguish Meridian perpetual futures from event contracts. Explain the demo Predict smart account and separate available funds from open positions.',
     examples: [
@@ -136,21 +106,6 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
         label: 'Compare contracts',
         question: 'How does a perpetual differ from a prediction contract?',
         answer: 'A perpetual tracks price changes and can involve funding and liquidation. A prediction contract settles according to a defined event, such as whether BTC closes above a specified price on a given date.',
-      },
-    ],
-  },
-  Trueo: {
-    instruction: 'Explain Trueo event contracts by stating the resolution source, cutoff time and payout condition for each sample market.',
-    examples: [
-      {
-        label: 'Read market rules',
-        question: 'What would settle a sample ETH price prediction?',
-        answer: 'Imagine a market asking whether ETH closes above $4,000 on December 31. If the rules use a named index at midnight UTC, only that reading counts. Exactly $4,000 would resolve to No.',
-      },
-      {
-        label: 'Compare outcomes',
-        question: 'How does a Yes contract pay out?',
-        answer: 'In a sample market paying $1 for a correct outcome, ten Yes contracts bought for $0.60 each cost $6. A Yes result pays $10 and a No result pays $0, before fees.',
       },
     ],
   },
