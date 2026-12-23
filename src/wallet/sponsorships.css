@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
-  gap: 28px;
+  gap: 20px;
   font-variant-numeric: tabular-nums;
   line-height: 20px;
 }
@@ -17,8 +17,10 @@
   grid-template-columns: 1.8fr 1fr;
   gap: 32px;
 }
-.sponsorships :is(.sponsor-heading, .sponsor-overview) h2 {
-  font-size: 18px;
+.sponsorships :is(.sponsor-heading, .sponsor-overview) h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 510;
   letter-spacing: -.04em;
   line-height: 24px;
 }

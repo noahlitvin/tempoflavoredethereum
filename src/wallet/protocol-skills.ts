@@ -103,9 +103,9 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
         answer: 'Your sample Predict smart account on Robinhood Chain holds $85 available and $40 in open positions. Its $125 total is separate from the main wallet balance.',
       },
       {
-        label: 'Compare contracts',
-        question: 'How does a perpetual differ from a prediction contract?',
-        answer: 'A perpetual tracks price changes and can involve funding and liquidation. A prediction contract settles according to a defined event, such as whether BTC closes above a specified price on a given date.',
+        label: 'Explore high vol contracts',
+        question: 'Which Meridian contracts had the most trading volume in the last 24 hours?',
+        answer: 'In this demo, BTC perpetuals lead with $18.4M traded over 24 hours, followed by ETH perpetuals at $12.7M. The busiest event contract is “BTC over $100k in 2027?” at $840K. These figures are simulated.',
       },
     ],
   },

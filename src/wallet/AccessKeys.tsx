@@ -10,6 +10,7 @@ import { accountInfo } from './accounts'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
 import CurrentPolicy from './KeySigners'
+import Sponsorships from './Sponsorships'
 import TokenIcon from './TokenIcon'
 import './access-keys.css'
 
@@ -308,13 +309,13 @@ function PolicyHistory({ demo }: { demo: Demo }) {
 export default function AccessKeys({ demo }: { demo: Demo }) {
   const { hash } = useLocation()
   const [params, setParams] = useSearchParams()
-  const history = params.has('history')
+  const view = params.has('sponsorships') ? 'Sponsorships' : params.has('history') ? 'History' : 'Active'
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (panel.current?.contains(document.activeElement) || (hash !== '#account-policy' && !history)) return
+    if (panel.current?.contains(document.activeElement) || (hash !== '#account-policy' && view === 'Active')) return
     panel.current?.focus({ preventScroll: true })
-    panel.current?.scrollIntoView({ block: 'center' })
-  }, [hash, history])
+    panel.current?.scrollIntoView({ block: 'start' })
+  }, [hash, view])
 
   return (
     <>
@@ -322,10 +323,12 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
       <section ref={panel} id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
         <div className="key-heading">
           <h2 id="account-policy-heading">Policies</h2>
-          <Selector name="Policy views" options={['Active', 'History']} value={history ? 'History' : 'Active'}
-            select={view => setParams(view === 'History' ? { history: '1' } : {}, { replace: true })} />
+          <Selector name="Policy views" options={['Active', 'Sponsorships', 'History']} value={view}
+            select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
         </div>
-        {history ? <PolicyHistory demo={demo} /> : <CurrentPolicy demo={demo} />}
+        {view === 'Active' && <CurrentPolicy demo={demo} />}
+        {view === 'Sponsorships' && <Sponsorships demo={demo} />}
+        {view === 'History' && <PolicyHistory demo={demo} />}
       </section>
     </>
   )

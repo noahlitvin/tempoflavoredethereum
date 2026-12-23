@@ -12,14 +12,15 @@ export default function WalletApp() {
   const [, , view = 'home', detail] = pathname.split('/')
   const protocol = view === 'protocols' && detail ? protocolBySlug(detail) : undefined
   if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />
-  if ((view === 'device' || view === 'sponsorships') && demo.simulation) return <Navigate replace to="/terminal/security" />
+  if (view === 'sponsorships') return <Navigate replace to={demo.simulation ? '/terminal/security' : '/terminal/security?sponsorships=1'} />
+  if (view === 'device' && demo.simulation) return <Navigate replace to="/terminal/security" />
   if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.accounts.find(a => a.id === 'personal')!.total} />
   if (view === 'balances') return <Navigate replace to={{ pathname: '/terminal/assets', search, hash }} />
   if (view === 'keys' || view === 'apps' || view === 'agents') return <Navigate replace to={{ pathname: '/terminal/security', search, hash }} />
   if (demo.simulation && (view === 'collectibles' || detail === 'collectibles')) return <Navigate replace to="/terminal/assets" />
   if (view === 'collectibles') return <Navigate replace to={{ pathname: '/terminal/assets/collectibles', search, hash }} />
 
-  const scopeKey = view === 'security' || view === 'sponsorships' ? '' : demo.scope
+  const scopeKey = view === 'security' ? '' : demo.scope
 
   function logout() {
     demo.logout()

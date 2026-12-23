@@ -257,6 +257,10 @@
   .access-summary[aria-expanded=true] .access-permission { grid-column: 1 }
 }
 
+#account-policy { scroll-margin-top: 16px }
+@media (max-width: 400px) {
+  #account-policy .wallet-chart-options button { padding-inline: 7px }
+}
 #account-policy:focus { outline: none }
 .key-heading {
   display: flex;

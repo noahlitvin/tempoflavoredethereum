@@ -172,10 +172,20 @@ export function useDemoWallet() {
   }
   const entries = simulation ? [...visible, ...simulation.activity].map(tx => ({ ...tx, simulatedName: simulation.name })) : visible
   const { sponsorships, sponsoredFees } = sponsorshipUsage(grants, activity)
-  function saveSponsorship(grant: Sponsorship) {
-    if (simulation || !Number.isFinite(grant.limit) || grant.limit < 0.01 || grant.limit > 10000) return
-    const others = grants.filter(g => g.address !== grant.address)
-    setSession({ ...session, grants: [grant, ...others] })
+  function changeSponsorship(address: string, grant?: Sponsorship) {
+    if (simulation || (grant && (!Number.isFinite(grant.limit) || grant.limit < 0.01 || grant.limit > 10000))) return
+    const previous = grants.find(g => g.address === address)
+    const name = grant?.name ?? previous?.name
+    if (!name || (previous && previous.limit === grant?.limit && previous.active === grant.active)) return
+    const detail = !grant ? 'Sponsorship removed'
+      : !previous ? 'Sponsorship added · ' + usd(grant.limit) + ' per month'
+      : previous.active !== grant.active ? (grant.active ? 'Sponsorship resumed' : 'Sponsorship paused')
+      : 'Sponsorship limit changed to ' + usd(grant.limit) + ' per month'
+    const others = grants.filter(g => g.address !== address)
+    setSession({
+      ...session, grants: grant ? [grant, ...others] : others,
+      policyChanges: [{ name, detail, time: Date.now() }, ...session.policyChanges],
+    })
   }
 
   function trySponsorship(address: string) {
@@ -469,8 +479,9 @@ export function useDemoWallet() {
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,
     policyChanges: session.policyChanges,
-    sponsorships, sponsoredFees, saveSponsorship, trySponsorship,
-    removeSponsorship: (address: string) => setSession({ ...session, grants: grants.filter(g => g.address !== address) }),
+    sponsorships, sponsoredFees, trySponsorship,
+    saveSponsorship: (grant: Sponsorship) => changeSponsorship(grant.address, grant),
+    removeSponsorship: (address: string) => changeSponsorship(address),
     feePreferences,
     setFeePreferences: (id: AccountId, changes: Partial<FeePreferences>) =>
       setSession({ ...session, preferences: { ...preferences, [id]: { ...feePreferences(id), ...changes } } }),

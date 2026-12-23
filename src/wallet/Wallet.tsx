@@ -9,7 +9,6 @@ import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
 import ProtocolChat from './ProtocolChat'
 import type { Protocol } from './WalletProtocols'
-import Sponsorships from './Sponsorships'
 import WalletSettings from './WalletSettings'
 import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
@@ -127,7 +126,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   const title = view === 'home' ? 'Dashboard' : view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
   const personal = !simulation && demo.accountId === 'personal'
-  const globalView = (view === 'security' || view === 'sponsorships') && !simulation
+  const globalView = view === 'security' && !simulation
   const meridian = demo.scope === 'meridian'
   const all = demo.scope === 'all'
   const accountAddress = demo.account.address
@@ -192,7 +191,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
         <p className="simulation-note">Public token permissions for {simulation.name}. Private keys and signing policies aren’t available in simulation.</p>
         <SimulationAccess address={simulation.address} view="security" />
       </>}
-      {globalView && (view === 'security' ? <AccessKeys demo={demo} /> : <Sponsorships demo={demo} />)}
+      {globalView && <AccessKeys demo={demo} />}
       {view === 'assets' && (
         <>
           {!meridian && (

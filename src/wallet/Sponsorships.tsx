@@ -113,7 +113,7 @@ export default function Sponsorships({ demo }: { demo: Demo }) {
     <div className="sponsorships">
       <section className="portfolio-panel sponsor-overview">
         <div>
-          <h2>Network fees</h2>
+          <h3>Network fees</h3>
           <p>In this demo, <strong>{accountName}</strong> pays fees for other accounts in ETH on Ethereum Mainnet.</p>
         </div>
         {!!limit && <div>
@@ -123,7 +123,7 @@ export default function Sponsorships({ demo }: { demo: Demo }) {
       </section>
       <section>
         <div className="sponsor-heading">
-          <h2>Sponsored accounts</h2>
+          <h3>Sponsored accounts</h3>
           <button aria-haspopup="dialog" onClick={() => setEditor('new')}><Plus size={15} />Add sponsorship</button>
         </div>
         <div className="portfolio-panel sponsor-list">
@@ -165,7 +165,7 @@ export default function Sponsorships({ demo }: { demo: Demo }) {
         </div>
       </section>
       <section>
-        <div className="sponsor-heading"><h2>Recent fees</h2></div>
+        <div className="sponsor-heading"><h3>Recent fees</h3></div>
         <div className="portfolio-panel sponsor-list">
           {!demo.sponsoredFees.length && <p>No sponsored fees yet.</p>}
           {demo.sponsoredFees.slice(0, 10).map(({ name, time, cost, address }, index) => (

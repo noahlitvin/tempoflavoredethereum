@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, HandCoins, ShieldCheck, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
+import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, ShieldCheck, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
@@ -14,7 +14,6 @@ const pages = [
   { label: 'Assets', icon: Wallet, path: '/terminal/assets' },
   { label: 'Protocols', icon: Layers, path: '/terminal/protocols' },
   { label: 'Security', icon: ShieldCheck, path: '/terminal/security' },
-  { label: 'Sponsorships', icon: HandCoins, path: '/terminal/sponsorships' },
   { label: 'Settings', icon: Settings, path: '/terminal/settings' },
 ]
 
@@ -102,7 +101,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
       </header>
       {!mobile && <AccountSwitcher demo={demo} />}
       <nav aria-label="Wallet">
-        {pages.filter(page => !demo.simulation || page.label !== 'Sponsorships').map(({ label, icon: Icon, path }) => (
+        {pages.map(({ label, icon: Icon, path }) => (
           <NavLink key={path} to={path} end={path === '/terminal'}
             aria-description={label === 'Activity' && staged ? staged + (demo.simulation ? ' simulated proposals' : ' awaiting review') : undefined}>
             <Icon size={20} strokeWidth={1.45} />
