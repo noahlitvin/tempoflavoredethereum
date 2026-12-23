@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
 import { Copy } from '../shared'
@@ -25,6 +25,8 @@ import WalletActivity from './WalletActivity'
 import StagedActivity from './StagedActivity'
 import Receive from './Receive'
 import AgentServices from './AgentServices'
+
+const UpgradeComparison = lazy(() => import('./UpgradeComparison'))
 
 type Demo = ReturnType<typeof useDemoWallet>
 type Action = Transfer['kind']
@@ -152,6 +154,10 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
     toggle: () => hide(!hidden),
     inspect: select,
     start: (kind: 'Send' | 'Swap', symbol: string, network?: Asset['network']) => setAction({ kind, symbol, network }),
+  }
+
+  if (view === 'keys' && params.get('upgrades') === '1') {
+    return <Suspense fallback={null}><UpgradeComparison /></Suspense>
   }
 
   const overview = (

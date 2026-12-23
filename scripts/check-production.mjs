@@ -33,6 +33,37 @@ try {
     }
     return route.continue()
   })
+  const clickButton = name => page.getByRole('button', { name, exact: true }).click()
+  const comparison = page.getByRole('heading', { name: 'Upgrade comparison', exact: true })
+  await page.goto(origin + '/terminal/keys?upgrades=1')
+  await comparison.waitFor()
+  for (const [version, expected] of [
+    ['Today', ['Can spend', 'Can spend']],
+    ['Hegotá', ['Key retired', 'Can spend']],
+    ['Research', ['Key retired', 'Key retired']],
+  ]) {
+    await clickButton(version)
+    if (version === 'Research') await clickButton('Update shared rules')
+    else {
+      await clickButton('Approve on Ethereum')
+      await clickButton('Approve on Base')
+    }
+    await clickButton('Test original key')
+    assert.deepEqual(await page.locator('.upgrade-step span').allTextContents(), expected)
+    await clickButton('Replay')
+  }
+  await clickButton('Send USDC')
+  await clickButton('Approve with iPhone')
+  await clickButton('Approve with Ledger')
+  await clickButton('Replay')
+  await clickButton('25 USDC')
+  await clickButton('Approve with iPhone')
+  await clickButton('Replay')
+  await page.getByRole('link', { name: 'Exit preview', exact: true }).click()
+  await page.waitForURL(origin + '/terminal/keys')
+  await page.getByRole('heading', { name: 'Keys', exact: true }).waitFor()
+  assert.equal(await comparison.count(), 0)
+
   for (const path of ['tokens', 'protocols', 'protocols?scope=mainnet', 'protocols?stage=0',
     'protocols?stage=1', 'protocols?stage=2', 'login']) {
     await page.goto(origin + '/' + path, { waitUntil: 'domcontentloaded' })
@@ -57,7 +88,6 @@ try {
   await page.reload()
   await page.locator('.portfolio-entry').first().waitFor()
   const walletNav = page.locator('.wallet-sidebar')
-  const clickButton = name => page.getByRole('button', { name, exact: true }).click()
   const channel = page.getByText('Channel funded', { exact: true })
   await channel.waitFor()
   const views = page.getByRole('group', { name: 'Activity views' })
