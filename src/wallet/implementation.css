@@ -117,8 +117,14 @@
 }
 
 .security-account a.implementation-open { text-decoration: none }
-#account-implementation .security-picker button { white-space: nowrap; flex-basis: auto }
-#account-implementation .security-picker :is(img, svg) { width: 19px; height: 19px; flex: none }
+.implementation-editor > .security-picker button {
+  white-space: nowrap;
+  flex-basis: auto;
+  justify-content: center;
+  gap: 8px;
+  padding-block: 11px;
+}
+.implementation-editor > .security-picker :is(img, svg) { width: 19px; height: 19px; flex: none }
 .implementation-configuration { display: grid; align-content: start; gap: 12px }
 .key-accounts .implementation-configuration { font-size: 13px }
 .key-accounts .implementation-configuration > div.wa-field { padding: 0; background: none; border: none; gap: 0 }
@@ -162,3 +168,15 @@
 .policy-compatibility strong { display: block; color: #ffcb84; font-weight: 550; margin-bottom: 3px }
 .implementation-apply .policy-compatibility { flex-basis: 100% }
 .implementation-body .implementation-apply .policy-compatibility { margin-bottom: 12px }
+
+#account-implementation, #sponsorships { scroll-margin-top: 16px }
+.implementation-editor #account-policy, .implementation-pending {
+  border-top: 1px solid var(--border);
+  margin: 18px 0 0;
+  padding-top: 18px;
+}
+.implementation-pending { color: var(--muted); font-size: 13px }
+#account-policy-heading { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.02em }
+#account-policy .security-picker { background: var(--surface) }
+#account-policy .portfolio-panel.key-signers { border: none; padding: 0; box-shadow: none }
+#sponsorships:focus { outline: none }

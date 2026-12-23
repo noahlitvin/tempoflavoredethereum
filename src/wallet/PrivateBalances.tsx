@@ -40,7 +40,7 @@ export default function PrivateBalances({ demo, hidden }: { demo: Demo; hidden: 
             <dt>Policy</dt>
             <dd>
               {demo.protectNotes
-                ? <Link to="/terminal/security#account-policy">Default Policy <ArrowRight size={14} /></Link>
+                ? <Link to="/terminal/security#account-policy" onClick={() => demo.selectImplementationNetwork('Ethereum')}>Default Policy <ArrowRight size={14} /></Link>
                 : 'Independent'}
             </dd>
           </div>

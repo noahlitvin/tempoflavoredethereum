@@ -1,5 +1,5 @@
 import { accountInfo, owner } from './accounts.ts'
-import type { Target } from './implementations'
+import { targetAccount, targetChain, personalTarget, type Target } from './implementations.ts'
 import type { Transfer } from './wallet-data'
 
 export const personalPresets = ['Default Policy', 'Vault', 'Single signer'] as const
@@ -12,18 +12,14 @@ export const usesPrivatePolicy = (choice: Preset | 'Custom') =>
 export type Assignment = { preset: Preset; customId?: string }
 export type Assignments = Record<Target, Assignment>
 
-export const policyChains = {
-  personal: 'Ethereum', base: 'Base', meridian: 'Robinhood Chain', treasury: 'Ethereum',
-} as const satisfies Record<Target, string>
-
 export function policyTarget(tx: Transfer): Target {
   const account = owner(tx)
   return account === 'personal' && tx.network === 'Base' ? 'base' : account
 }
 
 export function policyName(target: Target) {
-  const account = accountInfo[target === 'base' ? 'personal' : target]
-  return account.name + ' · ' + policyChains[target]
+  const account = accountInfo[targetAccount(target)]
+  return account.name + ' · ' + targetChain(target)
 }
 
 export function validPolicyId(id: string) {
@@ -39,13 +35,19 @@ export function restorePolicies(saved?: Partial<Assignments>, shared = true, lin
     return value?.customId && validPolicyId(value.customId) ? { preset, customId: value.customId } : { preset }
   }
   const personal = read('personal', shared ? 'Default Policy' : 'Single signer')
-  return {
+  const assignments: Assignments = {
     personal,
     // Older tabs used the same personal assignment on both networks.
     base: saved?.base ? read('base', personal.preset) : { ...personal },
     meridian: read('meridian', shared && linked ? 'Default Policy' : 'Single signer'),
     treasury: read('treasury', '2 of 3'),
   }
+  for (const key of Object.keys(saved ?? {})) {
+    if (!key.startsWith('chain:')) continue
+    const target = personalTarget(key.slice(6))
+    if (key === target) assignments[target] = read(target, 'Single signer')
+  }
+  return assignments
 }
 
 export function requiresTwo(preset: Preset, amount: number, threshold: number) {

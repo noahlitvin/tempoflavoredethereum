@@ -1,7 +1,6 @@
 import { TriangleAlert } from 'lucide-react'
 import { shortAccount } from './AccountMark'
-import { policyChains } from './address-policies'
-import { implementationName, type Implementation, type Target } from './implementations'
+import { implementationName, targetChain, type Implementation, type Target } from './implementations'
 
 type Props = { implementation: Implementation; target: Target; id?: string }
 
@@ -15,7 +14,7 @@ export default function PolicyCompatibility({ implementation, target, id }: Prop
       <TriangleAlert size={18} aria-hidden="true" />
       <div>
         <strong>Check policy compatibility</strong>
-        Confirm that {label} on {policyChains[target]} can enforce your custom policy.
+        Confirm that {label} on {targetChain(target)} can enforce your custom policy.
         An incompatible policy could lock you out of your account.
       </div>
     </div>

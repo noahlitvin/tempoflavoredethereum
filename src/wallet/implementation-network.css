@@ -1,0 +1,46 @@
+.implementation-network, .implementation-networks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.implementation-network {
+  margin-left: auto;
+  background: #292929;
+  anchor-name: --implementation-network;
+}
+.implementation-network svg { color: var(--muted) }
+.implementation-network:hover, .implementation-network:has(+ :popover-open) { background: #383838 }
+.implementation-networks {
+  padding: 5px;
+  width: 212px;
+  max-height: calc(100dvh - 20px);
+  background: #232323;
+  color: var(--text);
+  border: 1px solid #373737;
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+@supports (position-anchor: --implementation-network) {
+  .implementation-networks {
+    position-anchor: --implementation-network;
+    inset: calc(anchor(bottom) + 6px) anchor(right) auto auto;
+    margin: 0;
+    position-try-fallbacks: flip-block;
+  }
+}
+.implementation-networks button {
+  width: 100%;
+  min-height: 40px;
+  gap: 10px;
+  background: none;
+  font-size: 14px;
+}
+.implementation-networks button:is(:hover, :focus-visible, [aria-pressed=true]) { background: var(--surface-hover) }
+.implementation-networks button > svg:last-child { margin-left: auto }
+@media (pointer: coarse) {
+  .implementation-networks button { min-height: 44px }
+}

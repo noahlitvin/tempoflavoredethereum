@@ -89,7 +89,7 @@ function FeeSettings({ demo }: { demo: Demo }) {
       <div className="wallet-fee-accounts">
         {accounts.map(account => <AccountFees key={account.id} demo={demo} account={account} />)}
       </div>
-      <Link className="wallet-fee-link" to="/terminal/security?sponsorships=1">Cover network fees for others <ChevronRight size={15} /></Link>
+      {demo.accountId === 'personal' && <Link className="wallet-fee-link" to="/terminal/security?sponsorships=1">Cover network fees for others <ChevronRight size={15} /></Link>}
     </section>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { policyName, policyTarget, restorePolicies, requiresTwo, usesPrivatePolicy, type Assignment, type Assignments } from './address-policies'
-import { initialImplementations, type Implementation, type Target } from './implementations'
+import { initialImplementations, personalTarget, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
@@ -28,7 +28,7 @@ type Change = { name: string; detail: string; time: number }
 
 type Session = {
   implementations: Record<Target, Implementation>
-  showBaseImplementation: boolean
+  personalTarget: PersonalTarget
   activity: Entry[]
   showUnverified?: boolean
   staged: StagedTransfer[]
@@ -55,7 +55,7 @@ function appRequest(app: string, connectionTime: number): StagedTransfer {
 }
 
 function loadSession(sampleTime?: number): Session {
-  let saved: (Session & { policy?: unknown; privatePolicy?: boolean; linked?: boolean }) | undefined
+  let saved: (Session & { showBaseImplementation?: boolean; policy?: unknown; privatePolicy?: boolean; linked?: boolean }) | undefined
   try {
     saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
   } catch {
@@ -106,19 +106,22 @@ function loadSession(sampleTime?: number): Session {
   // Older sessions stored sponsorships alongside policy changes.
   const history = saved?.policyChanges ?? []
   const sponsorship = (change: Change) => change.detail.startsWith('Sponsorship ')
+  const assignments = restorePolicies(saved?.assignments, saved?.privatePolicy, saved?.linked)
+  const implementations = { ...initialImplementations, ...saved?.implementations }
+  const active = saved?.personalTarget ? personalTarget(targetChain(saved.personalTarget))
+    : saved?.showBaseImplementation ? 'base' : 'personal'
   return {
     activity, staged, showUnverified: saved?.showUnverified === true,
     scope: saved?.scope ?? 'personal', credits: saved?.credits ?? 0,
     chat: saved?.chat ?? initialChat,
-    assignments: restorePolicies(saved?.assignments, saved?.privatePolicy, saved?.linked),
+    assignments,
     protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     grants: saved?.grants ?? initialGrants,
     policyChanges: history.filter(change => !sponsorship(change) && change.name !== 'Private balances'),
     sponsorshipChanges: saved?.sponsorshipChanges ?? history.filter(sponsorship),
     preferences: saved?.preferences ?? {},
-    implementations: { ...initialImplementations, ...saved?.implementations },
-    showBaseImplementation: saved?.showBaseImplementation ?? false,
+    implementations, personalTarget: assignments[active] && implementations[active] ? active : 'personal',
   }
 }
 
@@ -480,10 +483,19 @@ export function useDemoWallet() {
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
     scope, accountId, accounts, combinedTotal, account, total: account.total, assets: account.assets,
     implementations: session.implementations,
-    showBaseImplementation: session.showBaseImplementation,
+    personalTarget: session.personalTarget,
+    implementationTarget: accountId === 'personal' ? session.personalTarget : accountId,
+    selectImplementationNetwork: (chain: string) => {
+      const target = personalTarget(chain)
+      if (session.personalTarget === target) return
+      setSession({
+        ...session, personalTarget: target,
+        implementations: { ...session.implementations, [target]: session.implementations[target] ?? { name: 'Default', extensions: [] } },
+        assignments: { ...assignments, [target]: assignments[target] ?? { preset: 'Single signer' } },
+      })
+    },
     setImplementation: (target: Target, value: Implementation) => setSession({
       ...session, implementations: { ...session.implementations, [target]: value },
-      showBaseImplementation: target === 'base' || (target !== 'personal' && session.showBaseImplementation),
     }),
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,

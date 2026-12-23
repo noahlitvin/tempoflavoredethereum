@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, KeyRound, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
 import { builtInSigners, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
 import { accountName, usd } from './wallet-data'
 import NewKey from './NewKey'
+import type { Target } from './implementations'
 import { policyName } from './address-policies'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
-import CurrentPolicy, { PolicyNetwork, usePolicySelection } from './KeySigners'
+import Draft from './Draft'
+import CurrentPolicy, { usePolicySelection } from './KeySigners'
 import Sponsorships from './Sponsorships'
 import TokenIcon from './TokenIcon'
 import { expiredKeys } from './expired-keys'
@@ -50,7 +52,7 @@ function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
   const [expanded, expand] = useState(false)
   const [removing, remove] = useState(false)
   const builtIn = builtInSigners.some(item => item.name === signer.name)
-  const targets = (['personal', 'base', 'meridian'] as const).map(id => ({
+  const targets = (Object.keys(demo.assignments) as Target[]).filter(id => id !== 'treasury').map(id => ({
     name: policyName(id), preset: demo.assignments[id].preset,
   }))
   const single = targets.some(address => address.preset === 'Single signer')
@@ -306,50 +308,60 @@ function ChangeLog({ changes, name, empty, icon: Icon }: {
   )
 }
 
-export default function AccessKeys({ demo }: { demo: Demo }) {
+function Policies({ demo }: { demo: Demo }) {
   const [params, setParams] = useSearchParams()
-  const { hash } = useLocation()
-  const selection = usePolicySelection(demo, hash === '#treasury-policy')
-  const view = params.has('sponsorships') ? 'Sponsorships' : params.has('history') ? 'History' : 'Active'
-  useWalletAnchor('account-implementation', 'center')
+  const selection = usePolicySelection(demo)
+  const { target } = selection
+  const view = params.has('history') ? 'History' : 'Active'
+  const history = demo.policyChanges.filter(change => change.name === policyName(target) ||
+    (demo.assignments[target].preset === 'Default Policy' && change.name.startsWith('Default Policy ·')))
   useWalletAnchor('account-policy', 'start', view !== 'Active')
   useWalletAnchor('treasury-policy', 'center')
 
   return (
-    <>
-      <section className="security-account" aria-labelledby="security-account-heading">
-        <div className="key-heading">
-          <h2 id="security-account-heading">{demo.account.name}</h2>
+    <section id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
+      <div className="key-heading">
+        <div className="policy-heading">
+          <h3 id="account-policy-heading">Policies</h3>
+          <Selector name="Policy views" options={['Active', 'History']} value={view}
+            select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
         </div>
+        {view === 'Active' && selection.privatePolicy && <Draft topic="privatePolicy" />}
+      </div>
+      {view === 'Active' && <CurrentPolicy demo={demo} selection={selection} />}
+      {view === 'History' && <ChangeLog changes={history} name="Policy history" empty="No past policies" icon={ShieldCheck} />}
+    </section>
+  )
+}
+
+export default function AccessKeys({ demo }: { demo: Demo }) {
+  const [params] = useSearchParams()
+  useWalletAnchor('account-implementation', 'start')
+  useWalletAnchor('sponsorships', 'start', params.has('sponsorships'))
+
+  return (
+    <>
+      <section className="security-account" aria-label="Account details">
         <dl className="portfolio-panel wallet-details">
           <div>
-            <dt>Wallet address</dt>
+            <dt>Account address</dt>
             <dd><code>{demo.account.address}</code><Copy value={demo.account.address} /></dd>
           </div>
           <AccountImplementation demo={demo} />
         </dl>
       </section>
       <Keys demo={demo} />
-      <ImplementationSection demo={demo} />
-      <section id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
-        <div className="key-heading">
-          <div className="policy-heading">
-            <h2 id="account-policy-heading">Policies</h2>
-            <Selector name="Policy views" options={['Active', 'History', 'Sponsorships']} value={view}
-              select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
-          </div>
-          {view === 'Active' && <PolicyNetwork {...selection} />}
-        </div>
-        {view === 'Active' && <CurrentPolicy demo={demo} selection={selection} />}
-        {view === 'Sponsorships' && <>
-          <Sponsorships demo={demo} />
-          {demo.sponsorshipChanges.length > 0 && <>
-            <h3 className="sponsorship-log">Sponsorship history</h3>
-            <ChangeLog changes={demo.sponsorshipChanges} name="Sponsorship history" empty="" icon={ShieldCheck} />
-          </>}
+      <ImplementationSection demo={demo}>
+        <Policies demo={demo} />
+      </ImplementationSection>
+      {demo.accountId === 'personal' && <section className="key-section" id="sponsorships" tabIndex={-1} aria-labelledby="sponsorships-heading">
+        <div className="key-heading"><h2 id="sponsorships-heading">Sponsorships</h2></div>
+        <Sponsorships demo={demo} />
+        {demo.sponsorshipChanges.length > 0 && <>
+          <h3 className="sponsorship-log">Sponsorship history</h3>
+          <ChangeLog changes={demo.sponsorshipChanges} name="Sponsorship history" empty="" icon={ShieldCheck} />
         </>}
-        {view === 'History' && <ChangeLog changes={demo.policyChanges} name="Policy history" empty="No past policies" icon={ShieldCheck} />}
-      </section>
+      </section>}
     </>
   )
 }

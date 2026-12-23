@@ -3,9 +3,9 @@ import { Check, ChevronDown, ChevronRight, Fingerprint, Hash, ShieldCheck, Users
 import { Link, useMatch } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
-import { implementationName, type Implementation, type Target } from './implementations'
+import { implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import PolicyCompatibility from './PolicyCompatibility'
-import { policyChains, personalPresets, validPolicyId, type Assignment, type Preset } from './address-policies'
+import { personalPresets, validPolicyId, type Assignment, type Preset } from './address-policies'
 import { accountInfo } from './accounts'
 import Draft from './Draft'
 import { usd, type AccountId } from './wallet-data'
@@ -74,7 +74,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
   const title = useId()
   const security = useMatch('/terminal/security')
   useEffect(() => openDialog(ref.current), [])
-  const id = target === 'base' ? 'personal' : target
+  const id = targetAccount(target)
   const saved = demo.assignments[target]
   const draft = initial ?? saved
   const [choice, choose] = useState<Option>(draft.customId ? 'Custom' : draft.preset)
@@ -96,7 +96,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
         </header>
         <div className="implementation-account">
           <AccountMark id={id} />
-          <div>{address.name}<small>{shortAccount(address.address)} · {implementationName(demo.implementations[target].name)} · {policyChains[target]}</small></div>
+          <div>{address.name}<small>{shortAccount(address.address)} · {implementationName(demo.implementations[target].name)} · {targetChain(target)}</small></div>
         </div>
         <PolicyPicker demo={demo} treasury={id === 'treasury'} choice={choice} choose={choose}
           choosing={choosing} showOptions={showOptions} />
@@ -104,7 +104,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
         {!choosing && !custom && <p>{id === 'treasury'
           ? 'Changing this shared policy requires approval from the Safe owners.'
           : changed && choice !== saved.preset
-            ? 'This resets pending approvals for ' + address.name + ' on ' + policyChains[target] + ' only.'
+            ? 'This resets pending approvals for ' + address.name + ' on ' + targetChain(target) + ' only.'
             : 'A compatible implementation checks this policy. Multiple addresses can share the same rules.'}</p>}
         {!choosing && changed && (
           <div className="implementation-apply">
@@ -122,12 +122,12 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
 
 export default function AddressPolicy({ demo, id, toolbar }: Props & { toolbar?: boolean }) {
   const [open, setOpen] = useState(false)
-  const target = id === 'personal' && demo.showBaseImplementation ? 'base' : id
+  const target = id === 'personal' ? demo.personalTarget : id
   const { preset, customId } = demo.assignments[target]
   const name = customId ? 'Custom' : preset
   const Icon = policyIcons[name]
   if (toolbar) return (
-    <Link className="implementation-open policy-open" aria-description={'Policy on ' + policyChains[target]}
+    <Link className="implementation-open policy-open" aria-description={'Policy on ' + targetChain(target)}
       to={'/terminal/security#' + (id === 'treasury' ? 'treasury-policy' : 'account-policy')}>
       <Icon /><span>{name}</span><ChevronRight size={14} />
     </Link>

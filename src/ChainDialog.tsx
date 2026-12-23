@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Search, X } from 'lucide-react'
+import { ethereumL2s } from '../server/ethereum-l2s'
 import type { NetworkGroups } from './ChainSelector'
 import { chainIcon } from './chainIcons'
 import './chain-dialog.css'
@@ -22,8 +23,8 @@ const aliases: Record<string, string> = {
 const normalize = (text: string) => text.toLowerCase().replace(/[\s_-]/g, '')
 
 type Props = {
-  groups: NetworkGroups
-  tvls: Record<string, number | null>
+  groups?: NetworkGroups
+  tvls?: Record<string, number | null>
   selected?: string
   choose: (name: string) => void
   close: () => void
@@ -42,9 +43,9 @@ export function ChainDialog({ groups, tvls, selected, choose, close }: Props) {
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const terms = normalize(query)
-  const chains = ['Ethereum', ...groups.all]
+  const chains = ['Ethereum', ...(groups?.all ?? ethereumL2s)]
     .filter(name => normalize(name).includes(terms) || normalize(aliases[name] ?? '').includes(terms))
-    .sort((a, b) => (tvls[b] ?? -1) - (tvls[a] ?? -1) || a.localeCompare(b))
+  if (tvls) chains.sort((a, b) => (tvls[b] ?? -1) - (tvls[a] ?? -1) || a.localeCompare(b))
 
   useEffect(() => {
     const el = dialog.current!
@@ -100,16 +101,16 @@ export function ChainDialog({ groups, tvls, selected, choose, close }: Props) {
             value={query} autoComplete="off" spellCheck={false}
             onChange={e => { setQuery(e.target.value); list.current?.scrollTo(0, 0) }} />
         </label>
-        <div className="chain-columns"><span>Chain</span><span>TVL</span></div>
+        {tvls && <div className="chain-columns"><span>Chain</span><span>TVL</span></div>}
         <div className="chain-results" ref={list}>
           {chains.map(name => {
-            const stage = (['2', '1', '0'] as const).find(key => groups[key].includes(name))
+            const stage = groups && (['2', '1', '0'] as const).find(key => groups[key].includes(name))
             return (
               <button key={name} aria-label={name} aria-pressed={name === selected} onClick={() => { dialog.current?.close(); choose(name) }}>
                 <ChainMark name={name} />
                 <span>{name}{stage && <small>Stage {stage}</small>}</span>
                 {name === selected && <Check size={15} />}
-                <span className="chain-value">{tvls[name] == null ? '—' : compactUSD.format(tvls[name])}</span>
+                {tvls && <span className="chain-value">{tvls[name] == null ? '—' : compactUSD.format(tvls[name])}</span>}
               </button>
             )
           })}

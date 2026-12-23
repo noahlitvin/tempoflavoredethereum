@@ -340,20 +340,7 @@
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
 }
-.policy-context { margin-left: auto; min-height: 36px }
-.policy-heading, .policy-context, .policy-network { display: flex; align-items: center; gap: 10px }
-.policy-network {
-  position: relative;
-  padding: 7px 9px;
-  gap: 6px;
-  font-size: 13px;
-  background: #292929;
-  border-radius: 8px;
-}
-.policy-network svg { color: var(--muted) }
-.policy-network:hover { background: #383838 }
-.policy-network:focus-within { outline: 2px solid var(--muted) }
-.policy-network select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
+.policy-heading { display: flex; align-items: center; gap: 10px }
 .security-picker {
   --highlight-color: #343434;
   --highlight-inset: 4px;

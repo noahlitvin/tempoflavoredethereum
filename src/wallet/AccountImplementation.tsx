@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActiveTab } from '../DetailTabs'
@@ -7,8 +7,8 @@ import { openDialog } from '../openDialog'
 import { shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
 import PolicyCompatibility from './PolicyCompatibility'
-import { choices, implementationName, type Implementation, type Target } from './implementations'
-import { Selector } from './WalletChart'
+import { choices, implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
+import ImplementationNetwork from './ImplementationNetwork'
 import './implementation.css'
 
 const icons = {
@@ -19,19 +19,11 @@ const icons = {
   Ambire: <img src="/brand/wallets/ambire.png" alt="" />,
 }
 
-function ImplementationTabs({ name, base, choose }: {
-  name: Implementation['name']; base: boolean; choose: (name: Implementation['name']) => void
+function ImplementationTabs({ name, choose }: {
+  name: Implementation['name']; choose: (name: Implementation['name']) => void
 }) {
   const rail = useSlidingHighlight<HTMLDivElement>(name)
   const selected = useActiveTab(name)
-  const summaries = {
-    Default: base ? 'Original key' : 'One configured key',
-    Kernel: 'Modular account',
-    Safe: 'Owner approvals',
-    'MetaMask DeleGator': 'Permissions',
-    Ambire: 'Smart account',
-    Custom: 'Contract address',
-  }
   return (
     <div ref={rail} className="security-picker sliding-highlight" role="group" aria-label="Choose implementation">
       {choices.map(item => {
@@ -39,7 +31,7 @@ function ImplementationTabs({ name, base, choose }: {
         return (
           <button key={item} ref={active ? selected : null} className={active ? 'active' : undefined}
             aria-pressed={active} aria-label={implementationName(item)} onClick={() => choose(item)}>
-            {icons[item]}<span>{implementationName(item)}<small>{summaries[item]}</small></span>
+            {icons[item]}{implementationName(item)}
           </button>
         )
       })}
@@ -47,9 +39,10 @@ function ImplementationTabs({ name, base, choose }: {
   )
 }
 
-function Delegation({ base, name }: { base: boolean; name: Implementation['name'] }) {
+function Delegation({ target, name }: { target: Target; name: Implementation['name'] }) {
   const isDefault = name === 'Default'
-  const activeKey = base || name === 'MetaMask DeleGator' || name === 'Ambire'
+  const mainnet = target === 'personal'
+  const activeKey = !mainnet || name === 'MetaMask DeleGator' || name === 'Ambire'
   return <>
     <div className="wa-field">
       <div className="wa-row">Delegation
@@ -58,10 +51,10 @@ function Delegation({ base, name }: { base: boolean; name: Implementation['name'
       </div>
       <div className="wa-row">Original key<span>{activeKey ? 'Active' : 'Permanently retired'}</span></div>
     </div>
-    {isDefault && <p>{base
-      ? 'The original key approves transactions directly on Base.'
+    {isDefault && <p>{!mainnet
+      ? 'The original key approves transactions directly on ' + targetChain(target) + '.'
       : 'One configured key approves transactions through Ethereum’s default code. The original key stays retired.'}</p>}
-    {!base && activeKey && <p>This EIP-7702 example assumes the original key was never retired.</p>}
+    {mainnet && activeKey && <p>This EIP-7702 example assumes the original key was never retired.</p>}
     {activeKey && !isDefault && (
       <details>
         <summary><ChevronRight size={15} />Can I remove the delegation?</summary>
@@ -71,16 +64,18 @@ function Delegation({ base, name }: { base: boolean; name: Implementation['name'
   </>
 }
 
-function Editor({ demo, target, close }: { demo: Demo; target: Target; close?: () => void }) {
+function Editor({ demo, target, close, children }: {
+  demo: Demo; target: Target; close?: () => void; children?: ReactNode
+}) {
   const saved = demo.implementations[target]
   const [draft, update] = useState(saved)
   const { name, extensions, address = '' } = draft
-  const base = target === 'base'
-  const personal = target === 'personal' || base
+  const personal = targetAccount(target) === 'personal'
   const available = name === 'Kernel' ? ['Session keys', 'Passkeys', 'Social recovery']
     : name === 'Safe' ? ['Spending limits', 'Recurring payments', 'Social recovery'] : []
   const valid = name !== 'Custom' || (/^0x[0-9a-f]{40}$/i.test(address) && !/^0x0{40}$/i.test(address))
-  const changed = saved.name !== name || saved.address !== draft.address ||
+  const switching = saved.name !== name || saved.address !== draft.address
+  const changed = switching ||
     extensions.length !== saved.extensions.length || extensions.some(item => !saved.extensions.includes(item))
 
   const configuration = (
@@ -92,7 +87,7 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close?: (
             onChange={e => update({ ...draft, address: e.target.value.trim() })} />
           {address && !valid && <small>Enter a nonzero address with 40 hexadecimal digits after 0x.</small>}
         </label>}
-        <Delegation key={name} base={base} name={name} />
+        <Delegation key={name} target={target} name={name} />
       </> : <p>{target === 'treasury'
         ? 'This shared Safe requires two of its three owners to approve changes.'
         : 'Meridian Predict uses ZeroDev Kernel on Robinhood Chain.'} Preview extensions for this deployed account.</p>}
@@ -124,33 +119,37 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close?: (
   if (close) return <>{configuration}{extensionsPanel}{actions}</>
 
   return (
-    <div className="key-accounts implementation">
-      {personal && <ImplementationTabs name={name} base={base} choose={item => {
+    <div className="key-accounts implementation-editor">
+      {personal && <ImplementationTabs name={name} choose={item => {
         if (item !== name) update(item === saved.name ? saved : { name: item, extensions: [] })
       }} />}
       <section className="portfolio-panel key-signers">
-        <div className={extensionsPanel ? 'key-policy-grid' : undefined}>
-          {configuration}
-          {extensionsPanel}
+        <div className="implementation">
+          <div className={extensionsPanel ? 'key-policy-grid' : undefined}>
+            {configuration}
+            {extensionsPanel}
+          </div>
+          {actions}
         </div>
-        {actions}
+        {switching
+          ? <p className="implementation-pending">Apply the preview to manage policies for {implementationName(name)} on {targetChain(target)}.</p>
+          : children}
       </section>
     </div>
   )
 }
 
-export function ImplementationSection({ demo }: { demo: Demo }) {
-  const personal = demo.account.id === 'personal'
-  const [network, select] = useState<'Ethereum' | 'Base'>(demo.showBaseImplementation ? 'Base' : 'Ethereum')
-  const target = personal && network === 'Base' ? 'base' : demo.account.id
+export function ImplementationSection({ demo, children }: { demo: Demo; children: ReactNode }) {
+  const target = demo.implementationTarget
   return (
     <section id="account-implementation" className="key-section" tabIndex={-1} aria-labelledby="implementation-heading">
       <div className="key-heading">
         <h2 id="implementation-heading">Account implementation</h2>
-        {personal ? <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />
-          : <small>{demo.implementations[target].name} · {target === 'treasury' ? 'Ethereum' : 'Robinhood Chain'}</small>}
+        {demo.accountId === 'personal'
+          ? <ImplementationNetwork value={targetChain(target)} select={demo.selectImplementationNetwork} />
+          : <small>{implementationName(demo.implementations[target].name)} · {targetChain(target)}</small>}
       </div>
-      <Editor key={target} demo={demo} target={target} />
+      <Editor key={target} demo={demo} target={target}>{children}</Editor>
     </section>
   )
 }
@@ -161,14 +160,14 @@ export default function AccountImplementation({ demo, account = demo.account, co
   const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const personal = account.id === 'personal'
-  const current = personal && demo.showBaseImplementation ? 'base' : account.id
+  const current = personal ? demo.personalTarget : account.id
   const { name, address } = demo.implementations[current]
   const [open, setOpen] = useState(false)
   useEffect(() => { if (open) openDialog(dialog.current) }, [open])
   const label = (
     <>
       {icons[name]}
-      <span>{implementationName(name)}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
+      <span>{implementationName(name)}{!toolbar && address && ' ' + shortAccount(address)}{personal && current !== 'personal' && ' · ' + targetChain(current)}</span>
       <ChevronRight size={toolbar ? 14 : 16} />
     </>
   )

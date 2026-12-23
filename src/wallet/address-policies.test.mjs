@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { personalTarget, targetChain, targetAccount } from './implementations.ts'
 import { policyName, policyTarget, requiresTwo, restorePolicies, validPolicyId } from './address-policies.ts'
 
 test('Default Policy uses the configured boundary, other presets use fixed approval counts', () => {
@@ -55,4 +56,23 @@ test('custom preview IDs must be 32 bytes and preserve the last simulated rules'
   }
   const saved = { preset: 'Vault', customId }
   assert.deepEqual(restorePolicies({ personal: saved }).personal, saved)
+})
+
+test('the same personal address has independent policies on additional networks', () => {
+  const robinhood = personalTarget('Robinhood Chain')
+  const arbitrum = personalTarget('Arbitrum')
+  assert.equal(targetAccount(robinhood), 'personal')
+  assert.equal(targetAccount('meridian'), 'meridian')
+  assert.equal(targetChain(robinhood), targetChain('meridian'))
+  assert.equal(policyName(robinhood), 'atlas.eth · Robinhood Chain')
+  assert.equal(personalTarget('Ethereum'), 'personal')
+  assert.equal(personalTarget('Base'), 'base')
+  const restored = restorePolicies({
+    [robinhood]: { preset: 'Vault' },
+    [arbitrum]: { preset: 'Single signer' },
+  })
+  assert.equal(restored[robinhood].preset, 'Vault')
+  assert.equal(restored[arbitrum].preset, 'Single signer')
+  assert.equal(restored.meridian.preset, 'Default Policy')
+  assert.equal(restored.personal.preset, 'Default Policy')
 })

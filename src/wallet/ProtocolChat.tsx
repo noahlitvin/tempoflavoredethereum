@@ -116,8 +116,14 @@ export default function ProtocolChat({ protocol, demo, overview }: {
     if (log) log.scrollTop = log.scrollHeight
   }, [turns])
 
-  function send(text: string) {
-    const question = text.trim()
+  function prefill(question: string) {
+    setBrowse(false)
+    setDraft(question)
+    requestAnimationFrame(() => input.current?.focus())
+  }
+
+  function send() {
+    const question = draft.trim()
     if (!question) return
     setBrowse(false)
     if (!preview && cloudflare) {
@@ -156,7 +162,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
       <div className="chat-workspace">
         {(!compact || browse) && (
           <aside className="protocol-browser">
-            <WalletProtocols protocol={protocol} ask={send}
+            <WalletProtocols protocol={protocol} ask={prefill}
               widget={protocol?.name === 'CoW Swap' ? () => openDialog(widget.current) : undefined}
               close={compact ? () => setBrowse(false) : undefined} launch={() => openDialog(external.current)} />
           </aside>
@@ -184,7 +190,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
               </header>
               <SwapPreview demo={demo} onAsk={question => {
                 widget.current?.close()
-                send(question)
+                prefill(question)
               }} />
             </div>
           </dialog>
@@ -266,14 +272,14 @@ export default function ProtocolChat({ protocol, demo, overview }: {
             </div>
           )}
           <div className="chat-controls">
-            <form onSubmit={event => { event.preventDefault(); send(draft) }}>
+            <form onSubmit={event => { event.preventDefault(); send() }}>
               <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-                placeholder="Use the chat to propose transactions for your approval"
+                placeholder="Use the chat to generate transactions for your approval"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault()
-                    send(draft)
+                    send()
                   }
                 }} />
               <div>
