@@ -5,7 +5,7 @@ import './agent-services.css'
 
 const services = [
   { label: 'Payments', prompt: 'Prepare a 25 USDC payment to alice.eth on Base for my approval.' },
-  { label: 'Swaps', prompt: 'Compare quotes for swapping 100 USDC to ETH, including gas.' },
+  { label: 'Swaps', prompt: 'Compare quotes for swapping 100 USDC to ETH, including network fees.' },
   { label: 'Research', prompt: 'Summarize my Ethereum activity over the last seven days.' },
   { label: 'Domains', prompt: 'Check when my ENS names expire and estimate renewal costs.' },
   { label: 'Art', prompt: 'Make a gallery of the digital art in my Ethereum account.' },

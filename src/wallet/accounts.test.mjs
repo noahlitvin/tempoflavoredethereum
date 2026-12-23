@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountIds, accountInfo, chooseFee, defaultPolicy, feeOptions, holdings, otherAccounts } from './accounts.ts'
+import { accountIds, accountInfo, chooseFee, defaultFees, coveredFee, sponsorshipUsage, initialGrants, overDailyLimit, feeOptions, holdings, otherAccounts } from './accounts.ts'
 import { sampleActivity } from './wallet-data.ts'
 
 const entries = [...sampleActivity(), ...otherAccounts(0)]
@@ -9,25 +9,51 @@ const send = { kind: 'Send', symbol: 'USDC', amount: 1, recipient: 'alice.eth' }
 const sources = (...args) => feeOptions(...args).map(fee => fee.source)
 
 test('automatic fees use sponsorship or the sender’s assets on the same network', () => {
-  assert.deepEqual(sources(send, accounts, defaultPolicy, 0), ['eth', 'usdc'])
+  assert.deepEqual(sources(send, accounts), ['usdc', 'eth'])
   const base = { ...send, network: 'Base' }
-  assert.deepEqual(sources(base, accounts, defaultPolicy, 0), ['usdc'])
-  assert.deepEqual(sources({ ...base, app: 'Venice' }, accounts, defaultPolicy, 0), ['sponsor', 'usdc'])
-  assert.deepEqual(sources({ ...base, amount: 5 }, accounts, defaultPolicy, 0), [])
-  assert.deepEqual(sources({ ...send, account: 'treasury' }, accounts, defaultPolicy, 0), ['usdc'])
+  assert.deepEqual(sources(base, accounts), ['usdc'])
+  assert.deepEqual(sources({ ...base, app: 'Venice' }, accounts), ['sponsor', 'usdc'])
+  assert.deepEqual(sources({ ...base, amount: 5 }, accounts), [])
+  assert.deepEqual(sources({ ...send, account: 'treasury' }, accounts), ['usdc'])
 })
 
-test('the daily automated fee cap and opt-in apply only to session payments', () => {
-  assert.deepEqual(sources(send, accounts, defaultPolicy, 0, true), [])
-  const policy = { agents: true, limit: 2 }
-  assert.deepEqual(sources(send, accounts, policy, 1.96, true), ['eth'])
-  assert.deepEqual(sources(send, accounts, policy, 2, true), [])
-  assert.deepEqual(sources(send, accounts, policy, 2), ['eth', 'usdc'])
+test('automatic honors the preferred token and can exclude app sponsors', () => {
+  const swap = { ...send, app: 'CoW Swap' }
+  assert.deepEqual(sources(swap, accounts), ['sponsor', 'usdc', 'eth'])
+  assert.deepEqual(sources(swap, accounts, { ...defaultFees, token: 'eth', allowSponsor: false }), ['eth', 'usdc'])
+  assert.equal(chooseFee(feeOptions({ ...send, network: 'Base' }, accounts), 'eth'), undefined)
+})
+
+test('session limits include the quoted network fee and allow exact spends', () => {
+  assert.equal(overDailyLimit(0, 5, 0.05, 5), true)
+  assert.equal(overDailyLimit(5.05, 5, 0.05, 10.10), false)
+  assert.equal(overDailyLimit(5.05, 5, 0.05, 10.09), true)
+})
+
+test('sponsoring a Safe charges only mainnet ETH and respects monthly budgets', () => {
+  const tx = { ...send, account: 'treasury' }
+  const grant = { ...initialGrants[0], limit: 0.04, spent: 0 }
+  const fee = chooseFee(feeOptions(tx, accounts, defaultFees, [grant]), 'automatic')
+  assert.equal(fee.source, 'covered')
+  assert.equal(fee.payer, 'personal')
+  assert.equal(coveredFee({ ...grant, active: false }, accounts, 0.04), undefined)
+  assert.equal(coveredFee(grant, [], 0.04), undefined)
+  assert.deepEqual(sources({ ...tx, network: 'Base' }, accounts, defaultFees, [grant]), [])
+  const now = new Date(2026, 11, 4)
+  const paid = { ...tx, time: now.getTime(), fee }
+  const ledger = [...entries, paid]
+  const eth = holdings('personal', ledger).find(t => t.symbol === 'ETH' && !t.network)
+  assert.equal(eth.amount, Number((accounts[0].assets[0].amount - fee.amount).toFixed(8)))
+  const { sponsorships, sponsoredFees } = sponsorshipUsage([grant], ledger, now)
+  assert.equal(sponsoredFees.length, 1)
+  assert.equal(sponsorships[0].spent, 0.04)
+  assert.deepEqual(sources(tx, accounts, defaultFees, sponsorships), ['usdc'])
+  assert.equal(sponsorshipUsage([grant], ledger, new Date(2027, 0, 1)).sponsorships[0].spent, 0)
 })
 
 test('a USDC override debits only the sending account including its fee', () => {
-  const options = feeOptions(send, accounts, defaultPolicy, 0)
-  assert.equal(chooseFee(options, 'automatic').source, 'eth')
+  const options = feeOptions(send, accounts)
+  assert.equal(chooseFee(options, 'automatic').source, 'usdc')
   const fee = chooseFee(options, 'usdc')
   const balance = (id, ledger) => holdings(id, ledger).find(t => t.symbol === 'USDC' && !t.network).amount
   const after = [...entries, { ...send, fee }]

@@ -35,11 +35,11 @@ export function bridgeStatus(bridgeUsd: number, personalEth: number, needsTwo: b
   return { needsEth, bridgeError }
 }
 
-export function chatStatus(session: ChatSession, credits: number, personalEth: number, needsTwo: boolean, now: number, baseUSDC: number) {
+export function chatStatus(session: ChatSession, credits: number, personalEth: number, needsTwo: boolean, now: number, baseUSDC: number, reserve = 0) {
   const day = new Date(now).setHours(0, 0, 0, 0)
   const expires = session.created + days * 86_400_000
   const active = !!session.created && !session.revoked && expires > now
-  const bridgeUsd = Math.max(0, Number((topUp - baseUSDC).toFixed(6)))
+  const bridgeUsd = Math.max(0, Number((topUp + reserve - baseUSDC).toFixed(6)))
   const stage = !active ? 'authorize' : session.funded ? 'ready' : bridgeUsd > 0 ? 'bridge' : 'topup'
   const { needsEth, bridgeError } = bridgeStatus(bridgeUsd, personalEth, needsTwo)
   const canBuy = !session.purchased || needsEth
@@ -49,7 +49,7 @@ export function chatStatus(session: ChatSession, credits: number, personalEth: n
     : credits < messageCost ? 'Top up your Venice credits to continue.' : ''
 
   return { ...session, messages, usageDay: day, stage, active, expires, limit, credits, spent,
-    canBuy, needsEth, bridgeError, bridgeUsd, blocked } as const
+    canBuy, needsEth, bridgeError, bridgeUsd, reserve, blocked } as const
 }
 
 export function bridgeEntries(time: number, privateApproval: boolean, amount: number): Entry[] {

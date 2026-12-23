@@ -49,7 +49,8 @@ export default function ExploreAccount({ compact, onOpen }: { compact?: boolean;
           openDialog(dialog.current)
           input.current?.focus()
         }}>
-        {compact && <ScanEye size={17} className="account-mark" />}{label}
+        <ScanEye size={compact ? 17 : 14} className={compact ? 'account-mark' : undefined} aria-hidden="true" />
+        {compact ? label : <span>{label}</span>}
       </button>
       {createPortal(
         <dialog className="wallet-action explore-dialog" ref={dialog} aria-labelledby="explore-title"

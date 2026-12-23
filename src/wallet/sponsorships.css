@@ -1,0 +1,122 @@
+.sponsorships {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  gap: 28px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.sponsor-overview,
+.sponsor-grant,
+.sponsor-fee {
+  display: grid;
+  align-items: center;
+  gap: 20px;
+}
+.sponsor-overview {
+  grid-template-columns: 1.8fr 1fr;
+  gap: 32px;
+}
+.sponsorships :is(.sponsor-heading, .sponsor-overview) h2 {
+  font-size: 18px;
+  letter-spacing: -.04em;
+  line-height: 24px;
+}
+.sponsorships strong { font-weight: 520; color: var(--text); overflow-wrap: anywhere }
+.sponsorships p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sponsor-usage { color: var(--muted); font-size: 13px; overflow-wrap: anywhere }
+.sponsor-usage > div {
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 4px;
+  background: #414141;
+}
+.sponsor-usage > div > div { height: 100%; border-radius: inherit; background: #b4b8ff }
+.sponsor-overview .sponsor-usage strong {
+  font-size: 22px;
+  letter-spacing: -.04em;
+  line-height: 32px;
+}
+.sponsor-heading,
+.sponsor-account,
+.sponsor-actions,
+.sponsor-status,
+.sponsor-preset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sponsor-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 13px;
+}
+.sponsor-heading button,
+.sponsor-actions button,
+.sponsor-preset,
+.sponsor-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-hover);
+  font-size: 13px;
+  padding: 8px 11px;
+  min-height: 32px;
+  line-height: 16px;
+}
+.sponsor-heading button { background: var(--text); color: var(--bg); font-weight: 510 }
+.sponsor-heading button:hover { opacity: .88 }
+.sponsor-actions button:enabled:hover,
+.sponsor-preset:hover,
+.sponsor-remove:hover { background: #383838 }
+.sponsor-actions button:disabled, .sponsor-dialog button:disabled { opacity: .45; cursor: default }
+.sponsor-actions button:last-child { padding-inline: 9px }
+.portfolio-panel.sponsor-list { padding-block: 0 }
+.sponsor-list > * + * { border-top: 1px solid var(--border) }
+.sponsor-list > p { margin: 0; padding: 24px 0; text-align: center }
+.sponsor-grant {
+  grid-template-columns: minmax(0, 1.2fr) 100px minmax(0, 1fr) auto;
+  padding: 20px 0;
+}
+.sponsor-account > div { min-width: 0 }
+.sponsor-account .copy { flex: none; width: 24px; height: 24px }
+.sponsor-status { color: var(--muted); font-size: 13px }
+.sponsor-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sponsor-status[data-active=true]::before { background: #7edcb7 }
+.sponsor-grant > small { grid-column: 1 / -1; text-align: right; margin-top: -8px }
+.sponsor-grant > [role=alert] { color: var(--danger) }
+.sponsor-fee { grid-template-columns: minmax(0, 1fr) 1fr auto; padding: 17px 0 }
+.sponsor-fee time { color: var(--muted); font-size: 13px }
+.sponsor-dialog header h2 { margin-right: auto; font-size: 20px }
+.sponsor-preset { justify-content: start; gap: 10px; background: transparent }
+.sponsor-preset[aria-pressed=true] { background: var(--surface-hover) }
+.sponsor-preset small { margin-left: auto }
+.sponsor-remove { background: transparent; color: var(--danger) }
+@container (max-width: 815px) {
+  .sponsor-grant { grid-template-columns: minmax(0, 1fr) auto; gap: 16px }
+  .sponsor-actions, .sponsor-status { justify-self: end }
+}
+@container (max-width: 580px) {
+  .sponsor-overview { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  .sponsor-grant-limit,
+  .sponsor-actions { grid-column: 1 / -1 }
+  .sponsor-actions { justify-self: stretch; flex-wrap: wrap }
+  .sponsor-actions button { min-height: 38px; flex: auto }
+  .sponsor-grant > small { text-align: left }
+  .sponsor-fee { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px }
+  .sponsor-fee time { grid-column: 1 }
+  .sponsor-fee span { grid-column: 2; grid-row: 1 / 3 }
+}

@@ -190,7 +190,7 @@
 }
 .login-hosted {
   --hosted-gap: 24px;
-  margin-top: var(--hosted-gap);
+  margin-top: calc(var(--hosted-gap) + 6px);
   padding-top: var(--hosted-gap);
   border-top: 1px solid var(--border);
 }

@@ -66,6 +66,13 @@ function party(tx: Entry) {
   return tx.kind === 'Send' ? tx.recipient : tx.from ?? 'Demo deposit'
 }
 
+function networkFee(tx: Entry) {
+  if (!tx.fee) return ''
+  const { payer } = tx.fee
+  const label = feeLabel(tx.fee)
+  return payer === 'sponsor' || payer === owner(tx) ? label : label + ' · Covered by ' + accountInfo[payer].name
+}
+
 function exportActivity(rows: Activity[]) {
   const events = rows.flatMap<Activity>(row => row.kind === 'App' && row.children ? row.children : [row])
   exportPage(events.map(tx => tx.kind === 'App' ? {
@@ -79,7 +86,7 @@ function exportActivity(rows: Activity[]) {
     Type: labels[tx.kind],
     'From/to': party(tx),
     Account: tx.simulatedName ?? accountInfo[owner(tx)].name,
-    'Network fee': tx.fee ? feeLabel(tx.fee) : '',
+    'Network fee': networkFee(tx),
     Network: tx.network ?? 'Ethereum Mainnet',
     App: tx.kind === 'Receive' ? '' : tx.app ?? '',
     Amount: tx.amount,
@@ -106,7 +113,7 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
           {tx.kind !== 'Receive' && tx.app && <><dt>Prepared by</dt><dd>{tx.app}</dd></>}
           {tx.privateApproval && <><dt>Authorization</dt><dd>Private proof <Draft topic="approval" /></dd></>}
           <dt>Account</dt><dd>{tx.simulatedName ?? accountInfo[owner(tx)].name}</dd>
-          {tx.fee && <><dt>Network fee</dt><dd>{feeLabel(tx.fee)}</dd></>}
+          {tx.fee && <><dt>Network fee</dt><dd>{networkFee(tx)}</dd></>}
           <dt>Amount</dt><dd>{units(tx.amount)} {tx.symbol}</dd>
           <dt>Network</dt><dd>{tx.network ?? 'Ethereum Mainnet'}</dd>
           {tx.kind === 'Swap'

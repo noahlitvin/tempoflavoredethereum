@@ -4,8 +4,10 @@ import { Check, KeyRound, LoaderCircle, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { CowMark } from '../ServiceMarks'
 import type { Demo } from './AccountMark'
+import { feeLabel, type FeeOption } from './accounts'
 import { chatPlan } from './chat-session'
 import TokenIcon from './TokenIcon'
+import { VeniceFeeError } from './VeniceCredits'
 import { accountName, tokens, units, usd } from './wallet-data'
 import './wallet-action.css'
 import './funding.css'
@@ -19,7 +21,7 @@ const steps = {
 }
 
 const { topUp, mainnetFee, days, limit, ethPrice, messageCost } = chatPlan
-type Review = Pick<Demo, 'chat' | 'baseUSDC'>
+type Review = Pick<Demo, 'chat' | 'baseUSDC'> & { fee?: FeeOption }
 
 function KeyReview() {
   return (
@@ -39,7 +41,7 @@ function KeyReview() {
 }
 
 function BridgeReview({ chat, baseUSDC }: Review) {
-  const { bridgeUsd } = chat
+  const { bridgeUsd, reserve } = chat
   return (
     <>
       <div className="wa-field">
@@ -61,13 +63,14 @@ function BridgeReview({ chat, baseUSDC }: Review) {
         <dt>Total from {accountName}</dt><dd>{usd(bridgeUsd + mainnetFee)} in ETH</dd>
       </dl>
       {!chat.bridgeError && <p className="fund-note">
-        You have {units(baseUSDC)} of the {topUp} USDC needed for Venice. CoW Swap sends the remaining {units(bridgeUsd)} USDC to the same address on Base.
+        You need {topUp} USDC for Venice{reserve > 0 && <> plus {units(reserve)} USDC for the Base network fee</>}.
+        CoW Swap sends the remaining {units(bridgeUsd)} USDC to the same address on Base.
       </p>}
     </>
   )
 }
 
-function VeniceReview({ chat, baseUSDC }: Review) {
+function VeniceReview({ chat, baseUSDC, fee }: Review) {
   const ready = chat.stage === 'ready'
   return (
     <>
@@ -88,13 +91,13 @@ function VeniceReview({ chat, baseUSDC }: Review) {
             <dt>From</dt><dd>{accountName} · Base</dd>
             <dt>Available</dt><dd>{units(baseUSDC)} USDC</dd>
             <dt>Payment via x402</dt><dd>{topUp} USDC</dd>
-            <dt>Base fee</dt><dd>Sponsored</dd>
+            <dt>Network fee</dt><dd>{fee ? feeLabel(fee) : 'Unavailable'}</dd>
           </>
         )}
       </dl>
-      {(ready || !chat.bridgeError) && <p className="fund-note">{ready
+      {(ready || (fee && !chat.bridgeError)) && <p className="fund-note">{ready
         ? 'Venice replies use simulated credits. Review proposed transactions in Activity.'
-        : 'This demo assumes sponsored gas on Base. Each reply draws from your Venice balance.'}</p>}
+        : 'Each reply draws from your Venice balance.'}</p>}
     </>
   )
 }
@@ -109,7 +112,9 @@ export function ChatSetup({ demo, onClose, onReady }: Props) {
   const [count] = useState(chat.funded ? 1 : chat.bridgeUsd > 0 ? 3 : 2)
   const step = steps[stage]
   const current = Math.min(step.number, count)
-  const error = (stage === 'bridge' || stage === 'topup') && chat.bridgeError
+  const fee = pending ? pending.fee : demo.veniceFee(topUp)
+  const feeUnavailable = !fee && (stage === 'topup' || (stage === 'bridge' && !chat.reserve))
+  const error = feeUnavailable || ((stage === 'bridge' || stage === 'topup') && chat.bridgeError)
   useEffect(() => openDialog(dialog.current), [])
   useEffect(() => {
     if (!pending) return
@@ -125,7 +130,7 @@ export function ChatSetup({ demo, onClose, onReady }: Props) {
     if (pending || error) return
     if (stage === 'ready') return onReady()
     if (stage === 'authorize') return demo.authorizeChat()
-    setPending({ chat, baseUSDC })
+    setPending({ chat, baseUSDC, fee })
     if (stage === 'bridge') demo.bridgeChat()
     else demo.fundChat()
   }
@@ -144,8 +149,8 @@ export function ChatSetup({ demo, onClose, onReady }: Props) {
         </div>
         {stage === 'authorize' && <KeyReview />}
         {stage === 'bridge' && <BridgeReview chat={chat} baseUSDC={baseUSDC} />}
-        {(stage === 'topup' || stage === 'ready') && <VeniceReview chat={chat} baseUSDC={baseUSDC} />}
-        {error && <p className="fund-note" role="alert">{error} {chat.needsEth
+        {(stage === 'topup' || stage === 'ready') && <VeniceReview chat={chat} baseUSDC={baseUSDC} fee={fee} />}
+        {feeUnavailable ? <VeniceFeeError demo={demo} /> : error && <p className="fund-note" role="alert">{error} {chat.needsEth
           ? <Link to="/terminal?chat=1">Add ETH with Apple Pay</Link>
           : <Link to="/terminal/security">Review signers</Link>}</p>}
         <button className="btn wa-submit" disabled={!!pending || !!error} aria-live="polite">

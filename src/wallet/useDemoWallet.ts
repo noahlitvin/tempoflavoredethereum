@@ -5,7 +5,7 @@ import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
-import { accountIds, accountInfo, chooseFee, defaultPolicy, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePolicy } from './accounts'
+import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, coveredFee, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
 const privateNotes = [200, 100, 50]
 export const privateTotal = privateNotes.reduce((sum, note) => sum + note, 0)
@@ -37,9 +37,9 @@ type Session = {
   protectNotes: boolean
   threshold: number
   guardians: string[]
-  policy: FeePolicy
+  grants: Sponsorship[]
   policyChanges: { name: string; detail: string; time: number }[]
-  preferences: Partial<Record<AccountId, FeeSource>>
+  preferences: Partial<Record<AccountId, FeePreferences>>
 }
 const storageKey = 'ethereum.demo-wallet.v1'
 
@@ -52,7 +52,7 @@ function appRequest(app: string, connectionTime: number): StagedTransfer {
 }
 
 function loadSession(sampleTime?: number): Session {
-  let saved: (Session & { privatePolicy?: boolean; linked?: boolean }) | undefined
+  let saved: (Session & { policy?: unknown; privatePolicy?: boolean; linked?: boolean }) | undefined
   try {
     saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
   } catch {
@@ -74,7 +74,11 @@ function loadSession(sampleTime?: number): Session {
     }
     if (saved.preferences) {
       for (const id of accountIds) {
-        if (String(saved.preferences[id]) === 'reserve') delete saved.preferences[id]
+        const old = saved.preferences[id]
+        if (typeof old === 'string') {
+          saved.preferences[id] = old === 'eth' || old === 'usdc'
+            ? { ...defaultFees, automatic: false, token: old } : defaultFees
+        }
       }
     }
   }
@@ -89,7 +93,7 @@ function loadSession(sampleTime?: number): Session {
   const staged = Array.isArray(saved?.staged)
     ? saved.staged
     : sampleTime ? [appRequest(sampleApp, sampleTime)] : []
-  if (!saved?.policy) {
+  if (!saved?.policy && !saved?.grants) {
     activity.push(...otherAccounts(Date.now() - 32 * 86_400_000))
     staged.push({
       id: 'studio', time: Date.now() - 20 * 60_000, account: 'treasury', app: 'Alice',
@@ -103,7 +107,7 @@ function loadSession(sampleTime?: number): Session {
     assignments: restorePolicies(saved?.assignments, saved?.privatePolicy, saved?.linked),
     protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
-    policy: { limit: saved?.policy?.limit ?? defaultPolicy.limit, agents: saved?.policy?.agents ?? defaultPolicy.agents },
+    grants: saved?.grants ?? initialGrants,
     policyChanges: saved?.policyChanges ?? [],
     preferences: saved?.preferences ?? {},
     implementations: { ...initialImplementations, ...saved?.implementations },
@@ -119,7 +123,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    assignments: restorePolicies(undefined, false), protectNotes: false, preferences: {}, policy: defaultPolicy, policyChanges: [],
+    assignments: restorePolicies(undefined, false), protectNotes: false, preferences: {}, grants: [], policyChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -139,7 +143,7 @@ export function useDemoWallet() {
     }
   }, [login])
 
-  const { scope, policy, preferences, credits, assignments, protectNotes, threshold, guardians } = session
+  const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
   const isPrivate = (id: AccountId) => ['Default Policy', 'Vault'].includes(assignments[id].preset)
   const loginNeedsTwo = (amount: number) => requiresTwo(assignments.personal.preset, amount, threshold)
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && requiresTwo(
@@ -163,20 +167,36 @@ export function useDemoWallet() {
     if (matches(tx)) visible.push(tx)
     else if (tx.fee && tx.fee.payer === scope) visible.push({
       kind: 'Send', account: scope, symbol: tx.fee.symbol, amount: tx.fee.amount,
-      network: tx.network, time: tx.time, recipient: 'Gas for ' + accountInfo[owner(tx)].name,
+      network: tx.network, time: tx.time, recipient: 'Network fees for ' + accountInfo[owner(tx)].name,
     })
   }
   const entries = simulation ? [...visible, ...simulation.activity].map(tx => ({ ...tx, simulatedName: simulation.name })) : visible
-  const feeSpendToday = () => {
-    const today = new Date().setHours(0, 0, 0, 0)
-    return activity.reduce((sum, tx) => tx.automated && tx.fee &&
-      tx.time >= today ? sum + tx.fee.cost : sum, 0)
+  const { sponsorships, sponsoredFees } = sponsorshipUsage(grants, activity)
+  function saveSponsorship(grant: Sponsorship) {
+    if (simulation || !Number.isFinite(grant.limit) || grant.limit < 0.01 || grant.limit > 10000) return
+    const others = grants.filter(g => g.address !== grant.address)
+    setSession({ ...session, grants: [grant, ...others] })
   }
-  const feesFor = (tx: Transfer, automated = false) => feeOptions(tx, accounts, policy, feeSpendToday(), automated)
-  const defaultPayer = (id: AccountId) => preferences[id] ?? 'automatic'
-  function payerFor(tx: Transfer, source = defaultPayer(owner(tx)), automated = false) {
-    const options = feesFor(tx, automated)
-    return chooseFee(options, source)
+
+  function trySponsorship(address: string) {
+    const grant = sponsorships.find(g => g.address === address)
+    if (simulation || !grant?.active) return 'Sponsorship unavailable.'
+    const fee = coveredFee(grant, accounts, 0.04)
+    if (!fee) return grant.spent + 0.04 > grant.limit ? 'Monthly limit reached.' : 'Not enough ETH on Ethereum.'
+    const payment: Entry = {
+      kind: 'Send', account: 'personal', symbol: 'ETH', amount: fee.amount, time: Date.now(),
+      recipient: 'Network fees for ' + grant.name,
+      sponsoredFor: { address, name: grant.name, cost: fee.cost },
+    }
+    setSession({ ...session, activity: [payment, ...activity] })
+  }
+
+  const feePreferences = (id: AccountId) => preferences[id] ?? defaultFees
+  const feesFor = (tx: Transfer) => feeOptions(tx, accounts, feePreferences(owner(tx)), sponsorships)
+  const defaultPayer = (id: AccountId): FeeSource =>
+    feePreferences(id).automatic ? 'automatic' : feePreferences(id).token
+  function payerFor(tx: Transfer, source = defaultPayer(owner(tx))) {
+    return chooseFee(feesFor(tx), source)
   }
 
   function connected(app: string) {
@@ -209,7 +229,7 @@ export function useDemoWallet() {
     })
   }
 
-  function updatePolicy(update: Partial<Pick<Session, 'protectNotes' | 'threshold' | 'guardians' | 'policy'>>) {
+  function updatePolicy(update: Partial<Pick<Session, 'protectNotes' | 'threshold' | 'guardians'>>) {
     const next = { ...session, ...update }
     const changes: Session['policyChanges'] = []
     const record = (name: string, detail: string) => changes.push({ name, detail, time: Date.now() })
@@ -219,8 +239,6 @@ export function useDemoWallet() {
     // Fee changes do not invalidate existing signatures.
     if (changes.length) next.staged = queue.map(tx => assignments[owner(tx)].preset === 'Default Policy' ? { ...tx, approvals: [] } : tx)
     if (next.protectNotes !== protectNotes) record('Private balances', next.protectNotes ? 'Default Policy' : 'Independent')
-    if (next.policy.agents !== policy.agents) record('Session key fees', next.policy.agents ? 'Enabled' : 'Disabled')
-    if (next.policy.limit !== policy.limit) record('Session key fees', 'Daily limit changed to ' + usd(next.policy.limit))
     if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })
   }
 
@@ -228,7 +246,7 @@ export function useDemoWallet() {
     const start = new Date().setHours(0, 0, 0, 0)
     const baseline = app === sampleApp && (connected(app)?.time ?? 0) >= start ? 0.46 : 0
     return activity.reduce((sum, tx) => tx.kind === 'Send' && tx.app === app &&
-      tx.time >= start && tx.symbol === 'USDC' ? sum + tx.amount : sum, baseline)
+      tx.time >= start && tx.symbol === 'USDC' ? sum + tx.amount + (tx.fee?.cost ?? 0) : sum, baseline)
   }
 
   // Session keys are granted by the login address, even while viewing a shared address.
@@ -262,34 +280,33 @@ export function useDemoWallet() {
     })
   }
 
-  function errorFor(tx: Transfer, source?: FeeSource, automated = false) {
+  function errorFor(tx: Transfer, source?: FeeSource) {
     if (!Number.isFinite(tx.amount) || tx.amount <= 0 || owner(tx) === 'meridian') return 'Invalid transfer.'
     if (tx.kind === 'Receive') return
     const balance = accounts.find(a => a.id === owner(tx))!.assets
       .find(asset => asset.symbol === tx.symbol && asset.network === tx.network)?.amount ?? 0
     if (tx.amount > balance) return 'Insufficient ' + tx.symbol + ' balance.'
-    if (!payerFor(tx, source, automated)) return 'No eligible fee payer. Check balances and fee settings.'
+    if (!payerFor(tx, source)) return 'No eligible fee payer. Check balances and fee settings.'
   }
 
   function sessionError(app: string) {
     const grant = connected(app)
     if (simulation || grant?.mode !== 'session') return 'Requires an active session key.'
     const tx = appRequest(app, grant.time)
-    if (spentToday(app) + tx.amount > grant.limit) return 'This would exceed the app’s daily limit.'
+    if (overDailyLimit(spentToday(app), tx.amount, payerFor(tx)?.cost ?? 0, grant.limit)) return 'This payment including network fees would exceed the app’s daily limit.'
     if (needsTwo(tx)) return 'This amount requires two signers. Propose the transaction for review.'
-    if (!policy.agents) return 'Turn on Session key fees below to run this demo.'
-    return errorFor(tx, undefined, true)
+    return errorFor(tx)
   }
 
   function sessionFee(app: string) {
-    const fee = payerFor(appRequest(app, 0), undefined, true)
+    const fee = payerFor(appRequest(app, 0))
     return fee ? feeLabel(fee) : 'Unavailable'
   }
 
   function runSession(app: string) {
     if (sessionError(app)) return false
     const tx = appRequest(app, connected(app)!.time)
-    setSession({ ...session, scope: 'personal', activity: [{ ...tx, automated: true, fee: payerFor(tx, undefined, true) }, ...activity] })
+    setSession({ ...session, scope: 'personal', activity: [{ ...tx, automated: true, fee: payerFor(tx) }, ...activity] })
     return true
   }
 
@@ -299,8 +316,8 @@ export function useDemoWallet() {
     if (tx.connectionTime !== undefined) {
       const connection = connected(tx.app)
       if (!connection) return 'This app connection has expired.'
-      if (connection.mode === 'session' && spentToday(tx.app) + tx.amount > connection.limit)
-        return 'This would exceed the app’s daily limit.'
+      if (connection.mode === 'session' && overDailyLimit(spentToday(tx.app), tx.amount, payerFor(tx, tx.approvals?.length ? tx.source : source)?.cost ?? 0, connection.limit))
+        return 'This payment including network fees would exceed the app’s daily limit.'
     }
     return errorFor(tx, tx.approvals?.length ? tx.source : source)
   }
@@ -343,7 +360,13 @@ export function useDemoWallet() {
   // The browser can consume prepaid inference credits. It never holds tokens.
   const personalEth = accounts.find(a => a.id === 'personal')!.assets.find(a => a.symbol === 'ETH' && !a.network)!.amount
   const browser = session.chat
-  const readChat = () => chatStatus(browser, credits, personalEth, loginNeedsTwo(chatPlan.topUp), Date.now(), baseUSDC)
+  const venicePayment = (amount: number) => ({
+    kind: 'Send', symbol: 'USDC', network: 'Base', amount, recipient: 'Venice', app: 'Venice', account: 'personal',
+  } as const)
+  const veniceFee = (amount: number) => payerFor(venicePayment(amount))
+  const baseFee = veniceFee(chatPlan.topUp)
+  const reserve = baseFee?.symbol === 'USDC' || (!baseFee && defaultPayer('personal') !== 'eth') ? baseTokenFee : 0
+  const readChat = () => chatStatus(browser, credits, personalEth, loginNeedsTwo(chatPlan.topUp), Date.now(), baseUSDC, reserve)
   const chat = readChat()
   const [, refreshChat] = useState(0)
   useEffect(() => {
@@ -396,12 +419,14 @@ export function useDemoWallet() {
 
   function topUp(amount: number) {
     if (!Number.isFinite(amount) || amount <= 0 || amount > baseUSDC) return false
-    const tx: Transfer = { kind: 'Send', symbol: 'USDC', network: 'Base', amount, recipient: 'Venice', app: 'Venice', account: 'personal' }
+    const tx = venicePayment(amount)
+    const fee = payerFor(tx)
+    if (!fee) return false
     if (needsTwo(tx)) {
-      return propose(tx, 'sponsor')
+      return propose(tx, fee.source)
     }
     setSession({ ...session, chat: { ...browser, funded: true }, credits: credits + amount,
-      activity: [{ ...tx, fee: payerFor(tx, 'sponsor'), time: Date.now() }, ...activity] })
+      activity: [{ ...tx, fee, time: Date.now() }, ...activity] })
     return true
   }
 
@@ -442,11 +467,13 @@ export function useDemoWallet() {
       showBaseImplementation: target === 'base' || (target !== 'personal' && session.showBaseImplementation),
     }),
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
-    simulation, exitSimulation, activity: entries, policy, feeSpent: feeSpendToday(), feesFor, payerFor, defaultPayer,
+    simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,
     policyChanges: session.policyChanges,
-    setPolicy: (change: Partial<FeePolicy>) => updatePolicy({ policy: { ...policy, ...change } }),
-    setDefaultPayer: (id: AccountId, source: FeeSource) =>
-      setSession({ ...session, preferences: { ...preferences, [id]: source } }),
+    sponsorships, sponsoredFees, saveSponsorship, trySponsorship,
+    removeSponsorship: (address: string) => setSession({ ...session, grants: grants.filter(g => g.address !== address) }),
+    feePreferences,
+    setFeePreferences: (id: AccountId, changes: Partial<FeePreferences>) =>
+      setSession({ ...session, preferences: { ...preferences, [id]: { ...feePreferences(id), ...changes } } }),
     showUnverified: session.showUnverified === true,
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
     access, staged, pendingApps, openAppProposal, stageSwap, stagedError, signStaged, rejectStaged, spentToday,

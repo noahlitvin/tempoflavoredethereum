@@ -82,7 +82,7 @@ export async function checkSimulation(page, origin) {
     await dialog.getByText('Simulated', { exact: true }).waitFor()
     await dialog.getByText('3 USDC').waitFor()
     await button('Close').click()
-    await checkBalance('USD Coin', '17 USDC')
+    await checkBalance('USD Coin', '16.95 USDC')
     await button('End simulation').click()
     await button('Switch account').filter({ hasText: 'atlas.eth' }).waitFor()
     assert.deepEqual(await login(), original)

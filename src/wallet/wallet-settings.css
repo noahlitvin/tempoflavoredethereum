@@ -164,4 +164,37 @@
 .wallet-settings .wallet-fee-note {
   margin: -8px 0 16px;
   line-height: 1.55;
+  max-width: 90ch;
+  text-wrap: pretty;
 }
+.wallet-fee-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.portfolio-panel.wallet-account-fees {
+  padding-block: 16px 4px;
+  border-radius: 16px;
+}
+.wallet-account-fees h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.wallet-account-fees select { min-width: 106px }
+.wallet-fee-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 13px;
+}
+.wallet-fee-link:hover { color: var(--primary-hover) }

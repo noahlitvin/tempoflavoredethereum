@@ -200,9 +200,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           ))}
           {mode === 'view' && (
             <div className="access-options">
-              <small>{!session ? 'Every proposal needs your signature.' : demo.policy.agents
-                ? <>Automatic payments use {accountName}’s ETH or USDC for fees.</>
-                : 'Network fees are off for session keys.'}</small>
+              <small>{session ? 'Network fees count toward this key’s daily USDC limit.' : 'Every proposal needs your signature.'}</small>
               <Revoke onClick={() => setMode('revoke')} />
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
@@ -219,7 +217,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           <div>
             Simulate {name} sending 5 USDC from {accountName} to tempoflavoredethereum.eth on Mainnet
             <small>
-              {error || 'Network fee · ' + demo.sessionFee(name)}
+              {error || 'Network fees · ' + demo.sessionFee(name)}
             </small>
           </div>
           <div className="access-actions">
@@ -238,7 +236,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           setMode('view')
         }}>
           <label>
-            Daily limit in USDC
+            Daily limit in USDC, including network fees
             <input autoFocus inputMode="decimal" value={draft} maxLength={16}
               onChange={event => setDraft(event.target.value.replace(',', '.'))} />
             {!valid && <small>Use a positive amount with up to six decimals.</small>}
@@ -254,31 +252,6 @@ function Permission({ name, demo, connection }: PermissionProps) {
           cancel={() => setMode('view')} revoke={() => demo.access.save(name, 'Revoked', limit)} />
       )}
     </section>
-  )
-}
-
-function SessionFees({ demo }: { demo: Demo }) {
-  const { agents, limit } = demo.policy
-  return (
-    <details className="key-fees">
-      <summary>
-        <ChevronRight size={15} />Session key fees
-        <span>{agents ? usd(limit) + ' per day' : 'Off'}</span>
-      </summary>
-      <div>
-        <label htmlFor="agent-fees">Allow network fees<small>All session keys share one fee limit for {accountName}.</small></label>
-        <button id="agent-fees" className="wallet-switch" role="switch" aria-checked={agents}
-          onClick={() => demo.setPolicy({ agents: !agents })} />
-      </div>
-      {agents && (
-        <div>
-          <label htmlFor="fee-limit">Daily fee limit<small>{usd(demo.feeSpent)} spent today</small></label>
-          <select id="fee-limit" value={limit} onChange={event => demo.setPolicy({ limit: Number(event.target.value) })}>
-            {[0, 0.1, 1, 2, 5, 10].map(n => <option key={n} value={n}>{usd(n)}</option>)}
-          </select>
-        </div>
-      )}
-    </details>
   )
 }
 
@@ -302,7 +275,6 @@ function Keys({ demo }: { demo: Demo }) {
         {connections.map(([name, connection]) => (
           <Permission key={name} name={name} connection={connection} demo={demo} />
         ))}
-        {connections.some(([, key]) => key.mode === 'session') && <SessionFees demo={demo} />}
       </div>
       {!connections.length && !demo.chat.active && <AgentServices />}
     </section>

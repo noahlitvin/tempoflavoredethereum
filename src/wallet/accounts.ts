@@ -33,35 +33,73 @@ export function holdings(id: AccountId, activity: Entry[], initial?: Asset[]): A
   })
 }
 
-export type FeePolicy = { limit: number; agents: boolean }
-export const defaultPolicy: FeePolicy = { limit: 2, agents: false }
+export type FeePreferences = { automatic: boolean; token: 'eth' | 'usdc'; allowSponsor: boolean }
+export const defaultFees: FeePreferences = { automatic: true, token: 'usdc', allowSponsor: true }
+export type Sponsorship = { address: string; name: string; active: boolean; limit: number }
+export const initialGrants: Sponsorship[] = [{ ...accountInfo.treasury, active: true, limit: 10 }]
 export const feeNames = {
-  automatic: 'Automatic', eth: 'ETH', usdc: 'USDC', sponsor: 'App sponsor',
+  automatic: 'Automatic', eth: 'ETH', usdc: 'USDC', sponsor: 'App sponsor', covered: accountName,
 }
 export type FeeOption = PaidFee & { source: Exclude<FeeSource, 'automatic'> }
 export type Account = { id: AccountId; name: string; address: string; assets: Asset[]; total: number }
 export const feeLabel = (fee: PaidFee) => fee.payer === 'sponsor' ? 'Sponsored' :
   usd(fee.cost) + ' in ' + fee.symbol
 
-// Illustrative fees only. Charge the sender on the same network as the operation.
-export function feeOptions(tx: Transfer, accounts: Account[], policy: FeePolicy, spent: number, automated = false) {
+// Keep usage in the ledger so pausing or recreating a grant cannot reset its budget.
+export function sponsorshipUsage(grants: Sponsorship[], entries: Entry[], now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+  const sponsoredFees = entries.flatMap(tx => {
+    const recipient = owner(tx)
+    const usage = tx.sponsoredFor ?? (recipient !== 'personal' && tx.fee?.payer === 'personal'
+      ? { ...accountInfo[recipient], cost: tx.fee.cost } : undefined)
+    return usage ? [{ ...usage, time: tx.time }] : []
+  })
+  const sponsorships = grants.map(grant => {
+    const cents = sponsoredFees.reduce((sum, fee) =>
+      fee.address === grant.address && fee.time >= start ? sum + Math.round(fee.cost * 100) : sum, 0)
+    return { ...grant, spent: cents / 100 }
+  })
+  return { sponsorships, sponsoredFees }
+}
+
+export function coveredFee(grant: Sponsorship & { spent: number }, accounts: Account[], cost: number): FeeOption | undefined {
+  if (!grant.active || grant.spent + cost > grant.limit + 1e-10) return
+  const eth = accounts.find(a => a.id === 'personal')?.assets.find(a => a.symbol === 'ETH' && !a.network)
+  if (!eth) return
+  const amount = Number((cost / eth.price).toFixed(8))
+  if (eth.amount >= amount) return { source: 'covered', payer: 'personal', symbol: 'ETH', amount, cost }
+}
+
+export function overDailyLimit(spent: number, amount: number, fee: number, limit: number) {
+  return spent + amount + fee > limit + 1e-10
+}
+
+export const baseTokenFee = 0.02
+
+// Automatic takes the first eligible option. An explicit choice never silently switches.
+export function feeOptions(tx: Transfer, accounts: Account[], preferences = defaultFees,
+  grants: (Sponsorship & { spent: number })[] = []) {
   const result: FeeOption[] = []
   const payer = owner(tx)
-  if (tx.kind === 'Receive' || payer === 'meridian' || (automated && !policy.agents)) return result
-  if (tx.app === 'CoW Swap' || tx.app === 'Venice') {
+  if (tx.kind === 'Receive' || payer === 'meridian') return result
+  if (preferences.allowSponsor && (tx.app === 'CoW Swap' || tx.app === 'Venice')) {
     result.push({ source: 'sponsor', payer: 'sponsor', symbol: 'ETH', cost: 0, amount: 0 })
   }
   const baseCost = tx.network ? 0.01 : tx.kind === 'Swap' ? 0.12 : 0.04
+  if (payer === 'treasury' && !tx.network) {
+    const grant = grants.find(g => g.address === accountInfo.treasury.address)
+    const covered = grant && coveredFee(grant, accounts, baseCost)
+    if (covered) result.push(covered)
+  }
   const assets = accounts.find(a => a.id === payer)?.assets
-  for (const symbol of ['ETH', 'USDC'] as const) {
+  const order = preferences.token === 'usdc' ? ['USDC', 'ETH'] as const : ['ETH', 'USDC'] as const
+  for (const symbol of order) {
     const asset = assets?.find(a => a.symbol === symbol && a.network === tx.network)
     if (!asset) continue
-    const cost = symbol === 'USDC' ? Math.ceil(baseCost * 110) / 100 : baseCost
-    if (automated && spent + cost > policy.limit + 1e-10) continue
+    const cost = symbol === 'USDC' ? (tx.network ? baseTokenFee : Math.ceil(baseCost * 110) / 100) : baseCost
     const amount = symbol === 'USDC' ? cost : Number((cost / asset.price).toFixed(8))
-    const available = asset.amount
     const principal = tx.symbol === symbol ? tx.amount : 0
-    if (available + 1e-10 < principal + amount) continue
+    if (asset.amount + 1e-10 < principal + amount) continue
     result.push({ source: symbol === 'ETH' ? 'eth' : 'usdc', payer, symbol, cost, amount })
   }
   return result

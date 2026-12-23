@@ -18,6 +18,17 @@ test('browser authorization, bridge and inference credits have separate lifetime
   assert.equal(chatStatus(funded, 10, 1, false, status(funded).expires, 5).active, false)
 })
 
+test('bridge covers only the USDC shortfall for the Venice top-up and its Base network fee', () => {
+  const quote = (balance, reserve) => chatStatus(authorized, 0, 1, false, now, balance, reserve)
+  assert.equal(quote(5).bridgeUsd, 5)
+  assert.equal(quote(5, 0.02).bridgeUsd, 5.02)
+  assert.equal(quote(10).stage, 'topup')
+  assert.equal(quote(10, 0.02).stage, 'bridge')
+  assert.equal(quote(10.01, 0.02).bridgeUsd, 0.01)
+  assert.equal(quote(10.02, 0.02).stage, 'topup')
+  assert.equal(quote(12, 0.02).bridgeUsd, 0)
+})
+
 test('inference cap survives reauthorization and resets at local midnight', () => {
   const funded = { ...authorized, funded: true, messages: 1000, usageDay: status(authorized).usageDay }
   const renewed = { ...funded, created: now + 100 }

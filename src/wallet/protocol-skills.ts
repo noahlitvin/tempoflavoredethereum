@@ -20,17 +20,17 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     ],
   },
   LlamaSwap: {
-    instruction: 'Compare LlamaSwap routes for the same input amount. Show gas separately and rank routes by the amount received after costs.',
+    instruction: 'Compare LlamaSwap routes for the same input amount. Show network fees separately and rank routes by the amount received after costs.',
     examples: [
       {
         label: 'Compare quotes',
         question: 'Compare two LlamaSwap quotes for 500 USDC to ETH.',
-        answer: 'In this example, route A returns 0.156 ETH with 0.001 ETH in gas. Route B returns 0.1558 ETH with 0.0003 ETH in gas. B leaves you with 0.1555 ETH, or 0.0005 ETH more.',
+        answer: 'In this example, route A returns 0.156 ETH with 0.001 ETH in network fees. Route B returns 0.1558 ETH with 0.0003 ETH in network fees. B leaves you with 0.1555 ETH, or 0.0005 ETH more.',
       },
       {
         label: 'Understand routing',
         question: 'Why might a swap take more than one route?',
-        answer: 'A single pool might have little ETH available near the quoted price. Splitting an order across two pools can reduce price impact, though the extra steps can cost more gas.',
+        answer: 'A single pool might have little ETH available near the quoted price. Splitting an order across two pools can reduce price impact, though the extra steps can increase network fees.',
       },
     ],
   },
