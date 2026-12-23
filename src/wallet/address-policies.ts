@@ -1,6 +1,6 @@
 import type { AccountId } from './wallet-data'
 
-export const personalPresets = ['Everyday', 'Vault', 'Single signer'] as const
+export const personalPresets = ['Default Policy', 'Vault', 'Single signer'] as const
 export type Preset = typeof personalPresets[number] | '2 of 3'
 
 // A custom reference is illustrative. Never infer authorization from an unknown ID.
@@ -14,17 +14,18 @@ export function validPolicyId(id: string) {
 export function restorePolicies(saved?: Partial<Assignments>, shared = true, linked = true): Assignments {
   function read(id: AccountId, fallback: Preset): Assignment {
     const value = saved?.[id]
+    const savedName = String(value?.preset) === 'Everyday' ? 'Default Policy' : value?.preset
     const preset = id === 'treasury' ? '2 of 3' :
-      personalPresets.find(name => name === value?.preset) ?? fallback
+      personalPresets.find(name => name === savedName) ?? fallback
     return value?.customId && validPolicyId(value.customId) ? { preset, customId: value.customId } : { preset }
   }
   return {
-    personal: read('personal', shared ? 'Everyday' : 'Single signer'),
-    meridian: read('meridian', shared && linked ? 'Everyday' : 'Single signer'),
+    personal: read('personal', shared ? 'Default Policy' : 'Single signer'),
+    meridian: read('meridian', shared && linked ? 'Default Policy' : 'Single signer'),
     treasury: read('treasury', '2 of 3'),
   }
 }
 
 export function requiresTwo(preset: Preset, amount: number, threshold: number) {
-  return preset === '2 of 3' || preset === 'Vault' || (preset === 'Everyday' && amount >= threshold)
+  return preset === '2 of 3' || preset === 'Vault' || (preset === 'Default Policy' && amount >= threshold)
 }

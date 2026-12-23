@@ -281,8 +281,8 @@ export default function Login() {
           <h1>Welcome to Ethereum</h1>
           <p>Choose or create an account.</p>
           <WalletPicker preview={preview} mobile={!desktop} />
-          <ExploreAccount />
           <Hosted preview={preview} mobile={!desktop} />
+          <ExploreAccount />
         </div>
       </div>
       {!desktop && (

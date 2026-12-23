@@ -1,41 +1,12 @@
-import AddressPolicy from './AddressPolicy'
+import AddressPolicy, { PolicyDialog, PolicyId, PolicyPicker, type Option } from './AddressPolicy'
+import { validPolicyId } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
-import { Fingerprint, Plus, Usb, Minus, X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
+import { X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
 import { accountInfo } from './accounts'
-import { accountName, usd } from './wallet-data'
+import { usd } from './wallet-data'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
-import { builtInSigners, type AgentAccess, type Signer } from './useAgentAccess'
-
-function AddSigner({ access, close }: { access: AgentAccess; close: () => void }) {
-  const [name, setName] = useState('')
-  const [type, setType] = useState<Signer['type']>('Passkey')
-  const duplicate = [...access.signers.keys()].some(existing => existing.toLowerCase() === name.trim().toLowerCase())
-  return (
-    <form className="access-row key-signer-form" onSubmit={event => {
-      event.preventDefault()
-      if (!name.trim() || duplicate) return
-      access.changeSigner({ name: name.trim(), type }, 'Added')
-      close()
-    }}>
-      <div role="group" aria-label="Signer type">
-        {(['Passkey', 'Hardware wallet'] as const).map(option =>
-          <button type="button" key={option} aria-pressed={type === option} onClick={() => setType(option)}>{option}</button>)}
-      </div>
-      <label>
-        Signer name
-        <input autoFocus required maxLength={32} value={name} onChange={e => setName(e.target.value)}
-          placeholder={type === 'Passkey' ? 'iPhone' : 'Backup Ledger'} />
-        {duplicate && <small>Choose a different name.</small>}
-      </label>
-      <div className="access-actions">
-        <button type="button" onClick={close}>Cancel</button>
-        <button className="access-save" disabled={duplicate || !name.trim()}>Add demo signer</button>
-      </div>
-    </form>
-  )
-}
 
 type Edit = 'rules' | 'guardians'
 
@@ -94,98 +65,70 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
   )
 }
 
-function Signers({ access }: { access: AgentAccess }) {
-  const [adding, setAdding] = useState(false)
+function Assignments({ demo, choice, customId }: { demo: Demo; choice: Option; customId: string }) {
+  const [target, select] = useState<'personal' | 'meridian'>()
+  const custom = choice === 'Custom'
   return (
-    <section aria-label={accountName + ' signers'}>
-      <div className="policy-label">
-        <h3>Signers</h3>
-        {!adding && <button onClick={() => setAdding(true)}><Plus size={14} />Add signer</button>}
-      </div>
-      {[...access.signers.values()].map(signer => {
-        const Icon = signer.type === 'Passkey' ? Fingerprint : Usb
+    <section>
+      <div className="policy-label"><h3>Addresses</h3></div>
+      {(['personal', 'meridian'] as const).map(id => {
+        const current = demo.assignments[id]
+        const assigned = custom ? current.customId === customId : !current.customId && current.preset === choice
         return (
-          <div className="key-signer" key={signer.name}>
-            <Icon size={16} />
-            <span>{signer.name}</span>
-            <small>{signer.type}</small>
-            {!builtInSigners.some(item => item.name === signer.name) &&
-              <button className="access-icon" aria-label={'Remove ' + signer.name} data-tooltip="Remove demo signer"
-                onClick={() => access.changeSigner(signer, 'Removed')}><Minus /></button>}
+          <div key={id} className="key-signer policy-target">
+            <AccountMark id={id} />
+            <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
+            {assigned ? <small>Assigned</small> : (
+              <button className="access-stage" disabled={custom && !validPolicyId(customId)}
+                aria-label={'Assign to ' + accountInfo[id].name} onClick={() => select(id)}>Assign</button>
+            )}
           </div>
         )
       })}
-      {adding && <AddSigner access={access} close={() => setAdding(false)} />}
-    </section>
-  )
-}
-
-export function AccountKeys({ demo }: { demo: Demo }) {
-  return (
-    <section className="key-section">
-      <h2>Account keys</h2>
-      <div className="key-accounts">
-        <div className="portfolio-panel key-signers">
-          <div className="key-policy-grid">
-            <Signers access={demo.access} />
-            <section>
-              <div className="policy-label"><h3>Original key</h3><small>{accountName}</small></div>
-              <div className="key-signer">
-                <span>Ethereum</span><small>Permanently retired</small><Draft topic="delegation" />
-              </div>
-              <div className="key-signer"><span>Base</span><small>Active</small></div>
-            </section>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function Assignments({ demo }: { demo: Demo }) {
-  return (
-    <section>
-      <div className="policy-label"><h3>Address policies</h3></div>
-      {(['personal', 'meridian'] as const).map(id => (
-        <div key={id} className="key-signer">
-          <AccountMark id={id} />
-          <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
-          <AddressPolicy demo={demo} id={id} />
-        </div>
-      ))}
-      <div className="key-signer">
+      {choice === 'Default Policy' && <div className="key-signer">
         <LockKeyhole size={16} />
-        <span>Private balances<small>{demo.protectNotes ? 'Everyday' : 'Independent'} · {demo.privateNotes.length} notes</small></span>
-        <button className="wallet-switch" role="switch" aria-label="Protect private balances with Everyday"
+        <span>Private balances<small>{demo.privateNotes.length} notes</small></span>
+        <button className="wallet-switch" role="switch" aria-label="Protect private balances with Default Policy"
           aria-checked={demo.protectNotes} onClick={() => demo.setProtectNotes(!demo.protectNotes)} />
-      </div>
+      </div>}
+      {target && <PolicyDialog demo={demo} id={target} close={() => select(undefined)}
+        initial={choice === 'Custom' ? { preset: demo.assignments[target].preset, customId } : { preset: choice }} />}
     </section>
   )
 }
 
 function AccountPolicy({ demo }: { demo: Demo }) {
   const [editing, edit] = useState<Edit>()
+  const [choice, choose] = useState<Option>('Default Policy')
+  const [choosing, showOptions] = useState(false)
+  const [raw, setRaw] = useState(demo.assignments.personal.customId ?? demo.assignments.meridian.customId ?? '')
   const threshold = usd(demo.threshold).replace(/\.00$/, '')
+  const custom = choice === 'Custom'
+  const standard = choice === 'Default Policy'
   return (
     <section className="portfolio-panel key-signers">
-      <header>
-        <AccountMark id="personal" />
-        <h3>Everyday</h3>
+      <div className="security-picker">
+        <PolicyPicker demo={demo} choice={choice} choose={choose} choosing={choosing} showOptions={showOptions} />
         <Draft topic="policy" />
-      </header>
-      <small className="policy-summary">These rules apply to every address and private note using Everyday.</small>
-      <div className="key-policy-grid">
+      </div>
+      {!choosing && <div className="key-policy-grid">
         <div>
-          <section>
-            <div className="policy-label">
-              <h3>Approval rules</h3>
-              <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>
-            </div>
-            <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
-            <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
-            <small className="policy-summary">Changing the rules resets pending approvals.</small>
-          </section>
-          <section>
+          {custom ? <div className="implementation security-policy-id">
+            <PolicyId raw={raw} setRaw={setRaw} />
+          </div> : (
+            <section>
+              <div className="policy-label">
+                <h3>Approval rules</h3>
+                {standard && <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>}
+              </div>
+              {standard ? <>
+                <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
+                <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
+                <small className="policy-summary">Changing the rules resets pending approvals.</small>
+              </> : <div className="key-signer"><span>All transfers</span><small>{choice === 'Vault' ? 'Two signers' : 'Any signer'}</small></div>}
+            </section>
+          )}
+          {standard && <section>
             <div className="policy-label">
               <h3>Recovery</h3>
               <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
@@ -194,10 +137,10 @@ function AccountPolicy({ demo }: { demo: Demo }) {
               <Users size={16} />
               <span>2 of 3 guardians<small>{demo.guardians.join(' · ')}</small></span>
             </div>
-          </section>
+          </section>}
         </div>
-        <Assignments demo={demo} />
-      </div>
+        <Assignments demo={demo} choice={choice} customId={raw.trim().toLowerCase()} />
+      </div>}
       {editing && <EditPolicy mode={editing} demo={demo} close={() => edit(undefined)} />}
     </section>
   )

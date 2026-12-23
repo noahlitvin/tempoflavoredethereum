@@ -2,17 +2,17 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { requiresTwo, restorePolicies, validPolicyId } from './address-policies.ts'
 
-test('Everyday uses the configured boundary, other presets use fixed approval counts', () => {
-  assert.equal(requiresTwo('Everyday', 499.99, 500), false)
-  assert.equal(requiresTwo('Everyday', 500, 500), true)
-  assert.equal(requiresTwo('Everyday', 500, 750), false)
+test('Default Policy uses the configured boundary, other presets use fixed approval counts', () => {
+  assert.equal(requiresTwo('Default Policy', 499.99, 500), false)
+  assert.equal(requiresTwo('Default Policy', 500, 500), true)
+  assert.equal(requiresTwo('Default Policy', 500, 750), false)
   assert.equal(requiresTwo('Vault', 1, 500), true)
   assert.equal(requiresTwo('2 of 3', 1, 500), true)
   assert.equal(requiresTwo('Single signer', 750, 500), false)
 })
 
 test('old tabs keep independent addresses and cannot overwrite the shared Safe threshold', () => {
-  assert.equal(restorePolicies().meridian.preset, 'Everyday')
+  assert.equal(restorePolicies().meridian.preset, 'Default Policy')
   assert.equal(restorePolicies(undefined, true, false).meridian.preset, 'Single signer')
   assert.equal(restorePolicies(undefined, false).personal.preset, 'Single signer')
   assert.equal(restorePolicies({ treasury: { preset: 'Single signer' } }).treasury.preset, '2 of 3')

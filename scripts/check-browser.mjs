@@ -721,7 +721,6 @@ try {
   })
   assert.deepEqual(routes, [
     [0, 0],
-    [0, 1],
     [1, 1],
   ])
   const positions = page.getByRole('group', { name: 'Perps Account' })
@@ -742,7 +741,7 @@ try {
   await page.getByText('Go long or short with leverage or predict events.', { exact: true }).waitFor()
   await save('login-derivatives')
   await derivativesHelp.hover()
-  assert.match(await page.getByRole('tooltip').innerText(), /Meridian.*perps.*event contract combos\. Derive.*options and event contracts/)
+  assert.match(await page.getByRole('tooltip').innerText(), /Meridian.*perps.*event contract combos\. Derive.*binary options and perps/)
   await page.keyboard.press('Escape')
   assert.equal(await page.getByRole('tooltip').count(), 0)
   await button('Next slide').click()

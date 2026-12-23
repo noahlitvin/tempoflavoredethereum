@@ -140,7 +140,7 @@ export function useDemoWallet() {
   }, [login])
 
   const { scope, policy, preferences, credits, assignments, protectNotes, threshold, guardians } = session
-  const isPrivate = (id: AccountId) => ['Everyday', 'Vault'].includes(assignments[id].preset)
+  const isPrivate = (id: AccountId) => ['Default Policy', 'Vault'].includes(assignments[id].preset)
   const loginNeedsTwo = (amount: number) => requiresTwo(assignments.personal.preset, amount, threshold)
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && requiresTwo(
     assignments[owner(tx)].preset, tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0), threshold,
@@ -217,8 +217,8 @@ export function useDemoWallet() {
     if (next.guardians.length !== guardians.length || next.guardians.some((name, i) => name !== guardians[i]))
       record('Recovery', 'Guardians updated')
     // Fee changes do not invalidate existing signatures.
-    if (changes.length) next.staged = queue.map(tx => assignments[owner(tx)].preset === 'Everyday' ? { ...tx, approvals: [] } : tx)
-    if (next.protectNotes !== protectNotes) record('Private balances', next.protectNotes ? 'Everyday policy' : 'Independent')
+    if (changes.length) next.staged = queue.map(tx => assignments[owner(tx)].preset === 'Default Policy' ? { ...tx, approvals: [] } : tx)
+    if (next.protectNotes !== protectNotes) record('Private balances', next.protectNotes ? 'Default Policy' : 'Independent')
     if (next.policy.agents !== policy.agents) record('Session key fees', next.policy.agents ? 'Enabled' : 'Disabled')
     if (next.policy.limit !== policy.limit) record('Session key fees', 'Daily limit changed to ' + usd(next.policy.limit))
     if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })

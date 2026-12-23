@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, Plus, ShieldCheck, Unlink } from 'lucide-react'
+import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
-import { agents, appKey, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
+import { builtInSigners, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
 import { accountName, usd } from './wallet-data'
-import ConnectApp from './ConnectApp'
+import NewKey from './NewKey'
+import { accountInfo } from './accounts'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
-import CurrentPolicy, { AccountKeys } from './KeySigners'
+import CurrentPolicy from './KeySigners'
 import TokenIcon from './TokenIcon'
 import './access-keys.css'
 
@@ -30,34 +31,73 @@ function describeChange(change: AgentAccess['changes'][number] | AgentAccess['si
 
 type SummaryProps = {
   name: string
-  browser?: boolean
+  icon: LucideIcon
+  type: string
+  scope: string
   permission: string
-  spent?: number
-  remaining?: string
   expanded: boolean
   toggle: () => void
-  revoke: () => void
 }
 
-function Summary({ name, browser, permission, spent, remaining, expanded, toggle, revoke }: SummaryProps) {
+function Summary({ name, icon: Icon, type, scope, permission, expanded, toggle }: SummaryProps) {
   return (
-    <div className={'access-summary' + (expanded ? ' expanded' : '')}>
-      <button className="access-grid" aria-expanded={expanded} onClick={toggle}>
-        <span className="access-name"><span aria-hidden="true">{browser ? <AppWindow size={17} /> : name[0]}</span>{name}</span>
-        <span className="access-site">{permission}</span>
-        <span className="access-spent">{spent != null ? <><small>Spent </small>${spent.toFixed(2)}</> : '—'}</span>
-        <span className="access-limit">{remaining ?? '—'}</span>
-      </button>
-      <button className="access-icon" aria-label={browser ? 'Revoke ' + name : 'Revoke'} data-tooltip="Revoke access"
-        onClick={revoke}><Unlink /></button>
-    </div>
+    <button className="access-grid access-summary" aria-expanded={expanded} onClick={toggle}>
+      <span className="access-name"><span><Icon size={17} /></span>{name}</span>
+      <span className="access-type">{type}</span>
+      <span className="access-scope">{scope}</span>
+      <span className="access-permission">{permission}</span>
+      <ChevronRight size={15} />
+    </button>
   )
+}
+
+function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
+  const [expanded, expand] = useState(false)
+  const [removing, remove] = useState(false)
+  const builtIn = builtInSigners.some(item => item.name === signer.name)
+  const targets = (['personal', 'meridian'] as const).map(id => ({
+    name: accountInfo[id].name, preset: demo.assignments[id].preset,
+  }))
+  const single = targets.some(address => address.preset === 'Single signer')
+  const scope = single ? 'Default Policy, Vault, Single signer' : 'Default Policy, Vault'
+  return (
+    <section className="access-app" aria-label={signer.name + ' permissions'}>
+      <Summary name={signer.name} type={signer.type} icon={signer.type === 'Passkey' ? Fingerprint : Usb}
+        scope={scope} permission="Sign transactions" expanded={expanded}
+        toggle={() => { expand(!expanded); remove(false) }} />
+      {expanded && (
+        <div className="signer-details">
+          <div><span>Default Policy</span>One signer below {usd(demo.threshold).replace(/\.00$/, '')}, two at or above it.</div>
+          <div><span>Vault</span>Two signers for every transfer.</div>
+          {single && <div><span>Single signer</span>Any signer can approve a transfer.</div>}
+          <div><span>Addresses</span>{targets.map(({ name, preset }) => name + ' (' + preset + ')').join(' · ')}</div>
+          <div><span>Expires</span>Never</div>
+          {!builtIn && !removing && <button className="access-stage" onClick={() => remove(true)}>Remove signer</button>}
+          {removing && (
+            <div className="access-row">
+              Remove {signer.name} from all policies?
+              <div className="access-actions">
+                <button onClick={() => remove(false)}>Cancel</button>
+                <button className="access-revoke" onClick={() => demo.access.changeSigner(signer, 'Removed')}>Remove</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Revoke({ name, onClick }: { name?: string; onClick: () => void }) {
+  return <button className="access-stage" aria-label={name ? 'Revoke ' + name : 'Revoke'} onClick={onClick}>
+    <Unlink size={14} />Revoke
+  </button>
 }
 
 function SpendingMeter({ token, remaining, cap }: { token: string; remaining: number; cap: number }) {
   return (
     <div className="access-meter" data-tooltip={'Daily limit in ' + token} tabIndex={0}>
-      <div>{balance(remaining)} <span>of ${price.format(cap)}</span></div>
+      <div>{balance(remaining)} left <span>of ${price.format(cap)}</span></div>
       <div><div style={{ width: (remaining / cap) * 100 + '%' }} /></div>
     </div>
   )
@@ -84,15 +124,15 @@ function ChatPermission({ demo }: { demo: Demo }) {
 
   return (
     <section className="access-app" aria-label={chatName + ' permissions'}>
-      <Summary name={chatName} browser permission="Venice inference only" spent={spent}
-        remaining={balance(remaining)} expanded={expanded}
-        toggle={() => { expand(!expanded); setRevoking(false) }} revoke={() => setRevoking(true)} />
+      <Summary name={chatName} icon={AppWindow} type="Session" scope={accountName + ' · Base'}
+        permission="Venice inference only" expanded={expanded}
+        toggle={() => { expand(!expanded); setRevoking(false) }} />
       {expanded && (
         <>
           <div className="access-grid access-key">
             <span>This browser</span>
             <span>Expires {date.format(expires)}</span>
-            <span className="access-count">Browser key</span>
+            <span className="access-count">Spent today ${spent.toFixed(2)}</span>
           </div>
           <div className="access-grid access-token">
             <span><TokenIcon icon="/brand/tokens/USDC.png" size={20} network="Base" />USDC on Base</span>
@@ -101,6 +141,7 @@ function ChatPermission({ demo }: { demo: Demo }) {
           {!revoking && (
             <div className="access-options">
               <small>${price.format(limit)} per day · ${credits.toFixed(2)} in Venice credits</small>
+              <Revoke name={chatName} onClick={() => setRevoking(true)} />
               <Link className="access-stage" to={'/terminal/protocols' + (ready ? '' : '?setup=1')}>
                 {ready ? 'Open chat' : 'Resume setup'} <ArrowRight size={14} />
               </Link>
@@ -137,15 +178,15 @@ function Permission({ name, demo, connection }: PermissionProps) {
 
   return (
     <section className="access-app" aria-label={name + ' permissions'}>
-      <Summary name={name} permission={session ? 'Daily limit' : 'Propose only'} spent={session ? spent : undefined}
-        remaining={session ? (sample ? '2 limits' : balance(limits[0].remaining)) : undefined}
-        expanded={expanded} toggle={() => { expand(!expanded); setMode('view') }} revoke={() => setMode('revoke')} />
+      <Summary name={name} icon={Bot} type={session ? 'Session' : 'Proposal'} scope={accountName + ' · Ethereum'}
+        permission={session ? (sample ? '2 daily limits' : balance(limit) + ' per day') : 'Propose only'}
+        expanded={expanded} toggle={() => { expand(!expanded); setMode('view') }} />
       {expanded && (
         <>
           <div className="access-grid access-key">
             <span>Key <code>{key.slice(0, 6)}…{key.slice(-4)}</code><Copy value={key} /></span>
             <span>Expires {date.format(expires)}</span>
-            <span className="access-count">{session ? 'Session key' : 'Proposal key'}</span>
+            {session && <span className="access-count">Spent today ${spent.toFixed(2)}</span>}
           </div>
           {limits.map(({ token, remaining, cap }) => (
             <div className="access-grid access-token" key={token}>
@@ -162,6 +203,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
               <small>{!session ? 'Every proposal needs your signature.' : demo.policy.agents
                 ? <>Automatic payments use {accountName}’s ETH or USDC for fees.</>
                 : 'Network fees are off for session keys.'}</small>
+              <Revoke onClick={() => setMode('revoke')} />
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
                 if (demo.openAppProposal(name)) navigate('/terminal/activity?proposed=1')
@@ -240,45 +282,29 @@ function SessionFees({ demo }: { demo: Demo }) {
   )
 }
 
-function SessionKeys({ demo }: { demo: Demo }) {
+function Keys({ demo }: { demo: Demo }) {
   const { access } = demo
-  const [params, setParams] = useSearchParams()
-  const available = agents.filter(agent => !access.active.has(agent.name))
-  const hasKeys = access.active.size > 0 || demo.chat.active
-  const canCreate = hasKeys && available.length > 0
-  function setConnecting(open: boolean) {
-    const next = new URLSearchParams(params)
-    if (open) next.set('connect', '1')
-    else next.delete('connect')
-    setParams(next, { replace: true })
-  }
-
+  const connections = [...access.active].reverse()
   return (
-    <section className="key-section" aria-labelledby="session-keys-heading">
+    <section className="key-section" aria-labelledby="keys-heading">
       <div className="key-heading">
-        <h2 id="session-keys-heading">Session Keys <span>{accountName}</span></h2>
-        {canCreate && <button className="new-key" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
-          <Plus size={14} />New key
-        </button>}
+        <h2 id="keys-heading">Keys</h2>
+        <NewKey demo={demo} />
       </div>
-      {hasKeys ? (
-        <div className="portfolio-panel access-list">
-          <div className="access-grid access-head" aria-hidden="true">
-            <span>App</span><span>Permission</span><span>Spent today</span><span>Limit left</span><span>Actions</span>
-          </div>
-          {demo.chat.active && <ChatPermission demo={demo} />}
-          {[...access.active].toReversed().map(([name, connection]) => (
-            <Permission key={name} name={name} connection={connection} demo={demo} />
-          ))}
-          {[...access.active.values()].some(key => key.mode === 'session') && <SessionFees demo={demo} />}
+      <div className="portfolio-panel access-list">
+        <div className="access-grid access-head" aria-hidden="true">
+          <span>Key</span><span>Type</span><span>Scope</span><span>Permissions</span>
         </div>
-      ) : (
-        <>
-          <ConnectApp available={available} />
-          <AgentServices />
-        </>
-      )}
-      {canCreate && params.has('connect') && <ConnectApp available={available} cancel={() => setConnecting(false)} />}
+        {[...access.signers.values()].map(signer => (
+          <SignerPermission key={signer.name} signer={signer} demo={demo} />
+        ))}
+        {demo.chat.active && <ChatPermission demo={demo} />}
+        {connections.map(([name, connection]) => (
+          <Permission key={name} name={name} connection={connection} demo={demo} />
+        ))}
+        {connections.some(([, key]) => key.mode === 'session') && <SessionFees demo={demo} />}
+      </div>
+      {!connections.length && !demo.chat.active && <AgentServices />}
     </section>
   )
 }
@@ -320,8 +346,7 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
 
   return (
     <>
-      <AccountKeys demo={demo} />
-      <SessionKeys demo={demo} />
+      <Keys demo={demo} />
       <section ref={panel} id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
         <div className="key-heading">
           <h2 id="account-policy-heading">Policies</h2>

@@ -1,0 +1,25 @@
+.new-key-dialog header h2 { margin-right: auto }
+.new-key-dialog .wa-submit:disabled { opacity: .45; cursor: default }
+.new-key-options {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.new-key-options button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 14px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+}
+.new-key-options button + button { border-top: 1px solid var(--border) }
+.new-key-options button:enabled:hover { background: var(--surface-hover) }
+.new-key-options button:disabled { opacity: .6; cursor: default }
+.new-key-options button:focus-visible { outline-offset: -3px }
+.new-key-options svg { flex: none }
+.new-key-options svg:last-child { margin-left: auto; color: var(--muted) }
+.new-key-options small { margin-top: 3px; line-height: 1.4 }

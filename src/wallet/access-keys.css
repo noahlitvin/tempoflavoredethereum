@@ -102,35 +102,31 @@
 .key-fees .wallet-switch { flex: none }
 .access-grid {
   display: grid;
+  grid-template-columns: 28% 20% 27% 1fr 24px;
   align-items: center;
-  grid-template-columns: 34.6% 24.4% 14.1% 17% 1fr;
   padding: 0 12px;
 }
 .access-head {
-  height: 37px;
+  height: 32px;
   font-size: 12px;
   font-weight: 500;
 }
-.access-head, .access-site, .access-key, .access-meter span, .access-icon {
-  color: var(--muted);
-}
-.access-head span:last-child { text-align: right }
+.access-head, .access-type, .access-key, .access-meter span, .access-icon { color: var(--muted) }
 .access-summary {
-  position: relative;
-  border-radius: 13px;
-}
-.access-summary.expanded, .access-summary:hover { background: #2d2d2d }
-.access-summary button, .access-icon {
-  background: none;
   border: none;
-  border-radius: inherit;
-}
-.access-summary .access-grid {
+  background: none;
+  border-radius: 12px;
+  min-height: 56px;
   width: 100%;
-  height: 56px;
+  padding-block: 9px;
+  color: var(--text);
   text-align: left;
   letter-spacing: inherit;
 }
+.access-summary > span { padding-right: 10px; overflow-wrap: anywhere }
+.access-summary > svg { justify-self: end; color: var(--muted); transition: transform .15s }
+.access-summary[aria-expanded=true] > svg { transform: rotate(90deg) }
+.access-summary[aria-expanded=true], .access-summary:hover { background: var(--surface-hover) }
 .access-name, .access-key > span:first-child, .access-token > span {
   display: flex;
   align-items: center;
@@ -139,18 +135,28 @@
 }
 .access-name { gap: 12px }
 .access-name > span {
+  flex: none;
   width: 32px;
   height: 32px;
   display: grid;
   place-items: center;
   border-radius: 9px;
-  background: #494949;
-  font-size: 12px;
-  font-weight: 550;
+  background: #343434;
 }
-.access-site { padding-right: 8px }
-.access-spent, .access-limit { overflow-wrap: anywhere; padding-right: 6px }
-.access-spent small { display: none }
+.access-icon { background: none; border: none; border-radius: 8px }
+.signer-details {
+  margin: 12px 12px 16px 56px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.signer-details > div:not(.access-row) {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  padding: 6px 0;
+}
+.signer-details > div > span { color: var(--muted) }
+.signer-details > button { margin-top: 8px }
+.key-section .agent-services { margin-top: 16px }
 .access-icon {
   display: grid;
   place-items: center;
@@ -161,7 +167,6 @@
 }
 .access-icon svg { width: 16px; height: 16px; stroke-width: 1.4 }
 .access-icon:hover { color: var(--text) }
-.access-summary .access-icon { position: absolute; right: 11px; top: calc(50% - 17px) }
 .access-key, .access-token { min-height: 48px }
 .access-key > span:first-child {
   position: relative;
@@ -180,7 +185,9 @@
 }
 .access-key code { font: 12px var(--mono) }
 .access-key .copy { width: 24px; height: 24px }
-.access-count, .access-meter { grid-column: 4 }
+.access-key, .access-token { grid-template-columns: 36% 1fr 28% 32px }
+.access-count, .access-meter { grid-column: 3 }
+.access-key { font-size: 13px }
 .access-token > span { padding-left: 64px }
 .access-meter {
   cursor: help;
@@ -216,57 +223,54 @@
   border-radius: 8px;
 }
 .access-stage:hover { color: inherit; filter: brightness(1.2) }
-.access-app + .access-app { margin-top: 12px }
-.access-app:has(.access-summary.expanded) { padding-bottom: 1px }
+.access-app + .access-app { margin-top: 4px }
+.access-app:has([aria-expanded=true]) { padding-bottom: 10px }
 .access-app .access-row { background: var(--surface); border-radius: 12px; margin-top: 10px }
 @container (max-width: 840px) {
-  .access-grid { grid-template-columns: 31% 23% 15% 21% 10% }
-  .access-site { font-size: 13px; line-height: 16px }
+  .access-summary { font-size: 13px }
   .access-token > span { padding-left: 44px }
 }
-@container (max-width: 690px) {
-  .access-head, .access-spent, .access-count, .access-key > span:first-child::before { display: none }
-  .access-summary .access-grid {
-    grid-template-columns: 1fr auto 32px;
-    gap: 0 10px;
-    height: auto;
-    min-height: 66px;
-    padding-block: 8px;
+@container (max-width: 700px) {
+  .access-head, .access-key > span:first-child::before { display: none }
+  .access-summary {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    gap: 0 4px;
+    min-height: 65px;
+    padding-inline: 8px;
   }
-  .access-site { grid-column: 1; grid-row: 2; padding-left: 44px; font-size: 12px }
-  .access-spent:has(small) {
+  .access-summary > span { padding-right: 0 }
+  .access-name { font-size: 14px; gap: 8px }
+  .access-name > span { width: 28px; height: 28px }
+  .access-type { text-align: right; font-size: 12px }
+  .access-summary > svg { grid-column: 3; grid-row: 1 / 3 }
+  .access-scope { grid-column: 1 / 3; grid-row: 2; font-size: 12px; padding-left: 36px; color: var(--muted) }
+  .access-permission { display: none }
+  .access-summary[aria-expanded=true] .access-permission {
     display: block;
-    grid-column: 2;
-    grid-row: 2;
+    grid-column: 1 / 3;
+    padding-left: 36px;
     font-size: 12px;
-    color: var(--muted);
-    text-align: right;
-    padding-right: 0;
-    max-width: 100px;
   }
-  .access-spent small { display: inline }
-  .access-limit { max-width: 95px; padding-right: 0; justify-self: end }
-  .access-summary .access-icon { right: 4px }
-  .access-key { display: flex; justify-content: space-between; flex-wrap: wrap; padding-block: 10px; font-size: 12px }
+  .signer-details { margin: 8px }
+  .signer-details > div:not(.access-row) { grid-template-columns: 1fr; gap: 2px }
+  .access-key { display: flex; gap: 6px 14px; flex-wrap: wrap; padding-block: 10px; font-size: 12px }
   .access-key > span:first-child, .access-token > span { padding-left: 0 }
-  .access-token { grid-template-columns: 1fr 1.3fr auto; gap: 8px }
-  .access-meter { grid-column: 2; font-size: 13px }
+  .access-token { grid-template-columns: auto 1fr auto; gap: 10px; font-size: 13px }
+  .access-token, .access-key { padding-inline: 8px }
+  .access-meter { grid-column: 2; font-size: 12px }
   .access-meter > div:last-child { margin-top: 6px }
   .access-token .access-icon { margin-right: -8px }
+  .access-options { margin-inline: 8px }
   .access-options small { width: 100% }
   .access-stage { flex: 1 0 auto; justify-content: center; min-height: 38px }
 }
 @container (max-width: 330px) {
-  .access-summary .access-grid {
-    grid-template-columns: 1fr auto 28px;
-    gap: 2px 4px;
-    padding-inline: 8px;
-  }
-  .access-name { gap: 8px }
-  .access-name > span { flex: none; width: 26px; height: 26px }
-  .access-site { padding-left: 34px }
-  .access-token { grid-template-columns: max-content 1fr auto; font-size: 13px }
-  .access-token, .access-key { padding-inline: 8px }
+  .access-summary { grid-template-columns: minmax(0, 1fr) 16px }
+  .access-summary > svg { grid-column: 2 }
+  .access-summary > span { grid-column: 1 }
+  .access-type { grid-row: 2; text-align: left; padding-left: 36px }
+  .access-scope { grid-row: 3 }
+  .access-summary[aria-expanded=true] .access-permission { grid-column: 1 }
 }
 
 #account-policy:focus { outline: none }
@@ -278,18 +282,7 @@
   flex-wrap: wrap;
   margin-bottom: 13px;
 }
-.key-section > h2, .key-heading h2 {
-  margin: 0 0 13px;
-  font-size: 17px;
-  letter-spacing: -.03em;
-}
-.key-heading h2 { margin: 0 }
-.key-heading h2 span {
-  padding-left: 6px;
-  color: var(--muted);
-  font-size: 13px;
-  letter-spacing: -.01em;
-}
+.key-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.03em }
 .key-accounts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -335,7 +328,6 @@
 .key-signer span { overflow-wrap: anywhere }
 .key-signer > small { margin-left: auto; text-align: right }
 .key-signer span small { margin-top: 3px }
-.key-signer .access-icon { margin: 0 -7px 0 -6px }
 .key-shared { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
 .key-owners { gap: 20px }
 .key-owners > span { gap: 6px; font-size: 13px }
@@ -349,32 +341,6 @@
 }
 .key-policy-editor form > small { margin: 0 4px 4px; line-height: 18px }
 .key-policy-editor .btn:disabled { opacity: .45; cursor: default }
-.key-signers .key-signer-form {
-  border-top: 1px solid var(--border);
-  padding: 14px 0 2px;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-}
-.key-signer-form [role=group] {
-  display: flex;
-  gap: 3px;
-  border-radius: 10px;
-  padding: 3px;
-  background: var(--surface-hover);
-}
-.key-signer-form [role=group] button {
-  flex: 1;
-  background: none;
-  border: none;
-  padding-inline: 2px;
-  color: var(--muted);
-}
-.key-signer-form [role=group] button[aria-pressed=true] {
-  background: #494949;
-  color: var(--text);
-}
-.key-signer-form input { border-color: #424242; background: var(--surface) }
 .access-row button:disabled { opacity: .5; cursor: default }
 .access-row > div { overflow-wrap: anywhere }
 @container (max-width: 640px) {
@@ -383,4 +349,19 @@
   .key-signers > header, .key-signer { gap: 8px }
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
+}
+.security-picker { display: flex; align-items: start; gap: 12px }
+.security-picker .implementation-options { flex: 1; max-width: 446px }
+.security-picker .draft-info { margin-top: 12px }
+.policy-target > .access-stage { flex: none; margin-left: auto }
+.policy-target > .access-stage:disabled { cursor: default; opacity: .48 }
+.security-policy-id { display: grid; gap: 10px }
+.security-policy-id p { font-size: 13px }
+.security-policy-id .wa-field { color: var(--muted); font-size: 13px; display: grid; gap: 6px }
+.security-policy-id input { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px; min-width: 0 }
+@container (max-width: 700px) {
+  .policy-target > .access-stage { min-height: 32px }
+  .security-picker { gap: 7px }
+  .security-picker .implementation-options button { gap: 7px; padding: 10px }
+  .security-picker .implementation-options small { font-size: 11px }
 }
