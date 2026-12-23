@@ -680,8 +680,9 @@ try {
     } else {
       assert.equal(await page.locator('.design-preview').evaluate(el => getComputedStyle(el).position), 'fixed')
       const settings = page.locator('.wallet-settings')
-      await settings.getByText(/^Email/).waitFor()
-      await settings.getByText(/^Security emails/).waitFor()
+      await settings.getByRole('heading', { name: 'Preferences' }).waitFor()
+      assert.equal(await settings.getByText(/^(Email|Security emails)/).count(), 0)
+      assert.equal(await settings.getByRole('heading', { level: 2, name: 'atlas.eth' }).count(), 0)
       assert.equal(await settings.getByText(/^Wallet address/).count(), 0)
       assert.equal(await settings.locator('#account-implementation').count(), 0)
       await clickButton('Light')

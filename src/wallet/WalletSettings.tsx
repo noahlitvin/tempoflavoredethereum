@@ -122,19 +122,6 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
 
   return (
     <div className="wallet-settings">
-      <section>
-        <h2>{demo.account.name}</h2>
-        <dl className="portfolio-panel wallet-details">
-          <div>
-            <dt>Email<small>Signs in with an emailed code</small></dt>
-            <dd>Not available</dd>
-          </div>
-          <div>
-            <dt>Security emails<small>Sent when a signer or connection changes</small></dt>
-            <dd>Not available</dd>
-          </div>
-        </dl>
-      </section>
       {demo.scope !== 'meridian' && <FeeSettings demo={demo} />}
       <section>
         <h2>Preferences</h2>
