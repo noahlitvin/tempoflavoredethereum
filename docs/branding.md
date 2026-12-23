@@ -10,6 +10,8 @@ The explorer adapts ethereum.org’s semantic tokens, retaining the light-theme 
 
 ## Images
 
+The Terminal uses the [white OpenSea mark](../public/brand/opensea.svg) from [OpenSea’s official brand assets](https://docs.opensea.io/docs/logos).
+
 The [Gwei mark](../public/brand/gwei.svg) uses the inline favicon from [Gwei Name Service](https://gwei.domains/). The domain list and protocol directory invert the ENS artwork for dark backgrounds.
 
 The [USDS logo](../public/brand/tokens/USDS.png) comes from [Trust Wallet’s Ethereum asset registry](https://github.com/trustwallet/assets/tree/master/blockchains/ethereum/assets/0xdC035D45d973E3EC169d2276DDab16f1e407384F) for [Sky](https://sky.money/). It is stored locally for the token list, search results and token details.

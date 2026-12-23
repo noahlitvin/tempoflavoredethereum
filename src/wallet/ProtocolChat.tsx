@@ -20,7 +20,7 @@ import './protocol-chat.css'
 
 // The demo handles all messages and payments locally.
 const providers = [
-  { name: 'Venice', icon: 'venice', billing: 'Prepaid', models: [
+  { name: 'Venice', icon: 'venice', billing: 'x402', models: [
     'Claude Sonnet 5.6', 'GPT-6.3 Astra', 'Qwen 4 Max', 'DeepSeek V4.1 Flash',
   ] },
   { name: 'Cloudflare', icon: 'cloudflare', billing: 'x402', models: [
@@ -240,9 +240,10 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                   </section>
                 ))}
               </div>
-              <span className="chat-base" data-tooltip={accountName + ' · USDC on Base'}>
+              <span className="chat-base" tabIndex={0} role="img"
+                aria-label={units(demo.loginUSDC) + ' USDC on Base'} data-tooltip={accountName + ' · USDC on Base'}>
                 <TokenIcon icon="/brand/tokens/USDC.png" network="Base" size={20} />
-                {units(demo.loginUSDC)} <span>USDC<span> on Base</span></span>
+                {units(demo.loginUSDC)}
               </span>
               {cloudflare ? <button aria-haspopup="dialog" onClick={() => setPayment('')}
                 data-tooltip="Cloudflare per-request payments">x402</button> : demo.simulation ? (ready

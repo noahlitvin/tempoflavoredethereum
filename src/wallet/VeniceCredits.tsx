@@ -21,7 +21,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
   return (
     <>
       <button className="chat-budget" aria-label="Venice credits" aria-haspopup="dialog"
-        aria-description={usd(demo.credits) + ' prepaid'} onClick={() => {
+        aria-description={usd(demo.credits) + ' available via x402'} onClick={() => {
           setRaw('')
           openDialog(dialog.current)
         }}>
@@ -55,7 +55,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
             <dt>From</dt><dd>{accountName} · Base</dd>
             <dt>Available</dt><dd>{units(demo.baseUSDC)} USDC</dd>
             <dt>Network fee</dt><dd>Sponsored</dd>
-            <dt>Prepaid credits</dt><dd>{usd(demo.credits)}{valid && !insufficient && ' → ' + usd(demo.credits + amount)}</dd>
+            <dt>x402 balance</dt><dd>{usd(demo.credits)}{valid && !insufficient && ' → ' + usd(demo.credits + amount)}</dd>
           </dl>
           {insufficient && (
             <p className="fund-note" role="status">

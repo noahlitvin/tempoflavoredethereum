@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, ChevronRight, Ship, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight, X } from 'lucide-react'
 import { CowMark, EasMark, LlamaMark } from '../ServiceMarks'
 import { protocolSkills } from './protocol-skills'
 import { protocolDescriptions } from '../protocol-descriptions'
@@ -21,21 +21,21 @@ export const groups: Record<string, Protocol[]> = {
     { name: 'Aave', icon: 'aave' },
     { name: 'Morpho', icon: 'morpho' },
   ],
-  Privacy: [
-    { name: 'Privacy Pools', icon: 'privacy-pools' },
-    { name: 'Tornado Cash', icon: 'tornado-cash' },
-  ],
   Derivatives: [
     { name: 'Meridian', icon: 'meridian' },
     { name: 'Derive', icon: 'derive' },
   ],
   'Collectibles & attestations': [
-    { name: 'OpenSea', icon: <Ship /> },
+    { name: 'OpenSea', icon: 'opensea' },
     { name: 'EAS', icon: <EasMark /> },
   ],
   Domains: [
     { name: 'ENS', icon: 'collections/ens.webp' },
     { name: 'Gwei Name Service', icon: 'gwei' },
+  ],
+  Privacy: [
+    { name: 'Privacy Pools', icon: 'privacy-pools' },
+    { name: 'Tornado Cash', icon: 'tornado-cash' },
   ],
 }
 

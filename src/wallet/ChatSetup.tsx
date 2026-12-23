@@ -33,7 +33,7 @@ function KeyReview() {
         <dt>Daily limit</dt><dd>{usd(limit)}</dd>
         <dt>Expires in</dt><dd>{days} days</dd>
       </dl>
-      <p className="fund-note">This browser can use prepaid Venice credits for replies across protocol chats. You approve top-ups and trades separately. Revoke access anytime in Keys.</p>
+      <p className="fund-note">This browser can use your Venice x402 balance for replies across protocol chats. You approve top-ups and trades separately. Revoke access anytime in Keys.</p>
     </>
   )
 }
@@ -73,7 +73,7 @@ function VeniceReview({ chat, baseUSDC }: Review) {
     <>
       <div className="wa-field setup-line">
         <img src="/brand/models/venice.svg" alt="" width="24" height="24" />
-        <div>Venice<small>Prepaid credits</small></div>
+        <div>Venice<small>x402</small></div>
         <div>{usd(ready ? chat.credits : topUp)}</div>
       </div>
       <dl className="fund-summary">
@@ -94,7 +94,7 @@ function VeniceReview({ chat, baseUSDC }: Review) {
       </dl>
       {(ready || !chat.bridgeError) && <p className="fund-note">{ready
         ? 'Replies use simulated credits. Transactions stay in Proposed until you approve them.'
-        : 'This demo assumes sponsored gas on Base. Replies use prepaid credits without another wallet prompt.'}</p>}
+        : 'This demo assumes sponsored gas on Base. Each reply draws from your Venice balance.'}</p>}
     </>
   )
 }

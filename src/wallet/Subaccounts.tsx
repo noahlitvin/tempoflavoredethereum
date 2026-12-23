@@ -99,10 +99,13 @@ export default function Subaccounts({ hidden, demo, toggle }: Props) {
   return (
     <section className="portfolio-panel wallet-subaccounts wallet-account-group">
       <header>
-        <div><h2>{all ? 'All accounts' : 'Accounts'}</h2><small>Includes private balances</small></div>
+        <div>
+          <h2>{all ? 'All accounts' : 'Accounts'}</h2>
+          <small>{all ? 'Includes private balances' : 'Includes private balances and excludes shared accounts'}</small>
+        </div>
         <span>{hidden ? '••••••' : usd(all ? demo.combinedTotal : demo.personalTotal)}</span>
       </header>
-      {accountGroups(demo.accounts, all).map(({ label, accounts }) => (
+      {accountGroups(demo.accounts).map(({ label, accounts }) => (
         <div key={label} className="account-section">
           <h2>{label}</h2>
           {accounts.map(row)}

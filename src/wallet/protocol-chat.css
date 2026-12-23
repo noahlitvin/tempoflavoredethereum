@@ -40,7 +40,7 @@
 }
 .chat-tools { flex: 1; min-width: 0; container-type: inline-size }
 .chat-base { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums }
-.chat-base span { color: var(--muted) }
+.chat-base .wallet-token-icon { pointer-events: none }
 .chat-tools .wallet-token-icon img { width: 100%; height: 100% }
 .chat-context { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 .chat-context > button { color: var(--muted); font-size: 13px; height: 32px }
@@ -76,7 +76,7 @@
 .chat-model img { filter: brightness(0) invert(1) }
 .chat-model span { margin-right: 4px; border-right: 1px solid #444; padding-right: 10px }
 .chat-tools > button.chat-settings {
-  margin-right: auto;
+  margin-right: 4px;
   padding: 0;
   width: 32px;
   flex: none;
@@ -413,15 +413,9 @@
   .chat-thread .wallet-overview > button { padding-inline: 5px; height: 36px }
 }
 @container (max-width: 560px) {
-  .chat-model span, .chat-base span span, .chat-budget span { display: none }
+  .chat-model span, .chat-budget span { display: none }
   .chat-tools > button { font-size: 12px; padding-inline: 8px; gap: 5px }
   .chat-base { font-size: 12px }
-}
-@container (max-width: 448px) {
-  .chat-base:not(:last-child) > span { display: none }
-}
-@container (min-width: 375px) {
-  .chat-base:last-child span span { display: inline }
 }
 @container (max-width: 390px) {
   .chat-tools > button.chat-model { font-size: 0; gap: 0 }
