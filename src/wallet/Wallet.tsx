@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
-import { units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
+import { reviewLabel, units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
 import { sampleApp } from './useAgentAccess'
 import WalletChart from './WalletChart'
@@ -175,7 +175,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       {view === 'activity' && (
         <section className={'portfolio-panel activity-view' + (staged ? '' : ' portfolio-activity')} aria-label="Wallet activity">
           <div className="wallet-chart-options" role="group" aria-label="Activity views">
-            <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulated proposals' : ' awaiting review')}
+            <button aria-pressed={staged} aria-description={demo.staged.length + ' ' + (simulation ? 'simulated proposals' : reviewLabel(demo.staged.length))}
               onClick={() => setParams({ proposed: '1' }, { replace: true })}>
               Proposed
               {demo.staged.length > 0 && <span className="staged-count demo-glow" aria-hidden="true">{demo.staged.length}</span>}
@@ -212,7 +212,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
         <>
           {demo.staged.length > 0 && <Link className="wallet-pending demo-glow" to="/terminal/activity?proposed=1">
             <span>{demo.staged.length}</span>
-            {demo.staged.length === 1 ? 'proposed transaction is' : 'proposed transactions are'} awaiting review
+            {reviewLabel(demo.staged.length)}
             <ChevronRight size={16} />
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}

@@ -97,7 +97,7 @@ try {
   assert.equal(await securityLink.count(), 1)
   assert.match(await securityLink.innerText(), /Kernel\s*Default Policy/)
   const pending = page.locator('.wallet-pending.demo-glow')
-  assert.match(await pending.innerText(), /1\s*proposed transaction is awaiting review/)
+  assert.match(await pending.innerText(), /1\s*proposed transaction needs review/)
   await securityLink.click()
   await page.waitForURL(origin + '/terminal/security#account-implementation')
   const implementation = page.locator('#account-implementation')

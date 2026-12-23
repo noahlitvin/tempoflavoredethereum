@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, Shield, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
-import { accountName } from './wallet-data'
+import { accountName, reviewLabel } from './wallet-data'
 import AccountMark, { accountGroups, shortAccount, type Demo } from './AccountMark'
 import ExploreAccount from './ExploreAccount'
 import './wallet-sidebar.css'
@@ -103,7 +103,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
       <nav aria-label="Wallet">
         {pages.map(({ label, icon: Icon, path }) => (
           <NavLink key={path} to={path} end={path === '/terminal'}
-            aria-description={label === 'Activity' && staged ? staged + (demo.simulation ? ' simulated proposals' : ' awaiting review') : undefined}>
+            aria-description={label === 'Activity' && staged ? staged + ' ' + (demo.simulation ? 'simulated proposals' : reviewLabel(staged)) : undefined}>
             <Icon size={20} strokeWidth={1.45} />
             {label}
             {label === 'Activity' && staged > 0 && <span className="staged-count demo-glow" aria-hidden="true">{staged}</span>}

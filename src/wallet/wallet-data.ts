@@ -10,6 +10,11 @@ export type Asset = {
 
 export type AccountId = 'personal' | 'treasury' | 'meridian'
 export type Scope = 'all' | AccountId
+
+export function reviewLabel(count: number) {
+  return count === 1 ? 'proposed transaction needs review' : 'proposed transactions need review'
+}
+
 export type FeeSource = 'automatic' | 'eth' | 'usdc' | 'sponsor' | 'covered'
 export type PaidFee = {
   payer: AccountId | 'sponsor'
