@@ -74,14 +74,8 @@ function AccountSwitcher({ demo }: { demo: Demo }) {
             ))}
           </div>
         ))}
-        {simulation ? (
+        {simulation && (
           <button onClick={exit}><Undo2 className="account-mark" />{returnLabel}</button>
-        ) : (
-          <button aria-pressed={!selected} onClick={() => choose('all')}>
-            <AccountMark id="all" />
-            All accounts
-            {!selected && <Check size={16} />}
-          </button>
         )}
         <ExploreAccount compact onOpen={() => list.current?.hidePopover()} />
       </div>
