@@ -23,16 +23,15 @@ function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) 
       </div>
       <div className="wa-row">Original key<span>{base ? 'Active' : 'Permanently retired'}</span></div>
     </div>
-    {isDefault ? <p>{base
+    {isDefault && <p>{base
       ? 'The original key approves transactions directly on Base.'
-      : 'One configured key approves transactions through Ethereum’s proposed default code. The original key stays retired.'}</p>
-      : <details>
-        <summary><ChevronRight size={15} />{base ? 'Can I remove the delegation?' : 'Can I switch to Ethereum Default?'}</summary>
-        {base ? <p>The original key can spend directly or clear the delegation without the wallet’s permission. This leaves the address and balances in place.</p> : <>
-          <p>Ethereum Default is the proposed built-in way to approve transactions with one configured key.</p>
-          <p>This preview assumes the wallet supports switching and leaves a usable key in place. If its code breaks, another app may be unable to help. The original key stays retired.</p>
-        </>}
-      </details>}
+      : 'One configured key approves transactions through Ethereum’s default code. The original key stays retired.'}</p>}
+    {base && !isDefault && (
+      <details>
+        <summary><ChevronRight size={15} />Can I remove the delegation?</summary>
+        <p>The original key can spend directly or clear the delegation without the wallet’s permission. This leaves the address and balances in place.</p>
+      </details>
+    )}
   </>
 }
 
