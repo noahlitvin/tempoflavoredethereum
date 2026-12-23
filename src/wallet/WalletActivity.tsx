@@ -131,7 +131,7 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
       </td>
       <td>
         <div className="wallet-tx-amount">
-          {icon ? <img src={icon} alt="" width={20} height={20} /> : <b>M</b>}
+          {icon && <img src={icon} alt="" width={20} height={20} />}
           <span>{units(tx.amount)} <span>{tx.symbol}</span></span>
         </div>
       </td>

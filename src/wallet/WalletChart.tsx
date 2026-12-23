@@ -8,7 +8,7 @@ const metrics = ['Spend', 'Balance'] as const
 type Range = typeof ranges[number]
 type Metric = typeof metrics[number]
 const label = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const price = (symbol: string) => symbol === 'MACH' ? 1 : tokens.find(t => t.symbol === symbol)?.price ?? 0
+const price = (symbol: string) => tokens.find(t => t.symbol === symbol)?.price ?? 0
 const dollars = (value: number) => usd(value).replace(/\.00$/, '')
 
 // Replay actual demo transfers. Only the market revaluation between daily closes is simulated.
@@ -25,7 +25,7 @@ function series(entries: Entry[], total: number, range: Range) {
 
   let next = 0, cash = 0, assets = 0, incoming = 0, outgoing = 0
   function change(symbol: string, amount: number) {
-    if (symbol === 'USDC' || symbol === 'MACH') cash += amount
+    if (symbol === 'USDC') cash += amount
     else assets += amount * price(symbol)
   }
   const points = []

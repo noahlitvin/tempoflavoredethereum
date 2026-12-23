@@ -112,7 +112,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
 
   const value = (a: Asset) => a.price * a.amount
   const assets = [...demo.assets].sort((a, b) => value(b) - value(a))
-  const { credits, total } = demo
+  const { total } = demo
   const [hidden, hide] = useState(false)
   const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
@@ -121,7 +121,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const connecting = available.length > 0 && (params.has('connect') || !demo.access.active.size && !history)
   const showActive = () => setParams({}, { replace: true })
   const holdingsProps = {
-    assets, credits, total, hidden,
+    assets, total, hidden,
     toggle: () => hide(!hidden),
     inspect: select,
     start: (kind: 'Send' | 'Swap', symbol: string) => setAction({ kind, symbol }),

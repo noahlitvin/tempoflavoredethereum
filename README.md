@@ -49,7 +49,7 @@ Visit `/wallet` directly to view the [desktop](docs/screenshots/wallet.png) or [
 - **Protocols** at `/wallet/protocols` offers a searchable directory of design previews.
 - In **Apps** at `/wallet/apps`, inspect the sample Ethereum CLI permissions or select **Connect app**, choose an app and select **Try demo** to preview device authorization. Approval adds a simulated connection with a 25 USDC daily limit. You can edit the limit, revoke access and review the history in the same tab. The demo code never grants access to a wallet or a device.
 - **Settings** can show a sample unverified token on Assets. Expand Ethereum Mainnet for the ENS name and node preference. The wallet saves preferences in this tab and never calls the endpoint. The appearance control is a visual preview.
-- **Add funds** is simulated. The QR pattern is decorative and all credits and deposits are fictional. Never send funds to the example account. Log out to clear demo balances, settings and connections.
+- **Add funds** is simulated. The QR pattern is decorative and all deposits are fictional. Never send funds to the example account. Log out to clear demo balances, settings and connections.
 
 ## Explorer pages
 

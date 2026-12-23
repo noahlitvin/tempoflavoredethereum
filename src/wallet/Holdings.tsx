@@ -3,12 +3,11 @@ import { usd, type Asset } from './wallet-data'
 import './holdings.css'
 
 const colors: Record<string, string> = {
-  ETH: '#a99adb', USDC: '#729fe1', wstETH: '#83ced9', AAVE: '#ca8eae', UNI: '#dbadb9', MACH: '#aaa',
+  ETH: '#a99adb', USDC: '#729fe1', wstETH: '#83ced9', AAVE: '#ca8eae', UNI: '#dbadb9',
 }
 
 type Props = {
   assets: Asset[]
-  credits: number
   total: number
   hidden: boolean
   toggle: () => void
@@ -18,10 +17,9 @@ type Props = {
   start: (kind: 'Send' | 'Swap', symbol: string) => void
 }
 
-export default function Holdings({ assets, credits, total, hidden, toggle, home, showUnverified, inspect, start }: Props) {
+export default function Holdings({ assets, total, hidden, toggle, home, showUnverified, inspect, start }: Props) {
   const balances = assets.filter(a => a.amount > 0)
   const allocation = balances.map(a => ({ symbol: a.symbol, share: a.price * a.amount / total }))
-  if (credits) allocation.push({ symbol: 'MACH', share: credits / total })
   const money = (n: number) => hidden ? '••••' : usd(n).replace(/\.00$/, '')
 
   const rows = (
@@ -67,37 +65,23 @@ export default function Holdings({ assets, credits, total, hidden, toggle, home,
         </header>
         <div className="wallet-total">{hidden ? '••••••' : money(total)}</div>
         <div className="wallet-allocation">
-          {!hidden && (home
-            ? <div style={{ width: (total ? (total - credits) / total * 100 : 0) + '%' }} />
-            : allocation.map(({ symbol, share }) => (
-              <div key={symbol} style={{ width: share * 100 + '%', background: colors[symbol] }} />
-            )))}
+          {!hidden && allocation.map(({ symbol, share }) => (
+            <div key={symbol} style={{ width: share * 100 + '%', background: colors[symbol] }} />
+          ))}
         </div>
-        {home ? (
-          <>
-            <div className="wallet-legend">
-              <div><span tabIndex={0} data-tooltip="The estimated dollar value of the tokens in your wallet.">Cash</span>
-                {money(total - credits)}</div>
-              <div><span tabIndex={0} data-tooltip="Demo credits for agent payments.">Credits</span>
-                {money(credits)}</div>
-            </div>
-            {rows}
-          </>
-        ) : (
-          <div className="wallet-shares">
-            {allocation.map(({ symbol, share }) => (
-              <span key={symbol}><i style={{ background: colors[symbol] }} />{symbol}
-                <small>{hidden ? '••' : Number((share * 100).toFixed(1)) + '%'}</small>
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="wallet-shares">
+          {allocation.map(({ symbol, share }) => (
+            <span key={symbol}><i style={{ background: colors[symbol] }} />{symbol}
+              <small>{hidden ? '••' : Number((share * 100).toFixed(1)) + '%'}</small>
+            </span>
+          ))}
+        </div>
+        {home && rows}
       </section>
       {!home && (
         <section className="portfolio-panel wallet-tokens">
           <h2>Tokens</h2>
           {rows}
-          {credits > 0 && <div className="wallet-credits">MACH credits <span>{money(credits)}</span></div>}
         </section>
       )}
     </>

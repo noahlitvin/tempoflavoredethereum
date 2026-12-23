@@ -8,7 +8,10 @@ const storageKey = 'ethereum.demo-wallet.v1'
 function loadSession(): Session | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
-    return Array.isArray(saved?.activity) ? saved : null
+    if (!Array.isArray(saved?.activity)) return null
+    // Ignore retired demo assets in sessions from earlier previews.
+    const activity = saved.activity.filter((entry: Entry) => tokens.some(t => t.symbol === entry.symbol))
+    return { ...saved, activity }
   } catch {
     return null
   }
@@ -40,14 +43,12 @@ export function useDemoWallet() {
     return { ...asset, amount }
   })
 
-  const credits = activity.reduce((sum, tx) => tx.symbol === 'MACH' ? sum + tx.amount : sum, 0)
-  const total = assets.reduce((sum, asset) => sum + asset.price * asset.amount, 0) + credits
+  const total = assets.reduce((sum, asset) => sum + asset.price * asset.amount, 0)
 
   return {
     showUnverified: session?.showUnverified === true,
     setShowUnverified: (showUnverified: boolean) => update({ activity, showUnverified }),
     access,
-    credits,
     total,
     assets,
     activity,

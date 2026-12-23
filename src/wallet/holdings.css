@@ -1,6 +1,6 @@
 .wallet-allocation { display: flex }
 .wallet-coins { margin-top: 12px }
-.wallet-coins > div, .wallet-coins button, .wallet-credits {
+.wallet-coins > div, .wallet-coins button {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -44,7 +44,6 @@
 .wallet-tokens h2 { margin: 3px 0 12px }
 .wallet-tokens .wallet-coins button:first-child { margin-right: 52px }
 .wallet-unverified { margin-right: 128px }
-.wallet-credits { justify-content: space-between; margin-top: 16px }
 .wallet-shares, .wallet-shares span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
 .wallet-shares { margin-top: 12px; gap: 8px 16px; font-size: 12px }
 .wallet-shares i { width: 8px; height: 8px; border-radius: 2px }

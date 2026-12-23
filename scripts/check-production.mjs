@@ -96,6 +96,16 @@ try {
       await page.getByLabel('Network', { exact: true }).selectOption('Base')
       await page.getByLabel('Accepts', { exact: true }).selectOption('USDC')
       await clickButton('Close')
+      const walletTotal = () => page.locator('.wallet-total').innerText().then(text => Number(text.replace(/[$,]/g, '')))
+      const initial = await walletTotal()
+      await clickButton('Add funds')
+      assert.deepEqual(await page.locator('#wallet-funding button').allTextContents(),
+        ['Receive funds', 'Apple Pay', 'Claim referral code'])
+      await clickButton('Claim referral code')
+      await page.getByLabel('Referral code', { exact: true }).fill('DEMO')
+      await clickButton('Claim 5 USDC')
+      await page.locator('.wallet-deposit').waitFor({ state: 'hidden' })
+      assert.equal(await walletTotal(), initial + 5)
     } else if (name === 'Protocols') {
       assert.equal(await page.getByText('AI agents', { exact: true }).count(), 0)
       await page.getByRole('searchbox', { name: 'Search protocols' }).fill('CoW Swap')
