@@ -71,3 +71,48 @@
     right: anchor(right);
   }
 }
+
+.stripe-handoff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.stripe-asset {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 4px;
+  font-size: 16px;
+  font-weight: 530;
+}
+.stripe-asset small, .stripe-handoff > small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+.stripe-handoff .wa-field { gap: 4px }
+.stripe-handoff .wa-row .copy {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  padding: 6px 9px;
+  border-radius: 8px;
+  gap: 6px;
+  font-size: 12px;
+  background: var(--panel);
+}
+.stripe-handoff .copy:hover { background: var(--surface-hover) }
+.stripe-handoff .fund-note { font-size: 13px; line-height: 1.5 }
+.stripe-handoff a.wa-submit { text-decoration: none; margin-top: 4px }
+.stripe-handoff a.wa-submit:hover { opacity: .91 }
+.stripe-handoff > small { text-align: center; margin-top: -5px; text-wrap: balance }
+.fund-simulate {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 8px;
+  font-size: 13px;
+}
+.fund-simulate:hover { color: var(--text) }

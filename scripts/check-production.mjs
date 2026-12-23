@@ -128,6 +128,19 @@ try {
       assert.deepEqual(await page.locator('#wallet-funding button').allTextContents(),
         ['Receive funds', 'Apple Pay'])
       await clickButton('Apple Pay')
+      const handoff = page.getByRole('dialog', { name: 'Apple Pay' })
+      const example = await handoff.locator('code').innerText()
+      assert.match(example, /^0xDEMO-[a-f0-9]{4}-[a-f0-9]{4}$/)
+      const checkout = handoff.getByRole('link', { name: 'Continue to Stripe' })
+      const destination = new URL(await checkout.getAttribute('href'))
+      assert.equal(destination.origin, 'https://crypto.link.com')
+      assert.deepEqual(Object.fromEntries(destination.searchParams), {
+        destination_currency: 'eth', destination_network: 'ethereum',
+        supported_destination_currencies: 'eth', supported_destination_networks: 'ethereum',
+      })
+      assert.equal(await checkout.getAttribute('target'), '_blank')
+      assert.equal(await handoff.locator('iframe').count(), 0)
+      await clickButton('Simulate a deposit')
       await page.getByLabel('Amount in USD', { exact: true }).fill('5')
       await clickButton('Simulate adding $5.00')
       await page.locator('.wallet-deposit').waitFor({ state: 'hidden' })
