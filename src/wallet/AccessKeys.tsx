@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
@@ -6,12 +6,13 @@ import { builtInSigners, appKey, type Signer, durationDays, sampleApp, validDail
 import type { Demo } from './AccountMark'
 import { accountName, usd } from './wallet-data'
 import NewKey from './NewKey'
-import { accountInfo } from './accounts'
+import { policyName } from './address-policies'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
-import CurrentPolicy from './KeySigners'
+import CurrentPolicy, { PolicyNetwork } from './KeySigners'
 import Sponsorships from './Sponsorships'
 import TokenIcon from './TokenIcon'
+import { useWalletAnchor } from './useWalletAnchor'
 import './access-keys.css'
 
 const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
@@ -56,8 +57,8 @@ function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
   const [expanded, expand] = useState(false)
   const [removing, remove] = useState(false)
   const builtIn = builtInSigners.some(item => item.name === signer.name)
-  const targets = (['personal', 'meridian'] as const).map(id => ({
-    name: accountInfo[id].name, preset: demo.assignments[id].preset,
+  const targets = (['personal', 'base', 'meridian'] as const).map(id => ({
+    name: policyName(id), preset: demo.assignments[id].preset,
   }))
   const single = targets.some(address => address.preset === 'Single signer')
   const scope = single ? 'Default Policy, Vault, Single signer' : 'Default Policy, Vault'
@@ -307,26 +308,28 @@ function PolicyHistory({ demo }: { demo: Demo }) {
 }
 
 export default function AccessKeys({ demo }: { demo: Demo }) {
-  const { hash } = useLocation()
   const [params, setParams] = useSearchParams()
+  const { hash } = useLocation()
+  const [network, setNetwork] = useState<'personal' | 'base' | 'meridian'>(
+    hash === '#treasury-policy' ? 'personal' : demo.accountId === 'meridian' ? 'meridian' : demo.accountId === 'personal' && demo.showBaseImplementation ? 'base' : 'personal',
+  )
   const view = params.has('sponsorships') ? 'Sponsorships' : params.has('history') ? 'History' : 'Active'
-  const panel = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (panel.current?.contains(document.activeElement) || (hash !== '#account-policy' && view === 'Active')) return
-    panel.current?.focus({ preventScroll: true })
-    panel.current?.scrollIntoView({ block: 'start' })
-  }, [hash, view])
+  useWalletAnchor('account-policy', 'start', view !== 'Active')
+  useWalletAnchor('treasury-policy', 'center')
 
   return (
     <>
       <Keys demo={demo} />
-      <section ref={panel} id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
+      <section id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
         <div className="key-heading">
-          <h2 id="account-policy-heading">Policies</h2>
+          <div className="policy-heading">
+            <h2 id="account-policy-heading">Policies</h2>
+            {view === 'Active' && <PolicyNetwork target={network} select={setNetwork} />}
+          </div>
           <Selector name="Policy views" options={['Active', 'Sponsorships', 'History']} value={view}
             select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
         </div>
-        {view === 'Active' && <CurrentPolicy demo={demo} />}
+        {view === 'Active' && <CurrentPolicy demo={demo} target={network} />}
         {view === 'Sponsorships' && <Sponsorships demo={demo} />}
         {view === 'History' && <PolicyHistory demo={demo} />}
       </section>

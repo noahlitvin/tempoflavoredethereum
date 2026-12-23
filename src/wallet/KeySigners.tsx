@@ -1,7 +1,9 @@
-import AddressPolicy, { PolicyDialog, PolicyId, PolicyPicker, type Option } from './AddressPolicy'
-import { usesPrivatePolicy, validPolicyId } from './address-policies'
+import AddressPolicy, { PolicyDialog, PolicyId, policyIcons, type Option } from './AddressPolicy'
+import { useActiveTab } from '../DetailTabs'
+import { useSlidingHighlight } from '../useSlidingHighlight'
+import { policyChains, personalPresets, usesPrivatePolicy, validPolicyId } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
-import { X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
+import { X, Users, LockKeyhole, UserRound, Pencil, ChevronDown } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
 import { accountInfo } from './accounts'
@@ -44,7 +46,7 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
               <input inputMode="numeric" maxLength={7} value={threshold} onChange={e => setThreshold(e.target.value)} />
             </label>
             {!valid && <div role="alert" className="wa-error">Enter a whole dollar amount from $1 to $1,000,000.</div>}
-            <small>Changes reset pending approvals under this policy.</small>
+            <small>Changes reset pending approvals on every chain using this policy.</small>
           </>
         ) : (
           <>
@@ -65,93 +67,137 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
   )
 }
 
-function Assignments({ demo, choice, customId }: { demo: Demo; choice: Option; customId: string }) {
-  const [target, select] = useState<'personal' | 'meridian'>()
+const networks = ['personal', 'base', 'meridian'] as const
+type Network = typeof networks[number]
+
+export function PolicyNetwork({ target, select }: { target: Network; select: (target: Network) => void }) {
+  return (
+    <label className="policy-network">
+      {policyChains[target]}<ChevronDown size={14} />
+      <select aria-label="Policy network" value={target} onChange={e => select(e.target.value as Network)}>
+        {networks.map(id => <option key={id} value={id}>{policyChains[id]}</option>)}
+      </select>
+    </label>
+  )
+}
+
+function Assignments({ demo, choice, customId, target }: {
+  demo: Demo; choice: Option; customId: string; target: Network
+}) {
+  const [confirm, setConfirm] = useState(false)
   const custom = choice === 'Custom'
+  const id = target === 'base' ? 'personal' : target
+  const current = demo.assignments[target]
+  const assigned = custom ? current.customId === customId : !current.customId && current.preset === choice
   return (
     <section>
-      <div className="policy-label"><h3>Addresses</h3></div>
-      {(['personal', 'meridian'] as const).map(id => {
-        const current = demo.assignments[id]
-        const assigned = custom ? current.customId === customId : !current.customId && current.preset === choice
-        return (
-          <div key={id} className="key-signer policy-target">
-            <AccountMark id={id} />
-            <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
-            {assigned ? <small>Assigned</small> : (
-              <button className="access-stage" disabled={custom && !validPolicyId(customId)}
-                aria-label={'Assign to ' + accountInfo[id].name} onClick={() => select(id)}>Assign</button>
-            )}
-          </div>
-        )
-      })}
-      {choice === 'Default Policy' && <div className="key-signer">
+      <div className="policy-label">
+        <h3>Addresses</h3>
+        {usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
+      </div>
+      <div className="key-signer policy-target">
+        <AccountMark id={id} />
+        <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
+        {assigned ? <small>Assigned</small> : (
+          <button className="access-stage" disabled={custom && !validPolicyId(customId)}
+            aria-label={'Assign to ' + accountInfo[id].name} onClick={() => setConfirm(true)}>Assign</button>
+        )}
+      </div>
+      {target === 'personal' && choice === 'Default Policy' && <div className="key-signer">
         <LockKeyhole size={16} />
         <span>Private balances<small>{demo.privateNotes.length} notes</small></span>
         <button className="wallet-switch" role="switch" aria-label="Protect private balances with Default Policy"
           aria-checked={demo.protectNotes} onClick={() => demo.setProtectNotes(!demo.protectNotes)} />
       </div>}
-      {target && <PolicyDialog demo={demo} id={target} close={() => select(undefined)}
-        initial={choice === 'Custom' ? { preset: demo.assignments[target].preset, customId } : { preset: choice }} />}
+      {confirm && <PolicyDialog demo={demo} target={target} close={() => setConfirm(false)}
+        initial={custom ? { preset: current.preset, customId } : { preset: choice }} />}
     </section>
   )
 }
 
-function AccountPolicy({ demo }: { demo: Demo }) {
+const options = [...personalPresets, 'Custom'] as const
+type Choice = typeof options[number]
+
+function PolicyTabs({ choice, choose, threshold }: { choice: Choice; choose: (name: Choice) => void; threshold: string }) {
+  const rail = useSlidingHighlight<HTMLDivElement>(choice)
+  const selected = useActiveTab(choice)
+  const summaries = {
+    'Default Policy': '2 signers at ' + threshold + '+',
+    Vault: 'Always two signers',
+    'Single signer': 'One approval',
+    Custom: 'Use a policy ID',
+  }
+  return (
+    <div ref={rail} className="security-picker sliding-highlight" role="group" aria-label="Choose policy">
+      {options.map(name => {
+        const active = name === choice
+        const Icon = policyIcons[name]
+        return (
+          <button key={name} ref={active ? selected : null} className={active ? 'active' : undefined}
+            aria-pressed={active} aria-label={name} onClick={() => choose(name)}>
+            <Icon size={19} strokeWidth={1.6} />
+            <span>{name}<small>{summaries[name]}</small></span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function AccountPolicy({ demo, target }: { demo: Demo; target: Network }) {
   const [editing, edit] = useState<Edit>()
-  const [choice, choose] = useState<Option>('Default Policy')
-  const [choosing, showOptions] = useState(false)
-  const [raw, setRaw] = useState(demo.assignments.personal.customId ?? demo.assignments.meridian.customId ?? '')
+  const saved = demo.assignments[target]
+  const [choice, choose] = useState<Choice>(saved.customId ? 'Custom' : saved.preset === '2 of 3' ? 'Default Policy' : saved.preset)
+  const [raw, setRaw] = useState(saved.customId ?? '')
   const threshold = usd(demo.threshold).replace(/\.00$/, '')
   const custom = choice === 'Custom'
   const standard = choice === 'Default Policy'
   return (
-    <section className="portfolio-panel key-signers">
-      <div className="security-picker">
-        <PolicyPicker demo={demo} choice={choice} choose={choose} choosing={choosing} showOptions={showOptions} />
-        {!choosing && usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
-      </div>
-      {!choosing && <div className="key-policy-grid">
-        <div>
-          {custom ? <div className="implementation security-policy-id">
-            <PolicyId raw={raw} setRaw={setRaw} />
-          </div> : (
-            <section>
+    <>
+      <PolicyTabs choice={choice} choose={choose} threshold={threshold} />
+      <section className="portfolio-panel key-signers">
+        <div className="key-policy-grid">
+          <div>
+            {custom ? <div className="implementation security-policy-id">
+              <PolicyId raw={raw} setRaw={setRaw} />
+            </div> : (
+              <section>
+                <div className="policy-label">
+                  <h3>Approval rules</h3>
+                  {standard && <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>}
+                </div>
+                {standard ? <>
+                  <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
+                  <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
+                  <small className="policy-summary">These rules apply across chains using Default Policy.</small>
+                </> : <div className="key-signer"><span>All transfers</span><small>{choice === 'Vault' ? 'Two signers' : 'Any signer'}</small></div>}
+              </section>
+            )}
+            {standard && <section>
               <div className="policy-label">
-                <h3>Approval rules</h3>
-                {standard && <button onClick={() => edit('rules')} aria-label="Edit rules"><Pencil size={13} />Edit</button>}
+                <h3>Recovery</h3>
+                <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
               </div>
-              {standard ? <>
-                <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
-                <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
-                <small className="policy-summary">Changing the rules resets pending approvals.</small>
-              </> : <div className="key-signer"><span>All transfers</span><small>{choice === 'Vault' ? 'Two signers' : 'Any signer'}</small></div>}
-            </section>
-          )}
-          {standard && <section>
-            <div className="policy-label">
-              <h3>Recovery</h3>
-              <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
-            </div>
-            <div className="key-signer">
-              <Users size={16} />
-              <span>2 of 3 guardians<small>{demo.guardians.join(' · ')}</small></span>
-            </div>
-          </section>}
+              <div className="key-signer">
+                <Users size={16} />
+                <span>2 of 3 guardians<small>{demo.guardians.join(' · ')}</small></span>
+              </div>
+            </section>}
+          </div>
+          <Assignments demo={demo} target={target} choice={choice} customId={raw.trim().toLowerCase()} />
         </div>
-        <Assignments demo={demo} choice={choice} customId={raw.trim().toLowerCase()} />
-      </div>}
+      </section>
       {editing && <EditPolicy mode={editing} demo={demo} close={() => edit(undefined)} />}
-    </section>
+    </>
   )
 }
 
-export default function CurrentPolicy({ demo }: { demo: Demo }) {
+export default function CurrentPolicy({ demo, target }: { demo: Demo; target: Network }) {
   const safe = accountInfo.treasury
   return (
     <div className="key-accounts">
-      <AccountPolicy demo={demo} />
-      <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
+      <AccountPolicy key={target} demo={demo} target={target} />
+      {target === 'personal' && <section id="treasury-policy" tabIndex={-1} className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
         <header>
           <AccountMark id="treasury" />
           <h3>{safe.name}<small>{shortAccount(safe.address)}</small></h3>
@@ -162,7 +208,7 @@ export default function CurrentPolicy({ demo }: { demo: Demo }) {
             <span key={name}><UserRound size={15} />{name}</span>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   )
 }

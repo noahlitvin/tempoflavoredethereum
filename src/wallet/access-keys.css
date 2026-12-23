@@ -291,13 +291,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4cqi;
-  margin-top: 18px;
 }
-.key-policy-grid:first-child { margin-top: 0 }
 .key-policy-grid > div > section + section { margin-top: 13px }
 .policy-label { min-height: 30px; justify-content: space-between }
 .policy-label h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted) }
-.policy-label button, .key-heading .new-key {
+.policy-label > button, .key-heading .new-key {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -307,7 +305,7 @@
   background: var(--surface-hover);
   font-size: 12px;
 }
-.policy-label button:hover, .key-heading .new-key:hover { background: #383838 }
+.policy-label > button:hover, .key-heading .new-key:hover { background: #383838 }
 .key-signer { min-height: 43px; padding: 5px 0 }
 .key-signer + .key-signer { border-top: 1px solid var(--border) }
 .key-signer > svg:not(.account-mark), .key-owners svg { color: var(--muted); flex: none; stroke-width: 1.55 }
@@ -338,8 +336,54 @@
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
 }
-.security-picker { display: flex; align-items: center; justify-content: space-between; gap: 12px }
-.security-picker .implementation-options { flex: 1; max-width: 446px }
+.policy-heading, .policy-network { display: flex; align-items: center; gap: 10px }
+.policy-network {
+  position: relative;
+  padding: 7px 9px;
+  gap: 6px;
+  font-size: 13px;
+  background: #292929;
+  border-radius: 8px;
+}
+.policy-network svg { color: var(--muted) }
+.policy-network:hover { background: #383838 }
+.policy-network:focus-within { outline: 2px solid var(--muted) }
+.policy-network select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
+.security-picker {
+  --highlight-color: #343434;
+  --highlight-inset: 4px;
+  --highlight-radius: 11px;
+  display: flex;
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: 4px;
+  padding: 4px;
+  border-radius: 15px;
+  background: #1d1d1d;
+}
+.security-picker button {
+  flex: 1 0 190px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 13px 15px;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-radius: var(--highlight-radius);
+  text-align: left;
+  transition: color 150ms;
+}
+.security-picker button:is(.active, :hover) { color: var(--text) }
+.security-picker button svg { flex: none }
+.security-picker small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--muted) }
+@media (prefers-reduced-motion: no-preference) {
+  .security-picker { scroll-behavior: smooth }
+}
 .policy-privacy {
   display: inline-flex;
   align-items: center;
@@ -361,7 +405,6 @@
 .security-policy-id input { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px; min-width: 0 }
 @container (max-width: 700px) {
   .policy-target > .access-stage { min-height: 32px }
-  .security-picker { gap: 7px }
-  .security-picker .implementation-options button { gap: 7px; padding: 10px }
-  .security-picker .implementation-options small { font-size: 11px }
+  .security-picker button { flex-basis: 178px; gap: 8px; padding: 11px }
+  .security-picker small { font-size: 11px }
 }

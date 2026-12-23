@@ -3,17 +3,18 @@ import { Check, ChevronDown, ChevronRight, Fingerprint, Hash, ShieldCheck, Users
 import { Link, useMatch } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
-import { personalPresets, validPolicyId, type Assignment, type Preset } from './address-policies'
+import type { Target } from './implementations'
+import { policyChains, personalPresets, validPolicyId, type Assignment, type Preset } from './address-policies'
 import { accountInfo } from './accounts'
 import Draft from './Draft'
 import { usd, type AccountId } from './wallet-data'
 import './implementation.css'
 
 export type Option = Preset | 'Custom'
-const icons = { 'Default Policy': ShieldCheck, Vault, 'Single signer': Fingerprint, '2 of 3': Users, Custom: Hash }
+export const policyIcons = { 'Default Policy': ShieldCheck, Vault, 'Single signer': Fingerprint, '2 of 3': Users, Custom: Hash }
 type Props = { demo: Demo; id: AccountId }
 
-export function PolicyPicker({ demo, treasury, choice, choose, choosing, showOptions }: {
+function PolicyPicker({ demo, treasury, choice, choose, choosing, showOptions }: {
   demo: Demo
   treasury?: boolean
   choice: Option
@@ -30,7 +31,7 @@ export function PolicyPicker({ demo, treasury, choice, choose, choosing, showOpt
     Custom: 'Reference a policy by its 32-byte ID.',
   }
   function label(name: Option) {
-    const Icon = icons[name]
+    const Icon = policyIcons[name]
     return <><Icon /><span>{name}<small>{descriptions[name]}</small></span></>
   }
   return (
@@ -64,12 +65,13 @@ export function PolicyId({ raw, setRaw, preset }: { raw: string; setRaw: (raw: s
   </>
 }
 
-export function PolicyDialog({ demo, id, initial, close }: Props & { initial?: Assignment; close: () => void }) {
+export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; target: Target; initial?: Assignment; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const title = useId()
   const security = useMatch('/terminal/security')
   useEffect(() => openDialog(ref.current), [])
-  const saved = demo.assignments[id]
+  const id = target === 'base' ? 'personal' : target
+  const saved = demo.assignments[target]
   const draft = initial ?? saved
   const [choice, choose] = useState<Option>(draft.customId ? 'Custom' : draft.preset)
   const [choosing, showOptions] = useState(false)
@@ -79,7 +81,6 @@ export function PolicyDialog({ demo, id, initial, close }: Props & { initial?: A
   const valid = validPolicyId(customId)
   const changed = custom ? customId !== saved.customId : !!saved.customId || choice !== saved.preset
   const address = accountInfo[id]
-  const target = id === 'personal' && demo.showBaseImplementation ? 'base' : id
   return (
     <dialog className="wallet-action implementation address-policy" ref={ref} aria-labelledby={title} onClose={close}
       onClick={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
@@ -91,7 +92,7 @@ export function PolicyDialog({ demo, id, initial, close }: Props & { initial?: A
         </header>
         <div className="implementation-account">
           <AccountMark id={id} />
-          <div>{address.name}<small>{shortAccount(address.address)} · {demo.implementations[target].name}{target === 'base' && ' · Base'}</small></div>
+          <div>{address.name}<small>{shortAccount(address.address)} · {demo.implementations[target].name} · {policyChains[target]}</small></div>
         </div>
         <PolicyPicker demo={demo} treasury={id === 'treasury'} choice={choice} choose={choose}
           choosing={choosing} showOptions={showOptions} />
@@ -99,12 +100,12 @@ export function PolicyDialog({ demo, id, initial, close }: Props & { initial?: A
         {!choosing && !custom && <p>{id === 'treasury'
           ? 'Changing this shared policy requires approval from the Safe owners.'
           : changed && choice !== saved.preset
-            ? 'This resets pending approvals for ' + address.name + ' only. Other addresses keep their policies.'
+            ? 'This resets pending approvals for ' + address.name + ' on ' + policyChains[target] + ' only.'
             : 'A compatible implementation checks this policy. Multiple addresses can share the same rules.'}</p>}
         {!choosing && changed && (
           <div className="implementation-apply">
             <button className="wa-submit" disabled={custom && !valid} onClick={() => {
-              demo.assignPolicy(id, choice === 'Custom' ? { preset: saved.preset, customId } : { preset: choice })
+              demo.assignPolicy(target, choice === 'Custom' ? { preset: saved.preset, customId } : { preset: choice })
               ref.current?.close()
             }}>Apply preview</button>
           </div>
@@ -115,16 +116,23 @@ export function PolicyDialog({ demo, id, initial, close }: Props & { initial?: A
   )
 }
 
-export default function AddressPolicy({ demo, id }: Props) {
+export default function AddressPolicy({ demo, id, toolbar }: Props & { toolbar?: boolean }) {
   const [open, setOpen] = useState(false)
-  const { preset, customId } = demo.assignments[id]
+  const target = id === 'personal' && demo.showBaseImplementation ? 'base' : id
+  const { preset, customId } = demo.assignments[target]
   const name = customId ? 'Custom' : preset
-  const Icon = icons[name]
+  const Icon = policyIcons[name]
+  if (toolbar) return (
+    <Link className="implementation-open policy-open" aria-description={'Policy on ' + policyChains[target]}
+      to={'/terminal/security#' + (id === 'treasury' ? 'treasury-policy' : 'account-policy')}>
+      <Icon /><span>{name}</span><ChevronRight size={14} />
+    </Link>
+  )
   return <>
     <button className="implementation-open policy-open" aria-haspopup="dialog"
       aria-description={'Address policy for ' + accountInfo[id].name} onClick={() => setOpen(true)}>
       <Icon /><span>{name}</span><ChevronDown size={14} />
     </button>
-    {open && <PolicyDialog demo={demo} id={id} close={() => setOpen(false)} />}
+    {open && <PolicyDialog demo={demo} target={target} close={() => setOpen(false)} />}
   </>
 }

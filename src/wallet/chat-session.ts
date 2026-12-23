@@ -35,13 +35,16 @@ export function bridgeStatus(bridgeUsd: number, personalEth: number, needsTwo: b
   return { needsEth, bridgeError }
 }
 
-export function chatStatus(session: ChatSession, credits: number, personalEth: number, needsTwo: boolean, now: number, baseUSDC: number, reserve = 0) {
+type FundingPolicy = (target: 'personal' | 'base', amount: number) => boolean
+
+export function chatStatus(session: ChatSession, credits: number, personalEth: number, needsTwo: FundingPolicy, now: number, baseUSDC: number, reserve = 0) {
   const day = new Date(now).setHours(0, 0, 0, 0)
   const expires = session.created + days * 86_400_000
   const active = !!session.created && !session.revoked && expires > now
   const bridgeUsd = Math.max(0, Number((topUp + reserve - baseUSDC).toFixed(6)))
   const stage = !active ? 'authorize' : session.funded ? 'ready' : bridgeUsd > 0 ? 'bridge' : 'topup'
-  const { needsEth, bridgeError } = bridgeStatus(bridgeUsd, personalEth, needsTwo)
+  const twoSigners = bridgeUsd > 0 ? needsTwo('personal', bridgeUsd) : needsTwo('base', topUp)
+  const { needsEth, bridgeError } = bridgeStatus(bridgeUsd, personalEth, twoSigners)
   const canBuy = !session.purchased || needsEth
   const messages = session.usageDay === day ? session.messages : 0
   const spent = Number((messages * messageCost).toFixed(2))

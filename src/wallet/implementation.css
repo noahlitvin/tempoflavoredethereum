@@ -94,3 +94,27 @@
 .key-signer > .policy-open { width: auto; margin-left: auto; flex: none; font-size: 13px }
 .key-signer > .policy-open span { white-space: nowrap }
 .key-signer > .policy-open svg:first-child { display: none }
+
+.wallet-target { position: relative }
+.wallet-target::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+}
+.wallet-target.implementation-row::after { inset: -2px -9px; border-radius: 12px }
+.wallet-target.key-section::after { inset: -7px; border-radius: 22px }
+.wallet-target:focus { outline: none }
+.wallet-target:focus-visible::after { outline: 2px solid var(--primary) }
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-target::after { animation: wallet-halo 1.35s ease-out }
+  @keyframes wallet-halo {
+    0% { box-shadow: 0 0 0 6px #909cff00, 0 0 24px 5px #909cff00 }
+    18%, 38% { box-shadow: 0 0 0 2px #909cffdc, 0 0 14px 3px #909cff45 }
+    100% { box-shadow: 0 0 0 2px #909cff00, 0 0 14px 3px #909cff00 }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallet-target:focus::after { outline: 2px solid var(--primary) }
+}

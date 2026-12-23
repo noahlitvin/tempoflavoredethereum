@@ -113,9 +113,9 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close: ()
   </>
 }
 
-type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean }
+type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean; id?: string }
 
-export default function AccountImplementation({ demo, account = demo.account, compact, toolbar }: Props) {
+export default function AccountImplementation({ demo, account = demo.account, compact, toolbar, id }: Props) {
   const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const personal = account.id === 'personal'
@@ -125,38 +125,44 @@ export default function AccountImplementation({ demo, account = demo.account, co
   const [open, setOpen] = useState(false)
   useEffect(() => { if (open) openDialog(dialog.current) }, [open])
   const target = personal && network === 'Base' ? 'base' : account.id
-  const control = (
+  const label = (
     <>
-      <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => {
-        select(current === 'base' ? 'Base' : 'Ethereum')
-        setOpen(true)
-      }}>
-        {icons[name]}
-        <span>{name}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
-        {toolbar ? <ChevronDown size={14} /> : <ChevronRight size={16} />}
-      </button>
-      <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
-        onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
-        {open && <div className="implementation-body">
-          <header>
-            <h2 id={title}>Account implementation</h2>
-            <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
-          </header>
-          <div className="implementation-account">
-            {personal ? <AccountMark id={account.id} /> : icons[name]}
-            <div>{account.name}<small>{demo.implementations[target].name} · Demo</small></div>
-          </div>
-          {personal && <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />}
-          <Editor key={target} demo={demo} target={target} close={() => dialog.current?.close()} />
-        </div>}
-      </dialog>
+      {icons[name]}
+      <span>{name}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
+      <ChevronRight size={toolbar ? 14 : 16} />
     </>
   )
-  if (toolbar) return control
+  if (toolbar) return (
+    <Link className="implementation-open" aria-description="Account implementation" to="/terminal/settings#account-implementation">
+      {label}
+    </Link>
+  )
   return (
-    <div className="implementation-row">
+    <div className="implementation-row" id={id} tabIndex={id ? -1 : undefined}>
       <dt>Account implementation{!compact && <small>How this address approves transactions</small>}</dt>
-      <dd>{control}</dd>
+      <dd>
+        <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => {
+          select(current === 'base' ? 'Base' : 'Ethereum')
+          setOpen(true)
+        }}>
+          {label}
+        </button>
+        <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
+          onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
+          {open && <div className="implementation-body">
+            <header>
+              <h2 id={title}>Account implementation</h2>
+              <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
+            </header>
+            <div className="implementation-account">
+              {personal ? <AccountMark id={account.id} /> : icons[name]}
+              <div>{account.name}<small>{demo.implementations[target].name} · Demo</small></div>
+            </div>
+            {personal && <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />}
+            <Editor key={target} demo={demo} target={target} close={() => dialog.current?.close()} />
+          </div>}
+        </dialog>
+      </dd>
     </div>
   )
 }

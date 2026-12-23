@@ -26,7 +26,7 @@ export default function VeniceCredits({ demo }: { demo: Demo }) {
   const [raw, setRaw] = useState('')
   const amount = Number(raw)
   const valid = /^\d{1,6}(\.\d{1,2})?$/.test(raw) && amount > 0
-  const propose = demo.loginNeedsTwo(amount)
+  const propose = demo.baseNeedsTwo(amount)
   const insufficient = demo.baseUSDC < 0.01 || (valid && amount > demo.baseUSDC)
   const fee = valid ? demo.veniceFee(amount) : undefined
   const canTopUp = !insufficient && !!fee

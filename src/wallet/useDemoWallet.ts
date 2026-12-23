@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { restorePolicies, requiresTwo, usesPrivatePolicy, type Assignment, type Assignments } from './address-policies'
+import { policyName, policyTarget, restorePolicies, requiresTwo, usesPrivatePolicy, type Assignment, type Assignments } from './address-policies'
 import { initialImplementations, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
@@ -144,10 +144,11 @@ export function useDemoWallet() {
   }, [login])
 
   const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
-  const isPrivate = (id: AccountId) => usesPrivatePolicy(assignments[id].preset)
-  const loginNeedsTwo = (amount: number) => requiresTwo(assignments.personal.preset, amount, threshold)
-  const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && requiresTwo(
-    assignments[owner(tx)].preset, tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0), threshold,
+  const isPrivate = (target: Target) => usesPrivatePolicy(assignments[target].preset)
+  const policyNeedsTwo = (target: Target, amount: number) => requiresTwo(assignments[target].preset, amount, threshold)
+  const baseNeedsTwo = (amount: number) => policyNeedsTwo('base', amount)
+  const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && policyNeedsTwo(
+    policyTarget(tx), tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0),
   )
   const accountId = scope === 'all' ? 'personal' : scope
   const accounts = accountIds.filter(id => !simulation || id === 'personal').map(id => {
@@ -220,21 +221,21 @@ export function useDemoWallet() {
     (tx?.kind === 'Send' && tx.connectionTime !== undefined && tx.connectionTime === connected(tx.app)?.time))
 
   const staged = queue.filter(matches).map(tx => {
-    if (!isPrivate(owner(tx)) || !tx.approvals?.length || tx.approvals.every(name => access.signers.has(name))) return tx
+    if (!isPrivate(policyTarget(tx)) || !tx.approvals?.length || tx.approvals.every(name => access.signers.has(name))) return tx
     return { ...tx, approvals: [] }
   })
-  function assignPolicy(id: AccountId, value: Assignment) {
+  function assignPolicy(target: Target, value: Assignment) {
     if (simulation) return
-    const previous = assignments[id]
+    const previous = assignments[target]
     const changed = previous.preset !== value.preset
     if (!changed && previous.customId === value.customId) return
     const event = {
-      name: accountInfo[id].name, time: Date.now(),
+      name: policyName(target), time: Date.now(),
       detail: value.customId ? 'Custom policy preview · ' + value.preset + ' rules retained' : 'Policy set to ' + value.preset,
     }
     setSession({
-      ...session, assignments: { ...assignments, [id]: value },
-      staged: changed ? queue.map(tx => owner(tx) === id ? { ...tx, approvals: [] } : tx) : queue,
+      ...session, assignments: { ...assignments, [target]: value },
+      staged: changed ? queue.map(tx => policyTarget(tx) === target ? { ...tx, approvals: [] } : tx) : queue,
       policyChanges: [event, ...session.policyChanges],
     })
   }
@@ -247,7 +248,7 @@ export function useDemoWallet() {
     if (next.guardians.length !== guardians.length || next.guardians.some((name, i) => name !== guardians[i]))
       record('Recovery', 'Guardians updated')
     // Fee changes do not invalidate existing signatures.
-    if (changes.length) next.staged = queue.map(tx => assignments[owner(tx)].preset === 'Default Policy' ? { ...tx, approvals: [] } : tx)
+    if (changes.length) next.staged = queue.map(tx => assignments[policyTarget(tx)].preset === 'Default Policy' ? { ...tx, approvals: [] } : tx)
     if (next.protectNotes !== protectNotes) record('Private balances', next.protectNotes ? 'Default Policy' : 'Independent')
     if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })
   }
@@ -339,7 +340,7 @@ export function useDemoWallet() {
     const fee = payerFor(tx, approvals.length ? tx.source : source)!
     if (needsTwo(tx) && approvals.length < 2) {
       const name = owner(tx) === 'treasury' ? (approvals.includes('You') ? 'Alice' : 'You') : signer
-      if (!name || approvals.includes(name) || (isPrivate(owner(tx)) && !access.signers.has(name))) return false
+      if (!name || approvals.includes(name) || (isPrivate(policyTarget(tx)) && !access.signers.has(name))) return false
       const next = [...approvals, name]
       setSession({ ...session, staged: queue.map(item => item.id === id ? { ...tx, approvals: next, source: fee.source } : item) })
     } else {
@@ -347,7 +348,7 @@ export function useDemoWallet() {
         ...session, staged: queue.filter(item => item.id !== id),
         credits: tx.app === 'Venice' ? credits + tx.amount : credits,
         chat: tx.app === 'Venice' ? { ...session.chat, funded: true } : session.chat,
-        activity: [{ ...tx, fee, privateApproval: isPrivate(owner(tx)), time: Date.now() }, ...activity],
+        activity: [{ ...tx, fee, privateApproval: isPrivate(policyTarget(tx)), time: Date.now() }, ...activity],
       })
     }
     return true
@@ -363,7 +364,7 @@ export function useDemoWallet() {
     const tx = { ...input, account: accountId }
     if (errorFor(tx, source)) return false
     if (tx.kind !== 'Receive' && needsTwo(tx)) return propose(tx, source)
-    setSession({ ...session, activity: [{ ...tx, privateApproval: tx.kind !== 'Receive' && isPrivate(accountId), fee: payerFor(tx, source), time: Date.now() }, ...activity] })
+    setSession({ ...session, activity: [{ ...tx, privateApproval: tx.kind !== 'Receive' && isPrivate(policyTarget(tx)), fee: payerFor(tx, source), time: Date.now() }, ...activity] })
     return true
   }
 
@@ -376,7 +377,7 @@ export function useDemoWallet() {
   const veniceFee = (amount: number) => payerFor(venicePayment(amount))
   const baseFee = veniceFee(chatPlan.topUp)
   const reserve = baseFee?.symbol === 'USDC' || (!baseFee && defaultPayer('personal') !== 'eth') ? baseTokenFee : 0
-  const readChat = () => chatStatus(browser, credits, personalEth, loginNeedsTwo(chatPlan.topUp), Date.now(), baseUSDC, reserve)
+  const readChat = () => chatStatus(browser, credits, personalEth, policyNeedsTwo, Date.now(), baseUSDC, reserve)
   const chat = readChat()
   const [, refreshChat] = useState(0)
   useEffect(() => {
@@ -436,14 +437,14 @@ export function useDemoWallet() {
       return propose(tx, fee.source)
     }
     setSession({ ...session, chat: { ...browser, funded: true }, credits: credits + amount,
-      activity: [{ ...tx, fee, time: Date.now() }, ...activity] })
+      activity: [{ ...tx, fee, privateApproval: isPrivate('base'), time: Date.now() }, ...activity] })
     return true
   }
 
   // A direct request requires the full authorization, but only the quoted cost settles.
   const canPayCloudflare = baseUSDC >= cloudflarePlan.max
   const cloudflareBridgeError = canPayCloudflare ? '' : bridgeStatus(
-    cloudflarePlan.bridge, personalEth, loginNeedsTwo(cloudflarePlan.bridge),
+    cloudflarePlan.bridge, personalEth, policyNeedsTwo('personal', cloudflarePlan.bridge),
   ).bridgeError
 
   function bridgeCloudflare() {
@@ -454,10 +455,10 @@ export function useDemoWallet() {
   }
 
   function payCloudflare() {
-    if (simulation || !canPayCloudflare || loginNeedsTwo(cloudflarePlan.max)) return false
+    if (simulation || !canPayCloudflare || baseNeedsTwo(cloudflarePlan.max)) return false
     const payment: Entry = {
       kind: 'Send', symbol: 'USDC', network: 'Base', amount: cloudflarePlan.cost,
-      recipient: 'Cloudflare', app: 'Cloudflare', account: 'personal', time: Date.now(),
+      recipient: 'Cloudflare', app: 'Cloudflare', account: 'personal', privateApproval: isPrivate('base'), time: Date.now(),
     }
     setSession({ ...session, activity: [payment, ...activity] })
     return true
@@ -465,7 +466,7 @@ export function useDemoWallet() {
 
   return {
     assignments, assignPolicy, protectNotes, threshold, guardians, privateTotal, privateNotes, personalTotal,
-    isPrivate, needsTwo, loginNeedsTwo,
+    isPrivate, needsTwo, baseNeedsTwo,
     setProtectNotes: (protectNotes: boolean) => updatePolicy({ protectNotes }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),

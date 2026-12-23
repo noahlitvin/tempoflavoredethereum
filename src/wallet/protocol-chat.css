@@ -133,6 +133,12 @@
   letter-spacing: -.046em;
   line-height: 1.25;
 }
+.chat-welcome img {
+  display: block;
+  margin: 0 auto 18px;
+  height: clamp(32px, 6dvh, 48px);
+  width: auto;
+}
 .chat-controls, .chat-log article {
   width: min(100%, var(--chat-width));
   margin-inline: auto;
@@ -163,6 +169,9 @@
   letter-spacing: -.014em;
 }
 .chat-controls textarea::placeholder { color: #aaa; text-wrap: balance }
+@container (max-width: 458px) {
+  .chat-controls textarea:placeholder-shown { min-height: 46px }
+}
 .chat-controls form > div {
   display: flex;
   gap: 8px;

@@ -48,6 +48,9 @@ export async function checkSimulation(page, origin) {
     await button('Start simulation').click()
     await page.waitForURL(origin + '/terminal')
     await button('Switch account').getByText('Simulating').waitFor()
+    const title = input === address ? '0x1111…1111' : name
+    assert.equal(await page.locator('.wallet-page-title h1').innerText(), title)
+    assert.equal(await page.locator('.simulation-info h2').innerText(), title)
     assert.equal(await page.locator('.simulation-info a[href^="/address/"]').getAttribute('href'), '/address/' + address)
   }
   async function checkBalance(token, quantity) {
@@ -89,7 +92,6 @@ export async function checkSimulation(page, origin) {
 
     await page.goto(origin + '/login')
     await start(name)
-    await page.getByRole('heading', { name, exact: true }).waitFor()
     await checkBalance('USD Coin', '20 USDC')
     assert.equal(await sent.count(), 0)
     await page.goto(origin + '/terminal/protocols/cowswap')

@@ -1,4 +1,5 @@
 import { chooseFee, feeNames, networkName, owner } from './accounts'
+import { policyTarget } from './address-policies'
 import { units, usd, type FeeSource, type Transfer } from './wallet-data'
 import type { Demo } from './AccountMark'
 import Draft from './Draft'
@@ -22,7 +23,7 @@ export default function FeeReview({ demo, tx, source, change }: Props) {
   const options = demo.feesFor(tx)
   const fee = chooseFee(options, source)
   const automatic = chooseFee(options, 'automatic')
-  const privateAccount = demo.isPrivate(owner(tx))
+  const privateAccount = demo.isPrivate(policyTarget(tx))
   const available: FeeSource[] = ['automatic', ...options.map(o => o.source)]
   const label = (key: FeeSource) => key === 'automatic' && automatic
     ? 'Auto · ' + feeNames[automatic.source] : feeNames[key]

@@ -6,6 +6,7 @@ import { Copy } from '../shared'
 import AccountMark, { type Account, type Demo } from './AccountMark'
 import { accountName } from './wallet-data'
 import AccountImplementation from './AccountImplementation'
+import { useWalletAnchor } from './useWalletAnchor'
 import './wallet-settings.css'
 
 const storageKey = 'ethereum.demo-wallet.rpc.v1'
@@ -96,6 +97,7 @@ function FeeSettings({ demo }: { demo: Demo }) {
 }
 
 export default function WalletSettings({ demo, showUnverified, onChange }: Props) {
+  useWalletAnchor('account-implementation', 'center')
   const accountAddress = demo.account.address
   const { preview, toast } = usePreviewToast()
   const [saved, setSaved] = useState(readNode)
@@ -135,7 +137,7 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
             <dt>Wallet address<small>Demo account</small></dt>
             <dd><code>{accountAddress}</code><Copy value={accountAddress} /></dd>
           </div>
-          <AccountImplementation demo={demo} />
+          <AccountImplementation demo={demo} id="account-implementation" />
           <div>
             <dt>Security emails<small>Sent when a signer or connection changes</small></dt>
             <dd>Not available</dd>

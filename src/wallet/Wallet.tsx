@@ -17,6 +17,7 @@ import AccessKeys from './AccessKeys'
 import PrivateBalances from './PrivateBalances'
 import Subaccounts from './Subaccounts'
 import AccountOverview from './AccountOverview'
+import { shortAccount } from './AccountMark'
 import AccountImplementation from './AccountImplementation'
 import { SimulationOverview } from './SimulationOverview'
 import { SimulationAccess } from './SimulationAccess'
@@ -64,10 +65,6 @@ function Detail({ title, close, children }: { title: string; close: () => void; 
       </div>
     </dialog>
   )
-}
-
-function shorten(address: string) {
-  return address.slice(0, 6) + '…' + address.slice(-4)
 }
 
 function Collectibles({ compact }: { compact?: boolean }) {
@@ -123,13 +120,15 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   const assets = [...demo.assets].sort((a, b) => value(b) - value(a))
   const { total, simulation } = demo
   const [hidden, hide] = useState(false)
-  const title = view === 'home' ? 'Dashboard' : view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
+  const accountAddress = demo.account.address
+  const shortAddress = shortAccount(accountAddress)
+  const identity = demo.accountId === 'personal' ? demo.account.name : shortAddress
+  const title = view === 'home' ? identity : view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
   const personal = !simulation && demo.accountId === 'personal'
   const globalView = view === 'security' && !simulation
   const meridian = demo.scope === 'meridian'
   const all = demo.scope === 'all'
-  const accountAddress = demo.account.address
   const fundBase = view === 'assets' && params.get('fund') === 'base'
   const fundChat = view === 'home' && params.get('chat') === '1'
   useEffect(() => {
@@ -146,13 +145,13 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   const overview = (
     <header className="wallet-overview">
       <div className="wallet-page-title">
-        <h1>{title}</h1>
+        <h1 className={view === 'home' ? 'wallet-identity' : undefined}>{title}</h1>
         {view === 'home' && !all && !simulation && <>
           <AccountImplementation demo={demo} toolbar />
-          <AddressPolicy demo={demo} id={demo.accountId} />
+          <AddressPolicy demo={demo} id={demo.accountId} toolbar />
         </>}
       </div>
-      {!globalView && <Copy value={accountAddress} label={shorten(accountAddress)} />}
+      {!globalView && <Copy value={accountAddress} label={title === shortAddress ? 'Copy' : shortAddress} />}
       {!globalView && !meridian && (
         <>
           <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
