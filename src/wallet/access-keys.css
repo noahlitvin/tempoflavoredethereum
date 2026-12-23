@@ -269,6 +269,7 @@
   .access-token, .access-key { padding-inline: 8px }
 }
 
+#account-policy:focus { outline: none }
 .key-heading {
   display: flex;
   align-items: center;
@@ -283,7 +284,7 @@
   letter-spacing: -.03em;
 }
 .key-heading h2 { margin: 0 }
-.key-section > h2 span, .key-heading h2 span {
+.key-heading h2 span {
   padding-left: 6px;
   color: var(--muted);
   font-size: 13px;
@@ -335,7 +336,6 @@
 .key-signer > small { margin-left: auto; text-align: right }
 .key-signer span small { margin-top: 3px }
 .key-signer .access-icon { margin: 0 -7px 0 -6px }
-.key-signer .access-stage { margin: 0 0 0 auto }
 .key-shared { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
 .key-owners { gap: 20px }
 .key-owners > span { gap: 6px; font-size: 13px }
@@ -349,8 +349,9 @@
   cursor: pointer;
 }
 .key-policy-editor header .icon { margin-left: auto }
-@container (max-width: 350px) {
-  .key-private-toggle span { display: none }
+@container (max-width: 320px) {
+  .key-signers > header:has(.key-private-toggle) > .account-mark { display: none }
+  .key-private-toggle { gap: 5px; font-size: 12px }
 }
 .key-policy-editor form > small { margin: 0 4px 4px; line-height: 18px }
 .key-policy-editor .btn:disabled { opacity: .45; cursor: default }
@@ -388,5 +389,4 @@
   .key-signers > header, .key-signer { gap: 8px }
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
-  .key-signer:has(.access-stage) { flex-wrap: wrap }
 }

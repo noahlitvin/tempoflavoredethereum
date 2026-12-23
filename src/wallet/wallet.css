@@ -193,37 +193,6 @@
   border-radius: 18px;
   padding: 24px;
 }
-.wallet-home-account {
-  display: flex;
-  flex-direction: column;
-  gap: inherit;
-  min-width: 0;
-}
-.dashboard-policy { margin: 0; padding-block: 12px; font-size: 14px }
-.dashboard-policy dt { color: var(--muted); font-size: 13px }
-.dashboard-policy dd { margin: 0 }
-.home-policy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  gap: 0 8px;
-}
-.home-policy a {
-  display: flex;
-  align-items: center;
-  font-weight: 520;
-  gap: 8px;
-  letter-spacing: -.015em;
-  padding: 8px 0;
-  text-decoration: none;
-  color: var(--text);
-}
-.home-policy a::before { content: ''; position: absolute; inset: 0 }
-.home-policy svg { color: var(--muted) }
-.home-policy a:hover svg { color: var(--text) }
-.wallet-home-account > .wallet-holdings { flex: 1 }
 .wallet-holdings > header {
   display: flex;
   align-items: center;
@@ -291,8 +260,6 @@
 }
 @media (max-width: 370px) {
   .wallet-page-title:has(.implementation-open) { margin-right: 40px }
-  .dashboard-policy dt, .dashboard-policy a { font-size: 12px }
-  .dashboard-policy a { gap: 4px }
 }
 @media (max-width: 370px), (min-width: 631px) and (max-width: 720px), (min-width: 941px) and (max-width: 1030px) {
   .wallet-overview:has(.implementation-open) > .copy { font-size: 0; width: 32px; padding: 0; gap: 0 }

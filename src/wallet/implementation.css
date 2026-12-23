@@ -1,18 +1,3 @@
-.implementation-footer {
-  margin: 20px 0 -8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-}
-.implementation-footer .implementation-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  column-gap: 10px;
-}
-.implementation-footer dt { color: var(--muted) }
-.implementation-footer dd { margin: 0 }
 .implementation-row .implementation { text-align: left }
 .implementation-open, .implementation-account, .implementation-body > a, .implementation summary {
   display: flex;

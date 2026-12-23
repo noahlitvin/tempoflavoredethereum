@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Fingerprint, Plus, Usb, Minus, X, ShieldCheck, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
+import { Fingerprint, Plus, Usb, Minus, X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
-import { ImplementationFooter } from './AccountImplementation'
+import { accountInfo } from './accounts'
 import { accountName, usd } from './wallet-data'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
 import { builtInSigners, type AgentAccess, type Signer } from './useAgentAccess'
@@ -122,20 +122,19 @@ function Signers({ access }: { access: AgentAccess }) {
 export function AccountKeys({ demo }: { demo: Demo }) {
   return (
     <section className="key-section">
-      <h2>Account keys <span>{accountName}</span></h2>
+      <h2>Account keys</h2>
       <div className="key-accounts">
         <div className="portfolio-panel key-signers">
           <div className="key-policy-grid">
             <Signers access={demo.access} />
             <section>
-              <div className="policy-label"><h3>Original key</h3></div>
+              <div className="policy-label"><h3>Original key</h3><small>{accountName}</small></div>
               <div className="key-signer">
                 <span>Ethereum</span><small>Permanently retired</small><Draft topic="delegation" />
               </div>
               <div className="key-signer"><span>Base</span><small>Active</small></div>
             </section>
           </div>
-          <ImplementationFooter demo={demo} />
         </div>
       </div>
     </section>
@@ -143,25 +142,24 @@ export function AccountKeys({ demo }: { demo: Demo }) {
 }
 
 function Protected({ demo }: { demo: Demo }) {
-  const names = demo.protectedAccounts.filter(name => name !== 'Meridian Predict')
   return (
     <section>
-      <div className="policy-label"><h3>Protected accounts</h3></div>
-      {names.map(name => {
-        const account = demo.accounts.find(a => a.name === name)
-        return (
-          <div key={name} className="key-signer">
-            {account ? <AccountMark id={account.id} /> : <LockKeyhole size={16} />}
-            <span>{name}</span>
-            <small>{account ? 'Ethereum · Base' : 'Notes'}</small>
-          </div>
-        )
-      })}
+      <div className="policy-label"><h3>Protected addresses</h3></div>
+      <div className="key-signer">
+        <AccountMark id="personal" />
+        <span>{accountName}<small>{shortAccount(accountInfo.personal.address)}</small></span>
+        <small>Ethereum · Base</small>
+      </div>
       <div className="key-signer">
         <AccountMark id="meridian" />
-        <span>Meridian Predict</span>
+        <span>Meridian Predict<small>{shortAccount(accountInfo.meridian.address)} · {demo.linked ? 'Protected' : 'Independent'}</small></span>
         <button className="wallet-switch" role="switch" aria-label="Protect Meridian Predict"
           aria-checked={demo.linked} onClick={() => demo.setLinked(!demo.linked)} />
+      </div>
+      <div className="key-signer">
+        <LockKeyhole size={16} />
+        <span>Private balances</span>
+        <small>{demo.privateNotes.length} notes</small>
       </div>
     </section>
   )
@@ -174,7 +172,7 @@ function AccountPolicy({ demo }: { demo: Demo }) {
     <section className="portfolio-panel key-signers">
       <header>
         <AccountMark id="personal" />
-        <h3>{accountName}</h3>
+        <h3>Your policy</h3>
         <Draft topic="policy" />
         <label className="key-private-toggle">
           <span>Private</span>
@@ -183,8 +181,8 @@ function AccountPolicy({ demo }: { demo: Demo }) {
         </label>
       </header>
       <small className="policy-summary">{demo.privatePolicy
-        ? 'Private approvals hide your signers and rules. Transfers can still be public.'
-        : 'Private policy off. Any one signer can approve a transfer.'}</small>
+        ? 'The same signers and recovery rules cover all protected addresses and private notes.'
+        : 'Private policy off. Any one signer can approve a transfer from ' + accountName + '. Meridian Predict is independent.'}</small>
       {demo.privatePolicy && (
         <div className="key-policy-grid">
           <div>
@@ -217,39 +215,21 @@ function AccountPolicy({ demo }: { demo: Demo }) {
 }
 
 export default function CurrentPolicy({ demo }: { demo: Demo }) {
-  const { scope } = demo
-  const personal = scope === 'all' || scope === 'personal'
+  const safe = accountInfo.treasury
   return (
     <div className="key-accounts">
-      {personal && <AccountPolicy demo={demo} />}
-      {scope === 'treasury' && (
-        <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
-          <header>
-            <AccountMark id="treasury" />
-            <h2>Treasury Safe<small>{shortAccount(demo.account.address)} · 2 of 3 signatures required</small></h2>
-          </header>
-          <div className="key-owners">
-            {['You', 'Alice', 'Bob'].map(name => (
-              <span key={name}><UserRound size={15} />{name}</span>
-            ))}
-          </div>
-        </section>
-      )}
-      {!personal && scope !== 'treasury' && (
-        <section className="portfolio-panel key-signers">
-          <header>
-            <AccountMark id={scope} />
-            <h2>{demo.account.name}</h2>
-            <Draft topic="policy" />
-          </header>
-          <div className="key-signer">
-            <ShieldCheck size={16} />
-            <span>{demo.protectedAccounts.includes(demo.account.name) && demo.privatePolicy
-              ? accountName + ' policy' : 'Separate approval'}</span>
-            <button className="access-stage" onClick={() => demo.selectAccount('personal')}>View {accountName}</button>
-          </div>
-        </section>
-      )}
+      <AccountPolicy demo={demo} />
+      <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
+        <header>
+          <AccountMark id="treasury" />
+          <h3>{safe.name}<small>{shortAccount(safe.address)} · 2 of 3 signatures required</small></h3>
+        </header>
+        <div className="key-owners">
+          {['You', 'Alice', 'Bob'].map(name => (
+            <span key={name}><UserRound size={15} />{name}</span>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

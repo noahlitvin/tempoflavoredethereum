@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
-import { Link, useMatch } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
@@ -38,7 +38,6 @@ function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) 
 }
 
 function Editor({ demo, target, close }: { demo: Demo; target: Target; close: () => void }) {
-  const onSecurity = useMatch('/terminal/security')
   const saved = demo.implementations[target]
   const [draft, update] = useState(saved)
   const [choosing, choose] = useState(false)
@@ -110,12 +109,8 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close: ()
     {!choosing && (changed ? <div className="implementation-apply">
       <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Preview only. Signing rules and funds stay unchanged.</p>
       <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close() }}>Apply preview</button>
-    </div> : !onSecurity && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>)}
+    </div> : <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>)}
   </>
-}
-
-export function ImplementationFooter({ demo }: { demo: Demo }) {
-  return <dl className="implementation-footer"><AccountImplementation demo={demo} compact /></dl>
 }
 
 type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean }

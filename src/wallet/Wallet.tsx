@@ -13,7 +13,6 @@ import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
 import AccessKeys from './AccessKeys'
-import AccountPolicyLink from './AccountPolicyLink'
 import PrivateBalances from './PrivateBalances'
 import Subaccounts from './Subaccounts'
 import AccountOverview from './AccountOverview'
@@ -126,6 +125,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   const title = view === 'home' ? 'Dashboard' : view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
   const personal = !simulation && demo.accountId === 'personal'
+  const globalSecurity = view === 'security' && !simulation
   const meridian = demo.scope === 'meridian'
   const all = demo.scope === 'all'
   const accountAddress = demo.account.address
@@ -148,8 +148,8 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
         <h1>{title}</h1>
         {view === 'home' && !all && !simulation && <AccountImplementation demo={demo} toolbar />}
       </div>
-      <Copy value={accountAddress} label={shorten(accountAddress)} />
-      {!meridian && (
+      {!globalSecurity && <Copy value={accountAddress} label={shorten(accountAddress)} />}
+      {!globalSecurity && !meridian && (
         <>
           <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
           <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
@@ -187,7 +187,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
         <p className="simulation-note">Public token permissions for {simulation.name}. Private keys and signing policies aren’t available in simulation.</p>
         <SimulationAccess address={simulation.address} view="security" />
       </>}
-      {view === 'security' && !simulation && <AccessKeys demo={demo} />}
+      {globalSecurity && <AccessKeys demo={demo} />}
       {view === 'assets' && (
         <>
           {!meridian && (
@@ -208,18 +208,13 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}
           {meridian ? <Subaccounts home demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
-            <div className="wallet-home-account">
-              {!all && !simulation && (
-                <dl className="portfolio-panel dashboard-policy"><AccountPolicyLink demo={demo} /></dl>
-              )}
-              {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
-            </div>
+            {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
             {simulation ? <SimulationOverview account={simulation} /> : <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : personal ? demo.personalTotal : total} all={personal} hidden={hidden} />}
           </div>}
           {demo.activity.length > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
         </>
       )}
-      {!meridian && !simulation && <Funding demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
+      {!globalSecurity && !meridian && !simulation && <Funding demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
       {receiving && <Receive accountAddress={accountAddress} initialSymbol={receiving.symbol} initialNetwork={receiving.network} onClose={() => setReceiving(undefined)}
         onSimulate={(symbol, network) => {
           setReceiving(undefined)

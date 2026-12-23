@@ -19,6 +19,8 @@ export default function WalletApp() {
   if (demo.simulation && (view === 'collectibles' || detail === 'collectibles')) return <Navigate replace to="/terminal/assets" />
   if (view === 'collectibles') return <Navigate replace to={{ pathname: '/terminal/assets/collectibles', search, hash }} />
 
+  const scopeKey = view === 'security' ? '' : demo.scope
+
   function logout() {
     demo.logout()
     try {
@@ -31,7 +33,7 @@ export default function WalletApp() {
     <div className="wallet-frame">
       <a href="#explorer-content" className="eth-skip">Skip to main content</a>
       <WalletSidebar demo={demo} logout={logout} staged={demo.staged.length} />
-      <ViewTransition key={(view === 'protocols' ? view : pathname) + demo.scope + (demo.simulation?.start ?? '')} enter="page-fade" exit="page-fade" update="none">
+      <ViewTransition key={(view === 'protocols' ? view : pathname) + scopeKey + (demo.simulation?.start ?? '')} enter="page-fade" exit="page-fade" update="none">
         <Wallet demo={demo} view={view === 'protocols' ? view : detail || view || 'home'} protocol={protocol} />
       </ViewTransition>
     </div>

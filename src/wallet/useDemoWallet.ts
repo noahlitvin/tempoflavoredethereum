@@ -139,8 +139,6 @@ export function useDemoWallet() {
 
   const { scope, policy, preferences, credits, privatePolicy, linked, threshold, guardians } = session
   const isPrivate = (id: AccountId) => privatePolicy && id !== 'treasury' && (id !== 'meridian' || linked)
-  const protectedAccounts = accountIds.filter(isPrivate).map(id => accountInfo[id].name)
-  if (privatePolicy) protectedAccounts.push('Private balances')
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && (owner(tx) === 'treasury' ||
     (isPrivate(owner(tx)) && tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0) >= threshold))
   const accountId = scope === 'all' ? 'personal' : scope
@@ -214,10 +212,15 @@ export function useDemoWallet() {
       tx.time >= start && tx.symbol === 'USDC' ? sum + tx.amount : sum, baseline)
   }
 
-  function stage(app: string) {
+  // Session keys are granted by the login address, even while viewing a shared address.
+  const pendingApps = new Set(queue.filter(tx => tx.connectionTime !== undefined).map(tx => tx.app))
+  function openAppProposal(app: string) {
     const connection = connected(app)
-    if (accountId !== 'personal' || !connection || staged.some(tx => tx.app === app)) return false
-    setSession({ ...session, staged: [appRequest(app, connection.time), ...queue] })
+    if (simulation || !connection) return false
+    setSession({
+      ...session, scope: 'personal',
+      staged: pendingApps.has(app) ? queue : [appRequest(app, connection.time), ...queue],
+    })
     return true
   }
 
@@ -251,7 +254,7 @@ export function useDemoWallet() {
 
   function sessionError(app: string) {
     const grant = connected(app)
-    if (accountId !== 'personal' || grant?.mode !== 'session') return 'Requires an active session key.'
+    if (simulation || grant?.mode !== 'session') return 'Requires an active session key.'
     const tx = appRequest(app, grant.time)
     if (spentToday(app) + tx.amount > grant.limit) return 'This would exceed the app’s daily limit.'
     if (needsTwo(tx)) return 'This amount requires two signers. Propose the transaction for review.'
@@ -267,7 +270,7 @@ export function useDemoWallet() {
   function runSession(app: string) {
     if (sessionError(app)) return false
     const tx = appRequest(app, connected(app)!.time)
-    setSession({ ...session, activity: [{ ...tx, automated: true, fee: payerFor(tx, undefined, true) }, ...activity] })
+    setSession({ ...session, scope: 'personal', activity: [{ ...tx, automated: true, fee: payerFor(tx, undefined, true) }, ...activity] })
     return true
   }
 
@@ -407,7 +410,7 @@ export function useDemoWallet() {
   }
 
   return {
-    privatePolicy, linked, threshold, guardians, protectedAccounts, privateTotal, privateNotes, personalTotal,
+    privatePolicy, linked, threshold, guardians, privateTotal, privateNotes, personalTotal,
     isPrivate, needsTwo,
     setPrivatePolicy: (privatePolicy: boolean) => updatePolicy({ privatePolicy }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
@@ -428,7 +431,7 @@ export function useDemoWallet() {
       setSession({ ...session, preferences: { ...preferences, [id]: source } }),
     showUnverified: session.showUnverified === true,
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
-    access, staged, stage, stageSwap, stagedError, signStaged, rejectStaged, spentToday,
+    access, staged, pendingApps, openAppProposal, stageSwap, stagedError, signStaged, rejectStaged, spentToday,
     chat, buyChatEth, authorizeChat, revokeChat, bridgeChat, fundChat, sendChat,
     payCloudflare, bridgeCloudflare, cloudflareBridgeError,
     confirm, credits, baseUSDC, loginUSDC, topUp, sessionError, sessionFee, runSession,

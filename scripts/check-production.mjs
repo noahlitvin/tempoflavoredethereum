@@ -53,12 +53,10 @@ try {
   await checkSimulation(page, origin)
   await page.goto(origin + '/terminal')
   await page.getByRole('heading', { name: 'Wallet balance' }).waitFor()
-  await page.getByRole('link', { name: /^Account policy(?=.*\$500)(?=.*2 signatures)/i }).click()
-  await page.waitForURL(origin + '/terminal/security#account-policy')
-  const policyPanel = page.locator('#account-policy')
-  await policyPanel.waitFor()
-  await policyPanel.getByRole('button', { name: 'Edit rules' }).waitFor()
-  await page.goto(origin + '/terminal')
+  assert.equal(await page.getByText('Account policy', { exact: true }).count(), 0)
+  const spend = page.getByRole('group', { name: 'Metric' }).getByRole('button', { name: 'Spend' })
+  assert.equal(await spend.getAttribute('aria-pressed'), 'true')
+  await page.getByRole('slider', { name: 'Spend history' }).waitFor()
   const clickButton = name => page.getByRole('button', { name, exact: true }).click()
   const implementation = page.getByRole('dialog', { name: 'Account implementation' })
   await page.locator('.wallet-page-title').getByRole('heading', { name: 'Dashboard' }).waitFor()
@@ -105,6 +103,7 @@ try {
     await page.getByRole('group', { name: group, exact: true }).waitFor()
   }
   assert.equal(await page.getByRole('button', { name: 'Fee account' }).count(), 0)
+  const safeAddress = (await page.getByRole('button', { name: 'Treasury Safe' }).locator('small').innerText()).split(' · ')[0]
   await clickButton('Treasury Safe')
   await queued.filter({ hasText: 'Treasury Safe' }).click()
   await clickButton('Approve')
@@ -352,8 +351,23 @@ try {
       assert.equal(await widgetButton.count(), 0)
       assert.equal(await page.locator('iframe').count(), 0)
     } else if (name === 'Security') {
-      await page.getByRole('switch', { name: 'Private policy' }).waitFor()
-      assert.equal(await page.getByRole('region', { name: 'Treasury signers' }).count(), 0)
+      const policyPanel = page.locator('#account-policy')
+      const checkPolicies = async () => {
+        await policyPanel.getByRole('switch', { name: 'Private policy' }).waitFor()
+        await policyPanel.getByRole('button', { name: 'Edit rules' }).waitFor()
+        const safe = policyPanel.getByRole('region', { name: 'Treasury signers' })
+        await safe.getByText(safeAddress, { exact: false }).waitFor()
+        await page.getByRole('region', { name: /Session Keys/ }).waitFor()
+      }
+      await checkPolicies()
+      for (const address of ['Treasury Safe', 'atlas.eth']) {
+        await clickButton('Switch account')
+        await clickButton(address)
+        assert.equal(await page.getByRole('button', { name: 'Switch account' }).getAttribute('aria-description'), address)
+        await checkPolicies()
+      }
+      await page.goto(origin + '/terminal/security#account-policy')
+      await checkPolicies()
       await page.goto(origin + '/terminal/keys?history=1')
       await page.waitForURL(origin + '/terminal/security?history=1')
       await page.goto(origin + '/terminal/apps')

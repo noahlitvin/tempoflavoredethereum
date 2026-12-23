@@ -126,7 +126,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
   const [expanded, expand] = useState(!sample)
   const key = appKey(name, time)
   const expires = time + durationDays * 86_400_000
-  const staged = demo.staged.some(request => request.app === name)
+  const staged = demo.pendingApps.has(name)
   const spent = demo.spentToday(name)
   const limits = session ? [{ token: 'USDC', remaining: Math.max(0, limit - spent), cap: limit }] : []
   if (sample) limits.push({ token: 'USDS', remaining: 100, cap: 100 })
@@ -164,8 +164,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
                 : 'Network fees are off for session keys.'}</small>
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
-                if (!staged) demo.stage(name)
-                navigate('/terminal/activity?proposed=1')
+                if (demo.openAppProposal(name)) navigate('/terminal/activity?proposed=1')
               }}>
                 {staged ? 'View proposal' : 'Propose transaction'} <ArrowRight size={14} />
               </button>
@@ -176,7 +175,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
       {mode === 'run' && (
         <div className="access-row">
           <div>
-            Simulate {name} sending 5 USDC to tempoflavoredethereum.eth on Mainnet
+            Simulate {name} sending 5 USDC from {accountName} to tempoflavoredethereum.eth on Mainnet
             <small>
               {error || 'Network fee · ' + demo.sessionFee(name)}
             </small>
@@ -287,9 +286,8 @@ function SessionKeys({ demo }: { demo: Demo }) {
 function PolicyHistory({ demo }: { demo: Demo }) {
   const { access } = demo
   const chatChanges: ChatChange[] = demo.chat.history.map(change => ({ ...change, name: chatName, browser: true }))
-  const changes = demo.accountId === 'personal'
-    ? [...access.changes, ...access.signerChanges, ...chatChanges, ...demo.policyChanges].sort((a, b) => b.time - a.time)
-    : demo.accountId === 'meridian' ? demo.policyChanges.filter(change => change.name === 'Meridian Predict') : []
+  const changes = [...access.changes, ...access.signerChanges, ...chatChanges, ...demo.policyChanges]
+    .sort((a, b) => b.time - a.time)
   if (!changes.length) return <p className="portfolio-panel wallet-empty">No policy changes yet</p>
   return (
     <ol className="portfolio-panel access-card" aria-label="Policy and key history">
@@ -314,7 +312,6 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
   const [params, setParams] = useSearchParams()
   const history = params.has('history')
   const panel = useRef<HTMLElement>(null)
-  const personal = demo.scope === 'all' || demo.scope === 'personal'
   useEffect(() => {
     if (panel.current?.contains(document.activeElement) || (hash !== '#account-policy' && !history)) return
     panel.current?.focus({ preventScroll: true })
@@ -323,12 +320,12 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
 
   return (
     <>
-      {personal && <AccountKeys demo={demo} />}
-      {personal && <SessionKeys demo={demo} />}
+      <AccountKeys demo={demo} />
+      <SessionKeys demo={demo} />
       <section ref={panel} id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
         <div className="key-heading">
-          <h2 id="account-policy-heading">Account policy</h2>
-          <Selector name="Account policy views" options={['Active', 'History']} value={history ? 'History' : 'Active'}
+          <h2 id="account-policy-heading">Policies</h2>
+          <Selector name="Policy views" options={['Active', 'History']} value={history ? 'History' : 'Active'}
             select={view => setParams(view === 'History' ? { history: '1' } : {}, { replace: true })} />
         </div>
         {history ? <PolicyHistory demo={demo} /> : <CurrentPolicy demo={demo} />}

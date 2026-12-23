@@ -3,7 +3,6 @@ import { Copy } from '../shared'
 import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
 import AccountImplementation from './AccountImplementation'
-import AccountPolicyLink from './AccountPolicyLink'
 import { accountAddress, accountName, units, usd } from './wallet-data'
 import './subaccounts.css'
 
@@ -48,7 +47,7 @@ function Details({ account, hidden, demo, home }: Props & { account: Account }) 
       </div>
       <div><dt>{id === 'treasury' ? 'Owners' : 'Owner'}</dt><dd>{owner}</dd></div>
       {id === 'meridian' && !home && <AccountImplementation demo={demo} account={account} compact />}
-      {id === 'meridian' && home ? <AccountPolicyLink demo={demo} /> : <AccountPolicy account={account} demo={demo} />}
+      {!home && <AccountPolicy account={account} demo={demo} />}
       {id === 'treasury' && <div><dt>Approval threshold</dt><dd>2 of 3</dd></div>}
       {id === 'meridian' && <>
         <div><dt>Available</dt><dd>{balance(meridianAvailable, 'USDe')}</dd></div>
