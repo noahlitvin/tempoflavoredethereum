@@ -5,9 +5,19 @@
   align-content: start;
   align-items: center;
 }
-.activity-view > .wallet-app-tabs {
-  margin: 0;
-  border-color: transparent;
+.activity-view > .wallet-chart-options {
+  justify-self: start;
+  border-radius: 9px;
+}
+.activity-view > .wallet-chart-options button {
+  height: 32px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.activity-view > .wallet-chart-options button[aria-pressed=true] {
+  background: var(--highlight-color);
+  color: var(--text);
+  font-weight: 510;
 }
 .activity-view > .wallet-activity-tools { margin: 0 }
 .activity-view > :is(table, .wallet-tx-empty, .staged-panel, .staged-empty) { grid-column: 1 / -1 }

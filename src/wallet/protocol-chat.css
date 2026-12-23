@@ -25,18 +25,20 @@
   gap: 8px;
   align-items: center;
 }
-.chat-thread > .wallet-overview {
+.chat-toolbar > .wallet-overview {
   display: flex;
   justify-content: flex-end;
   flex: none;
-  margin-bottom: 18px;
+  margin: 0 0 0 auto;
 }
 .chat-thread .wallet-page-title { display: none }
 .chat-toolbar {
   flex: none;
+  flex-wrap: wrap;
+  gap: 12px 18px;
   margin-bottom: 14px;
 }
-.chat-tools { flex: 1; min-width: 0; gap: 8px }
+.chat-tools { flex: 1; min-width: 0; container-type: inline-size }
 .chat-base { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums }
 .chat-base span { color: var(--muted) }
 .chat-tools .wallet-token-icon img { width: 100%; height: 100% }
@@ -61,7 +63,7 @@
   font-size: 13px;
   background: #252525;
   border-radius: 10px;
-  height: 34px;
+  height: 32px;
   padding: 0 11px;
   white-space: nowrap;
 }
@@ -78,7 +80,7 @@
 .chat-tools > button.chat-settings {
   margin-right: auto;
   padding: 0;
-  width: 34px;
+  width: 32px;
   flex: none;
 }
 .chat-tools .chat-settings:hover svg { color: var(--text) }
@@ -100,7 +102,8 @@
   #chat-models { position-anchor: --chat-model-button }
   .chat-popup {
     top: calc(anchor(bottom, 54px) + 7px);
-    right: anchor(right, var(--wallet-gap));
+    left: anchor(left, var(--wallet-gap));
+    right: auto;
   }
 }
 #chat-models section + section { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border) }
@@ -225,8 +228,7 @@
   .chat-popup { inset: 100px 16px auto auto }
 }
 @media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
-  .chat-toolbar { flex-wrap: wrap; gap: 6px }
-  .chat-tools { order: 1; flex-basis: 100%; gap: 6px; justify-content: space-between }
+  .chat-tools { gap: 6px }
   .chat-tools > button { font-size: 12px; height: 36px; padding: 0 9px; gap: 5px }
   .chat-model span { padding-right: 7px; margin-right: 2px }
   #chat-models {
@@ -236,7 +238,7 @@
     max-height: min(65dvh, 100dvh - 220px);
   }
   @supports (position-anchor: --chat-model-button) {
-    #chat-models { top: calc(anchor(bottom, 197px) + 7px) }
+    #chat-models { top: calc(anchor(bottom, 197px) + 7px); left: anchor(left, 16px) }
   }
   .chat-log article { font-size: 15px }
   .chat-welcome { margin-bottom: 22px; font-size: 26px }
@@ -368,6 +370,23 @@
   .chat-app { width: min(100%, 400px); margin-inline: auto; padding: 14px }
 }
 
+@container (min-width: 660px) and (max-width: 1010px) {
+  .chat-toolbar { column-gap: 14px }
+  .chat-toolbar .wallet-overview, .chat-tools { gap: 6px }
+  .chat-toolbar .wallet-overview > button, .chat-tools > button {
+    padding-inline: 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .chat-tools > button { height: 32px }
+}
+@container (min-width: 660px) and (max-width: 756px) {
+  .chat-toolbar .wallet-overview > button { padding-inline: 7px }
+}
+@container (max-width: 659px) {
+  .chat-tools { order: 1; flex-basis: 100% }
+  .chat-toolbar > .wallet-overview { width: 100% }
+}
 @container (max-width: 515px) {
   .chat-thread .wallet-overview > button { font-size: 13px; padding-inline: 8px; gap: 5px }
 }
@@ -387,11 +406,14 @@
   .chat-thread .wallet-overview > button { padding-inline: 5px; height: 36px }
 }
 @container (max-width: 560px) {
-  .chat-model span, .chat-base > span { display: none }
+  .chat-model span, .chat-base span span, .chat-budget span { display: none }
   .chat-tools > button { font-size: 12px; padding-inline: 8px; gap: 5px }
   .chat-base { font-size: 12px }
 }
-@container (max-width: 485px) {
+@container (max-width: 448px) {
+  .chat-base > span { display: none }
+}
+@container (max-width: 390px) {
   .chat-tools > button.chat-model { font-size: 0; gap: 0 }
   .chat-model span { display: block; font-size: 12px; padding: 0; border: 0; margin-inline: 6px }
 }
@@ -401,10 +423,9 @@
 }
 @media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
   .protocol-browser { flex: 1; padding: 0; margin: 0 0 58px; border-right: 0 }
-  .chat-tools { min-width: 0 }
 }
 
-@container (max-width: 350px) {
-  .chat-model span, .chat-budget span { display: none }
+@container (max-width: 304px) {
+  .chat-model span { display: none }
   .chat-model img { margin-right: 4px }
 }

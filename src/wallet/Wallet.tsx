@@ -183,13 +183,13 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       {simulation && view === 'activity' && <p className="simulation-note">Recent mainnet transfers for supported tokens. Simulated changes are labeled separately.</p>}
       {view === 'activity' && (
         <section className={'portfolio-panel activity-view' + (staged ? '' : ' portfolio-activity')} aria-label="Wallet activity">
-          <div className="wallet-app-tabs" role="group" aria-label="Activity views">
-            <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
+          <div className="wallet-chart-options" role="group" aria-label="Activity views">
             <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulations' : ' awaiting signature')}
               onClick={() => setParams({ proposed: '1' }, { replace: true })}>
               Proposed
               {demo.staged.length > 0 && <span className="staged-count" aria-hidden="true">{demo.staged.length}</span>}
             </button>
+            <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
           </div>
           {staged
             ? <StagedActivity demo={demo} announce={announce} />

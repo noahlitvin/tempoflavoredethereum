@@ -211,8 +211,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           </aside>
         )}
         <div className="chat-thread" hidden={compact && (browse || appOpen)}>
-          {overview}
-          <header className="chat-toolbar">
+          <div className="chat-toolbar">
             <div className="chat-tools">
               <button popoverTarget="chat-models" className="chat-model">
                 <img src={'/brand/models/' + provider.icon + '.svg'} alt={provider.name} />
@@ -242,7 +241,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
               </div>
               <span className="chat-base" data-tooltip={accountName + ' · USDC on Base'}>
                 <TokenIcon icon="/brand/tokens/USDC.png" network="Base" size={20} />
-                {units(demo.loginUSDC)} <span>USDC on Base</span>
+                {units(demo.loginUSDC)} <span>USDC<span> on Base</span></span>
               </span>
               {cloudflare ? <button aria-haspopup="dialog" onClick={() => setPayment('')}
                 data-tooltip="Cloudflare per-request payments">x402</button> : demo.simulation ? (ready
@@ -254,7 +253,8 @@ export default function ProtocolChat({ protocol, demo, overview }: {
                 </button>
               )}
             </div>
-          </header>
+            {overview}
+          </div>
           <div className="chat-context">
             {compact && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
             {!empty && <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
