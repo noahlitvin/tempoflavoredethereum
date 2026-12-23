@@ -5,6 +5,7 @@ import { Copy } from '../shared'
 import { feeNames } from './accounts'
 import type { Demo } from './AccountMark'
 import { accountName, type FeeSource } from './wallet-data'
+import AccountImplementation from './AccountImplementation'
 import './wallet-settings.css'
 
 const storageKey = 'ethereum.demo-wallet.rpc.v1'
@@ -102,6 +103,7 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
             <dt>Wallet address<small>Demo account</small></dt>
             <dd><code>{accountAddress}</code><Copy value={accountAddress} /></dd>
           </div>
+          <AccountImplementation account={demo.account} />
           <div>
             <dt>Security emails<small>Sent when a signer or connection changes</small></dt>
             <dd>Not available</dd>

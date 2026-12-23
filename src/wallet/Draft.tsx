@@ -6,10 +6,15 @@ const sources = {
   policy: ['Private Policy Keystore', 'https://github.com/ethereum/ERCs/pull/2413'],
   research: ['Private account abstraction', 'https://ethresear.ch/t/private-account-abstraction/26517'],
   frames: ['EIP-8141', 'https://eips.ethereum.org/EIPS/eip-8141'],
+  delegation: ['EIP-7851', 'https://eips.ethereum.org/EIPS/eip-7851'],
   aggregation: ['EIP-8288', 'https://eips.ethereum.org/EIPS/eip-8288'],
 } as const
 
 const topics = {
+  delegation: {
+    text: 'This example assumes the owner opted into code-controlled delegation on Ethereum. Frame transactions would let a wallet switch to Ethereum’s built-in authorization if its code supports the change.',
+    links: ['delegation', 'frames'],
+  },
   policy: {
     text: 'A private policy could protect multiple accounts without publicly linking them through their signers or recovery rules.',
     links: ['policy', 'research'],

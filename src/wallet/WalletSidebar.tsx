@@ -60,7 +60,8 @@ function AccountSwitcher({ demo }: { demo: Demo }) {
           <Undo2 size={16} />
         </button>
       )}
-      <div id="wallet-account-list" role="group" aria-label="Accounts" popover="auto" ref={list}>
+      <div id="wallet-account-list" role="group" aria-labelledby="wallet-addresses" popover="auto" ref={list}>
+        <h2 id="wallet-addresses">Addresses</h2>
         {groups.map(({ label, accounts }) => (
           <div key={label} role="group" aria-label={label}>
             <div className="account-group-label">{label}</div>

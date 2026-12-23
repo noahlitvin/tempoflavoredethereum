@@ -229,7 +229,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .chat-answer { animation: page-fade 200ms 100ms backwards }
 }
-#root:has(.wallet-frame .protocol-chat) .design-preview { margin: -52px 16px 16px auto }
 @media (max-width: 940px) {
   .protocol-chat { margin: 0; height: calc(100dvh - 56px); padding-top: 0 }
   .chat-popup { inset: 100px 16px auto auto }
@@ -422,11 +421,15 @@
   .chat-model span { display: block; font-size: 12px; padding: 0; border: 0; margin-inline: 6px }
 }
 @media (max-width: 940px) {
-  .chat-thread { padding: 8px 0 66px }
+  .chat-thread { padding: 8px 0 calc(66px + env(safe-area-inset-bottom)) }
   .protocol-browser .wallet-protocols > header { padding-top: 8px }
 }
 @media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
-  .protocol-browser { flex: 1; padding: 0; margin: 0 0 58px; border-right: 0 }
+  .protocol-browser { flex: 1; padding: 0; margin: 0 0 calc(58px + env(safe-area-inset-bottom)); border-right: 0 }
+  .chat-app {
+    max-height: calc(100% - 66px - env(safe-area-inset-bottom));
+    margin-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
 }
 
 @container (max-width: 304px) {

@@ -109,12 +109,6 @@
   .portfolio-art > div { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .portfolio-actions button { padding: 0; gap: 4px; font-size: 13px }
 }
-/* Keep the preview control clear of the wallet's right-aligned amounts. */
-#root:has(.wallet-frame) .design-preview {
-  position: static;
-  display: flex;
-  margin: -72px 16px 36px auto;
-}
 
 :root:has(.wallet-frame, .device-auth) {
   --bg: #141414;

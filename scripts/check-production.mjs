@@ -77,6 +77,7 @@ try {
   await clickButton('Reject')
   assert.equal(await queued.count(), 0)
   await clickButton('Switch account')
+  await page.getByRole('heading', { name: 'Addresses', exact: true }).waitFor()
   for (const group of ['Logged-in account', 'Subaccounts', 'Shared accounts']) {
     await page.getByRole('group', { name: group, exact: true }).waitFor()
   }
@@ -417,6 +418,15 @@ try {
       await page.getByText('No transactions to sign').waitFor()
       page.off('request', checkLocalRequest)
     } else {
+      assert.equal(await page.locator('.design-preview').evaluate(el => getComputedStyle(el).position), 'fixed')
+      await clickButton('Terminal smart wallet')
+      const implementation = page.getByRole('dialog', { name: 'Account implementation' })
+      await implementation.getByText('Permanently retired').waitFor()
+      await implementation.getByText('Can I switch to Ethereum Default?').click()
+      await implementation.getByText(/Ethereum Default is the proposed/).waitFor()
+      await implementation.getByRole('button', { name: 'Base', exact: true }).click()
+      await implementation.getByText('Active', { exact: true }).waitFor()
+      await clickButton('Close')
       await clickButton('Light')
       await page.locator('.preview-toast > div').waitFor()
       const toggle = page.getByRole('switch', { name: /Show unverified assets/ })
