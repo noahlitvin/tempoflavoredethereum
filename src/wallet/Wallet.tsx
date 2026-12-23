@@ -149,13 +149,18 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
     start: (kind: 'Send' | 'Swap', symbol: string, network?: Asset['network']) => setAction({ kind, symbol, network }),
   }
 
+  const dashboard = view === 'home' && !all && !simulation
+  const copyAddress = !globalView && <Copy value={accountAddress} label={title === shortAddress ? 'Copy' : shortAddress} />
   const overview = (
     <header className="wallet-overview">
       <div className="wallet-page-title">
         <h1 className={view === 'home' ? 'wallet-identity' : undefined}>{title}</h1>
-        {view === 'home' && !all && !simulation && <AccountImplementation demo={demo} toolbar />}
+        {dashboard && <>
+          <AccountImplementation demo={demo} toolbar />
+          {copyAddress}
+        </>}
       </div>
-      {!globalView && <Copy value={accountAddress} label={title === shortAddress ? 'Copy' : shortAddress} />}
+      {!dashboard && copyAddress}
       {!globalView && !meridian && (
         <>
           <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>

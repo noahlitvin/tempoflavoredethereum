@@ -66,6 +66,11 @@ dl.wallet-details > div {
 .security-account dd { color: var(--text); max-width: 100%; min-height: 30px }
 .security-account code, .security-account .implementation-open { font-size: 17px }
 .security-account .implementation-open { padding-block: 4px }
+@container security-account (width < 640px) {
+  .security-account .wallet-details { padding-inline: 0 }
+  .security-account .wallet-details > div { padding-inline: 16px }
+  .security-account .implementation-row { border-block-start: 1px solid var(--border) }
+}
 @container security-account (min-width: 640px) {
   .security-account .wallet-details {
     display: grid;
