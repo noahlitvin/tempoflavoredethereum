@@ -90,15 +90,15 @@ type Selection = ReturnType<typeof usePolicySelection>
 
 export function PolicyNetwork({ target, select, choice }: Selection) {
   return (
-    <>
+    <div className="policy-context">
+      {usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
       <label className="policy-network">
         {policyChains[target]}<ChevronDown size={14} />
         <select aria-label="Policy network" value={target} onChange={e => select(e.target.value as Network)}>
           {networks.map(id => <option key={id} value={id}>{policyChains[id]}</option>)}
         </select>
       </label>
-      {usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
-    </>
+    </div>
   )
 }
 

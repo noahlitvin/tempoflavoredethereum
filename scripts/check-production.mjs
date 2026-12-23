@@ -487,7 +487,10 @@ try {
       const options = await picker.boundingBox()
       assert.ok(options.y + options.height <= grid.y, 'Policy choices sit above the rules')
       const chain = await policyPanel.locator('.policy-network').boundingBox()
-      assert.ok(badge.x > chain.x + chain.width && Math.abs(badge.y - chain.y) < 3, 'Private sits beside the chain')
+      const views = policyPanel.getByRole('group', { name: 'Policy views' })
+      assert.deepEqual(await views.getByRole('button').allTextContents(), ['Active', 'History', 'Sponsorships'])
+      assert.ok(badge.x > (await views.boundingBox()).x && chain.x > badge.x + badge.width &&
+        Math.abs(badge.y - chain.y) < 3, 'Private sits beside the chain on the right')
       await privacy.click()
       const keystore = policyPanel.locator(':popover-open').getByRole('link', { name: 'Private Policy Keystore' })
       await keystore.waitFor()

@@ -336,10 +336,10 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
         <div className="key-heading">
           <div className="policy-heading">
             <h2 id="account-policy-heading">Policies</h2>
-            {view === 'Active' && <PolicyNetwork {...selection} />}
+            <Selector name="Policy views" options={['Active', 'History', 'Sponsorships']} value={view}
+              select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
           </div>
-          <Selector name="Policy views" options={['Active', 'Sponsorships', 'History']} value={view}
-            select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
+          {view === 'Active' && <PolicyNetwork {...selection} />}
         </div>
         {view === 'Active' && <CurrentPolicy demo={demo} selection={selection} />}
         {view === 'Sponsorships' && <Sponsorships demo={demo} />}

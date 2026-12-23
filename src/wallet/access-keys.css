@@ -336,7 +336,8 @@
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
 }
-.policy-heading, .policy-network { display: flex; align-items: center; gap: 10px }
+.policy-context { margin-left: auto; min-height: 36px }
+.policy-heading, .policy-context, .policy-network { display: flex; align-items: center; gap: 10px }
 .policy-network {
   position: relative;
   padding: 7px 9px;
