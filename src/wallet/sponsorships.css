@@ -15,7 +15,18 @@
 }
 .sponsor-overview {
   grid-template-columns: 1.8fr 1fr;
-  gap: 32px;
+  gap: 16px 32px;
+}
+.sponsor-comparison {
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.sponsor-comparison > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .sponsorships :is(.sponsor-heading, .sponsor-overview) h3 {
   margin: 0;

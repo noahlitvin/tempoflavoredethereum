@@ -4,6 +4,7 @@ import { Link, useMatch } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
 import { implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
+import { ownerOnlyImplementation, policyRequirements } from './policy-compatibility'
 import PolicyCompatibility from './PolicyCompatibility'
 import { matchesPolicy, personalOptions, policyChoice, policyDescriptions, validPolicyId, type Assignment, type PolicyOption, type Preset } from './address-policies'
 import { accountInfo } from './accounts'
@@ -73,7 +74,9 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
   const [raw, setRaw] = useState(draft.customId ?? '')
   const customId = raw.trim().toLowerCase()
   const custom = choice === 'Custom'
-  const valid = validPolicyId(customId)
+  const implementation = demo.implementations[target]
+  const valid = custom ? validPolicyId(customId) : choice === 'Default Policy' || !ownerOnlyImplementation(implementation)
+  const requirements = custom ? [] : policyRequirements(implementation, choice)
   const changed = !matchesPolicy(saved, choice, customId)
   const address = accountInfo[id]
   return (
@@ -92,14 +95,15 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
         <PolicyPicker demo={demo} treasury={id === 'treasury'} choice={choice} choose={choose}
           choosing={choosing} showOptions={showOptions} />
         {!choosing && custom && <PolicyId raw={raw} setRaw={setRaw} preset={saved.preset} target={target} implementation={demo.implementations[target]} />}
+        {!choosing && requirements.length > 0 && <p>{requirements.join(' ')}</p>}
         {!choosing && !custom && <p>{id === 'treasury'
           ? 'Changing this shared policy requires approval from the Safe owners.'
           : changed && choice !== saved.preset
             ? 'This resets pending approvals for ' + address.name + ' on ' + targetChain(target) + ' only.'
-            : 'A compatible implementation checks this policy. Multiple addresses can share the same rules.'}</p>}
+            : 'This preview applies to the selected address and network.'}</p>}
         {!choosing && changed && (
           <div className="implementation-apply">
-            <button className="wa-submit" disabled={custom && !valid} onClick={() => {
+            <button className="wa-submit" disabled={!valid} onClick={() => {
               demo.assignPolicy(target, choice === 'Custom' ? { preset: saved.preset, customId } : { preset: choice })
               ref.current?.close()
             }}>Apply preview</button>
@@ -111,17 +115,11 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
   )
 }
 
-export default function AddressPolicy({ demo, id, toolbar }: Props & { toolbar?: boolean }) {
+export default function AddressPolicy({ demo, id }: Props) {
   const [open, setOpen] = useState(false)
   const target = id === 'personal' ? demo.personalTarget : id
   const name = policyChoice(demo.assignments[target])
   const Icon = policyIcons[name]
-  if (toolbar) return (
-    <Link className="implementation-open policy-open" aria-description={'Policy on ' + targetChain(target)}
-      to={'/terminal/security#' + (id === 'treasury' ? 'treasury-policy' : 'account-policy')}>
-      <Icon /><span>{name}</span><ChevronRight size={14} />
-    </Link>
-  )
   return <>
     <button className="implementation-open policy-open" aria-haspopup="dialog"
       aria-description={'Address policy for ' + accountInfo[id].name} onClick={() => setOpen(true)}>

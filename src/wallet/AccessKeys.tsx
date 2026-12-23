@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, KeyRound, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
@@ -6,8 +6,8 @@ import { builtInSigners, ownerSigner, appKey, type Signer, durationDays, sampleA
 import type { Demo } from './AccountMark'
 import { accountName } from './wallet-data'
 import NewKey from './NewKey'
-import type { Target } from './implementations'
-import { personalPresets, policyDescriptions, policyName, type Preset } from './address-policies'
+import { targetAccount, targetChain, type Implementation, type Target } from './implementations'
+import { formatThreshold, personalPresets, policyDescriptions, policyName } from './address-policies'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
 import Draft from './Draft'
@@ -30,17 +30,21 @@ type SummaryProps = {
   name: string
   icon: LucideIcon
   type: string
-  scope: string
-  permission: string
+  role: string
+  scope: ReactNode
+  permission: ReactNode
   expanded: boolean
   toggle: () => void
 }
 
-function Summary({ name, icon: Icon, type, scope, permission, expanded, toggle }: SummaryProps) {
+function Summary({ name, icon: Icon, type, role, scope, permission, expanded, toggle }: SummaryProps) {
   return (
     <button className="access-grid access-summary" aria-expanded={expanded} onClick={toggle}>
-      <span className="access-name"><span><Icon size={17} /></span>{name}</span>
-      <span className="access-type">{type}</span>
+      <span className="access-name">
+        <span className="access-mark"><Icon size={17} /></span>
+        <span>{name}<small className="access-type">{type}</small></span>
+      </span>
+      <span className="access-role">{role}</span>
       <span className="access-scope">{scope}</span>
       <span className="access-permission">{permission}</span>
       <ChevronRight size={15} />
@@ -48,29 +52,66 @@ function Summary({ name, icon: Icon, type, scope, permission, expanded, toggle }
   )
 }
 
+function signerNote(wallet: Implementation, signer: Signer) {
+  if (wallet.name === 'MetaMask DeleGator') return 'This stateless example relies on the original signer. The listed device stands in for that signer in the demo.'
+  if (wallet.name === 'Default' && wallet.authority === 'retired') return 'The replacement key signs directly. A passkey requires a compatible verifier.'
+  if (wallet.name === 'Default' && wallet.authority === 'original') {
+    return 'The original key signs directly. This device only illustrates the demo policy.'
+  }
+  if (signer.type === 'Passkey' && wallet.name === 'Kernel' && !wallet.extensions.includes('Passkeys')) {
+    return 'The Passkeys extension is off in Kernel. This approval is simulated.'
+  }
+  if (wallet.authority === 'original') return 'The original key can bypass this policy.'
+  if (wallet.authority === 'retired') return 'The wallet checks approvals. The original key is retired.'
+}
+
 function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
   const [expanded, expand] = useState(false)
   const [removing, remove] = useState(false)
   const builtIn = builtInSigners.some(item => item.name === signer.name)
   const isOwner = signer.name === ownerSigner.name
-  const policies: Preset[] = personalPresets.filter(name => isOwner || name !== 'Default Policy')
+  const policies = personalPresets.filter(name => isOwner || name !== 'Default Policy')
   const descriptions = policyDescriptions(demo.threshold)
-  const targets = (Object.keys(demo.assignments) as Target[])
-    .filter(id => id !== 'treasury' && policies.includes(demo.assignments[id].preset))
-    .map(id => policyName(id) + ' (' + demo.assignments[id].preset + ')')
+  const targets = (Object.keys(demo.assignments) as Target[]).filter(id => targetAccount(id) === demo.accountId && demo.implementations[id])
+  const authorized = targets.filter(id => policies.some(name => name === demo.assignments[id].preset))
+  const assigned = policies.filter(name => authorized.some(id => demo.assignments[id].preset === name))
+  const notes = demo.accountId === 'personal' && demo.protectNotes
+  const networks = authorized.map(targetChain)
+  const networkList = networks.length > 3 ? networks.slice(0, 2).join(', ') + ' +' + (networks.length - 2) : networks.join(', ')
+  const permissions = {
+    'Default Policy': 'Approve transfers alone',
+    Escalating: 'Two signers from ' + formatThreshold(demo.threshold),
+    Vault: 'Co-sign every transfer',
+  }
+  const transfer = assigned.length === 1 ? permissions[assigned[0]] : 'Approval varies by network'
   return (
     <section className="access-app" aria-label={signer.name + ' permissions'}>
       <Summary name={signer.name} type={signer.type} icon={signer.type === 'Passkey' ? Fingerprint : Usb}
-        scope={policies.join(', ')} permission="Sign transactions" expanded={expanded}
+        role={isOwner ? 'Owner' : 'Co-signer'}
+        scope={authorized.length ? <>{demo.account.name}<small>{networkList}</small></>
+          : notes ? <>Private notes<small>{policyName('personal')}</small></> : 'Unassigned'}
+        permission={authorized.length ? <>{transfer}<small>{assigned.join(' · ')}</small></>
+          : notes ? <>Authorize notes only<small>Escalating</small></> : 'No signing access'}
+        expanded={expanded}
         toggle={() => { expand(!expanded); remove(false) }} />
       {expanded && (
         <div className="signer-details">
-          {policies.map(name => (
-            <div key={name}><span>{name}</span>{name === 'Default Policy' ? 'Account owner' : descriptions[name]}</div>
-          ))}
-          <div><span>Addresses</span>{targets.join(' · ') || 'None'}</div>
+          {targets.map(id => {
+            const { preset, customId } = demo.assignments[id]
+            const allowed = authorized.includes(id)
+            const note = allowed && signerNote(demo.implementations[id], signer)
+            return <div key={id}>
+              <span>{targetChain(id)}</span>
+              <div>
+                {customId && 'Custom preview · '}{preset} · {allowed ? descriptions[preset] : 'No signing access'}
+                {note && <small>{note}</small>}
+              </div>
+            </div>
+          })}
+          {notes && <div><span>Private notes</span>Ethereum · Escalating · {descriptions.Escalating}</div>}
+          <div><span>Eligible policies</span>{policies.join(', ')}</div>
           <div><span>Expires</span>Never</div>
-          {!builtIn && !removing && <button className="access-stage" onClick={() => remove(true)}>Remove signer</button>}
+          {demo.accountId === 'personal' && !builtIn && !removing && <button className="access-stage" onClick={() => remove(true)}>Remove signer</button>}
           {removing && (
             <div className="access-row">
               Remove {signer.name} from all policies?
@@ -122,8 +163,8 @@ function ChatPermission({ demo }: { demo: Demo }) {
 
   return (
     <section className="access-app" aria-label={chatName + ' permissions'}>
-      <Summary name={chatName} icon={AppWindow} type="Session" scope={accountName + ' · Base'}
-        permission="Venice inference only" expanded={expanded}
+      <Summary name={chatName} icon={AppWindow} type="This browser" role="Session key" scope={policyName('base')}
+        permission={<>Venice inference only<small>{balance(limit)} per day</small></>} expanded={expanded}
         toggle={() => { expand(!expanded); setRevoking(false) }} />
       {expanded && (
         <>
@@ -157,11 +198,17 @@ function ChatPermission({ demo }: { demo: Demo }) {
 
 type PermissionProps = { name: string; demo: Demo; connection: Connection }
 
+function sessionNote(wallet: Implementation) {
+  if (wallet.name !== 'Kernel') return 'Simulated access only. This preview does not check whether the wallet supports session keys.'
+  if (!wallet.extensions.includes('Session keys')) return 'Simulated access only. Enable Session keys in Kernel on Ethereum to support this grant.'
+}
+
 function Permission({ name, demo, connection }: PermissionProps) {
   const navigate = useNavigate()
   const sample = name === sampleApp
   const { limit, time } = connection
   const session = connection.mode === 'session'
+  const note = session && sessionNote(demo.implementations.personal)
   const [expanded, expand] = useState(!sample)
   const key = appKey(name, time)
   const expires = time + durationDays * 86_400_000
@@ -176,8 +223,9 @@ function Permission({ name, demo, connection }: PermissionProps) {
 
   return (
     <section className="access-app" aria-label={name + ' permissions'}>
-      <Summary name={name} icon={Bot} type={session ? 'Session' : 'Proposal'} scope={accountName + ' · Ethereum'}
-        permission={session ? (sample ? '2 daily limits' : balance(limit) + ' per day') : 'Propose only'}
+      <Summary name={name} icon={Bot} type="Connected app" role={session ? 'Session key' : 'Propose only'} scope={policyName('personal')}
+        permission={session ? <>{price.format(limit)} USDC per day{sample && <small>100 USDS per day</small>}
+          {note && <small>Simulation only</small>}</> : 'Cannot sign or spend'}
         expanded={expanded} toggle={() => { expand(!expanded); setMode('view') }} />
       {expanded && (
         <>
@@ -198,6 +246,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           ))}
           {mode === 'view' && (
             <div className="access-options">
+              {note && <small className="access-note">{note}</small>}
               <small>{session ? 'Network fees count toward this key’s daily USDC limit.' : 'Every proposal needs your signature.'}</small>
               <Revoke onClick={() => setMode('revoke')} />
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
@@ -257,31 +306,41 @@ function Keys({ demo }: { demo: Demo }) {
   const { access } = demo
   const [view, setView] = useState<'Active' | 'Expired'>('Active')
   const connections = [...access.active].reverse()
+  if (demo.accountId === 'treasury') return (
+    <section className="key-section" aria-labelledby="keys-heading">
+      <div className="key-heading"><h2 id="keys-heading">Keys</h2></div>
+      <div className="portfolio-panel access-row">
+        Two of three Safe owners must approve each transfer.
+        <Link className="access-stage" to="/terminal/security#treasury-policy">View owners <ArrowRight size={14} /></Link>
+      </div>
+    </section>
+  )
+  const personal = demo.accountId === 'personal'
   return (
     <section className="key-section" aria-labelledby="keys-heading">
       <div className="key-heading">
         <div className="policy-heading">
           <h2 id="keys-heading">Keys</h2>
-          <Selector name="Key views" options={['Active', 'Expired']} value={view} select={setView} />
+          {personal && <Selector name="Key views" options={['Active', 'Expired']} value={view} select={setView} />}
         </div>
-        <NewKey demo={demo} onOpen={() => setView('Active')} />
+        {personal ? <NewKey demo={demo} onOpen={() => setView('Active')} /> : <small>Read-only preview</small>}
       </div>
-      {view === 'Expired'
+      {personal && view === 'Expired'
         ? <ChangeLog changes={expiredKeys(demo)} name="Expired keys" empty="No expired keys" icon={KeyRound} />
         : <>
-          <div className="portfolio-panel access-list">
+          <div className="portfolio-panel access-list" key={demo.accountId}>
             <div className="access-grid access-head" aria-hidden="true">
-              <span>Key</span><span>Type</span><span>Scope</span><span>Permissions</span>
+              <span>Key</span><span>Role</span><span>Applies to</span><span>Permissions</span>
             </div>
             {[...access.signers.values()].map(signer => (
               <SignerPermission key={signer.name} signer={signer} demo={demo} />
             ))}
-            {demo.chat.active && <ChatPermission demo={demo} />}
-            {connections.map(([name, connection]) => (
+            {personal && demo.chat.active && <ChatPermission demo={demo} />}
+            {personal && connections.map(([name, connection]) => (
               <Permission key={name} name={name} connection={connection} demo={demo} />
             ))}
           </div>
-          {!connections.length && !demo.chat.active && <AgentServices />}
+          {personal && !connections.length && !demo.chat.active && <AgentServices />}
         </>}
     </section>
   )
@@ -324,7 +383,11 @@ function Policies({ demo }: { demo: Demo }) {
       <div className="key-heading">
         <div className="policy-heading">
           <h3 id="account-policy-heading">Policies</h3>
-          {view === 'Active' && selection.privatePolicy && <Draft topic="privatePolicy" />}
+          {view === 'Active' && target !== 'treasury' && <div className="policy-privacy">
+            <button type="button" role="switch" className="wallet-switch" aria-label="Private approvals"
+              aria-checked={demo.isPrivate(target)} onClick={() => demo.setPrivateApprovals(target, !demo.isPrivate(target))} />
+            Private <Draft topic="privatePolicy" />
+          </div>}
         </div>
         <Selector name="Policy views" options={['Active', 'History']} value={view}
           select={next => setParams(next === 'Active' ? {} : { history: '1' }, { replace: true })} />

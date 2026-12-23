@@ -6,10 +6,14 @@ import { useSlidingHighlight } from '../useSlidingHighlight'
 import { openDialog } from '../openDialog'
 import { shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
+import { policyChoice } from './address-policies'
+import { policyIcons } from './AddressPolicy'
+import { ownerOnlyImplementation, policyRequirements } from './policy-compatibility'
 import PolicyCompatibility from './PolicyCompatibility'
 import { choices, implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import ImplementationNetwork from './ImplementationNetwork'
 import './implementation.css'
+import './key-authority.css'
 
 const icons = {
   Default: <KeyRound />, Custom: <CodeXml />,
@@ -39,28 +43,38 @@ function ImplementationTabs({ name, choose }: {
   )
 }
 
-function Delegation({ target, name }: { target: Target; name: Implementation['name'] }) {
-  const isDefault = name === 'Default'
-  const mainnet = target === 'personal'
-  const activeKey = !mainnet || name === 'MetaMask DeleGator' || name === 'Ambire'
+function Delegation({ draft, retiring, toggleRetirement, exit }: {
+  draft: Implementation; retiring: boolean; toggleRetirement: () => void; exit: () => void
+}) {
+  const isDefault = draft.name === 'Default'
+  const retired = draft.authority === 'retired'
+  const delegation = retired
+    ? (isDefault ? 'Ethereum Default' : 'Wallet-controlled')
+    : (isDefault ? 'None' : 'EIP-7702')
+  const topic = isDefault ? 'defaultAccount' : 'delegation'
   return <>
     <div className="wa-field">
       <div className="wa-row">Delegation
-        {activeKey ? isDefault ? <span>None</span> : <a href="https://eips.ethereum.org/EIPS/eip-7702" target="_blank" rel="noreferrer">EIP-7702</a>
-          : <span>{isDefault ? 'Ethereum Default' : 'Wallet-controlled'} <Draft topic={isDefault ? 'defaultAccount' : 'delegation'} /></span>}
+        <span className="authority-mode">
+          {delegation}
+          <Draft topic={retired ? topic : 'currentDelegation'} />
+        </span>
       </div>
-      <div className="wa-row">Original key<span>{activeKey ? 'Active' : 'Permanently retired'}</span></div>
+      <div className="wa-row">Original key<span>{retired ? 'Permanently retired' : 'Active'}</span></div>
     </div>
-    {isDefault && <p>{!mainnet
-      ? 'The original key approves transactions directly on ' + targetChain(target) + '.'
-      : 'One configured key approves transactions through Ethereum’s default code. The original key stays retired.'}</p>}
-    {mainnet && activeKey && <p>This EIP-7702 example assumes the original key was never retired.</p>}
-    {activeKey && !isDefault && (
-      <details>
-        <summary><ChevronRight size={15} />Can I remove the delegation?</summary>
-        <p>The original key can spend directly or clear the delegation without the wallet’s permission. This leaves the address and balances in place.</p>
-      </details>
-    )}
+    {draft.name === 'MetaMask DeleGator' && <p>This stateless example checks the original signer in wallet code. Retiring its direct authority does not remove that trust.</p>}
+    {retired
+      ? <p>{isDefault
+        ? 'Under this draft, one configured key approves transactions and wallet changes. Losing it can lock you out. The original key stays retired.'
+        : 'Wallet code controls recovery and switching. This preview assumes it allows a return to Default Account with a replacement key. Ethereum cannot guarantee that exit.'}</p>
+      : <p>{isDefault
+        ? 'The original key signs directly. Losing it can lock you out.'
+        : 'The original key can bypass wallet rules, spend directly or remove delegation. The address and balances stay the same.'}</p>}
+    <div className="authority-actions">
+      {!isDefault && <button onClick={exit}>{retired ? 'Preview return to Default Account' : 'Remove delegation'}</button>}
+      {!retired && <button onClick={toggleRetirement} aria-label="Preview retirement">Preview retirement <span>Hegotá draft</span></button>}
+      {retiring && <button onClick={toggleRetirement}>Cancel retirement</button>}
+    </div>
   </>
 }
 
@@ -69,14 +83,26 @@ function Editor({ demo, target, close, children }: {
 }) {
   const saved = demo.implementations[target]
   const [draft, update] = useState(saved)
+  const [confirmed, setConfirmed] = useState(false)
   const { name, extensions, address = '' } = draft
   const personal = targetAccount(target) === 'personal'
   const available = name === 'Kernel' ? ['Session keys', 'Passkeys', 'Social recovery']
     : name === 'Safe' ? ['Spending limits', 'Recurring payments', 'Social recovery'] : []
+  const { preset } = demo.assignments[target]
+  const blocked = ownerOnlyImplementation(draft) && preset !== 'Default Policy'
+  const requirements = policyRequirements(draft, preset)
   const valid = name !== 'Custom' || (/^0x[0-9a-f]{40}$/i.test(address) && !/^0x0{40}$/i.test(address))
-  const switching = saved.name !== name || saved.address !== draft.address
+  const retiring = saved.authority === 'original' && draft.authority === 'retired'
+  const switching = saved.name !== name || saved.address !== draft.address || retiring
   const changed = switching ||
     extensions.length !== saved.extensions.length || extensions.some(item => !saved.extensions.includes(item))
+
+  function choose(item: Implementation['name']) {
+    if (item === name) return
+    setConfirmed(false)
+    const next = item === saved.name ? saved : { name: item, extensions: [] }
+    update({ ...next, authority: draft.authority })
+  }
 
   const configuration = (
     <div className="implementation-configuration">
@@ -87,8 +113,11 @@ function Editor({ demo, target, close, children }: {
             onChange={e => update({ ...draft, address: e.target.value.trim() })} />
           {address && !valid && <small>Enter a nonzero address with 40 hexadecimal digits after 0x.</small>}
         </label>}
-        <Delegation key={name} target={target} name={name} />
-      </> : <p>{target === 'treasury'
+        <Delegation draft={draft} retiring={retiring} exit={() => choose('Default')} toggleRetirement={() => {
+          setConfirmed(false)
+          update({ ...draft, authority: retiring ? 'original' : 'retired' })
+        }} />
+      </> : <p>Deployed contract · No original key. {target === 'treasury'
         ? 'This shared Safe requires two of its three owners to approve changes.'
         : 'Meridian Predict uses ZeroDev Kernel on Robinhood Chain.'} Preview extensions for this deployed account.</p>}
     </div>
@@ -110,9 +139,16 @@ function Editor({ demo, target, close, children }: {
 
   const actions = changed ? (
     <div className="implementation-apply">
+      {retiring && <label className="authority-confirm">
+        <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
+        I understand retirement is permanent on {targetChain(target)}. Even switching wallets cannot restore the original key.
+      </label>}
       {demo.assignments[target].customId && <PolicyCompatibility target={target} implementation={draft} />}
-      <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Preview only. Signing rules and funds stay unchanged.</p>
-      <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close?.() }}>Apply preview</button>
+      {blocked ? <p role="alert">Return to {implementationName(saved.name)} and assign Default Policy before switching to this single-key implementation.</p> : <>
+        {requirements.length > 0 && <p>{requirements.join(' ')}</p>}
+        <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Applying this preview clears pending approvals on {targetChain(target)}. No funds move.</p>
+      </>}
+      <button className="wa-submit" disabled={!valid || blocked || (retiring && !confirmed)} onClick={() => { demo.setImplementation(target, draft); close?.() }}>Apply preview</button>
     </div>
   ) : close && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>
 
@@ -120,9 +156,7 @@ function Editor({ demo, target, close, children }: {
 
   return (
     <div className="key-accounts implementation-editor">
-      {personal && <ImplementationTabs name={name} choose={item => {
-        if (item !== name) update(item === saved.name ? saved : { name: item, extensions: [] })
-      }} />}
+      {personal && <ImplementationTabs name={name} choose={choose} />}
       <section className="portfolio-panel key-signers">
         <div className="implementation">
           <div className={extensionsPanel ? 'key-policy-grid' : undefined}>
@@ -162,17 +196,24 @@ export default function AccountImplementation({ demo, account = demo.account, co
   const personal = account.id === 'personal'
   const current = personal ? demo.personalTarget : account.id
   const { name, address } = demo.implementations[current]
+  const policy = policyChoice(demo.assignments[current])
+  const PolicyIcon = policyIcons[policy]
   const [open, setOpen] = useState(false)
   useEffect(() => { if (open) openDialog(dialog.current) }, [open])
   const label = (
     <>
       {icons[name]}
       <span>{implementationName(name)}{!toolbar && address && ' ' + shortAccount(address)}{personal && current !== 'personal' && ' · ' + targetChain(current)}</span>
+      {toolbar && <>
+        <span className="implementation-divider" aria-hidden="true" />
+        <PolicyIcon size={15} />
+        <span>{policy}</span>
+      </>}
       <ChevronRight size={toolbar ? 14 : 16} />
     </>
   )
   const link = (
-    <Link className="implementation-open" aria-description="Account implementation" to="/terminal/security#account-implementation">
+    <Link className="implementation-open" aria-description={toolbar ? 'Account implementation and policy' : 'Account implementation'} to="/terminal/security#account-implementation">
       {label}
     </Link>
   )

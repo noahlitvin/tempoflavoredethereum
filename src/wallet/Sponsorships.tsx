@@ -3,6 +3,8 @@ import { Pencil, Plus, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
+import Draft from './Draft'
+import { Selector } from './WalletChart'
 import { accountInfo } from './accounts'
 import { accountAddress, accountName, usd } from './wallet-data'
 import './sponsorships.css'
@@ -102,6 +104,23 @@ function Usage({ spent, limit }: { spent: number; limit: number }) {
   )
 }
 
+function FeeComparison() {
+  const [method, setMethod] = useState<'ERC-4337' | 'Frames'>('ERC-4337')
+  const frames = method === 'Frames'
+  return (
+    <div className="sponsor-comparison">
+      <div>
+        <Selector name="Compare sponsorship methods" options={['ERC-4337', 'Frames']} value={method} select={setMethod} />
+        <Draft topic={frames ? 'frameFees' : 'paymaster'} />
+      </div>
+      <p aria-live="polite">{frames
+        ? <>In one native transaction, the sender would approve the transfer and <strong>{accountName}</strong> would approve the ETH fee. The draft requires submission outside the public mempool for separate payers.</>
+        : <>A <strong>bundler</strong> submits the sender’s UserOperation and pays ETH. The <strong>EntryPoint</strong> contract reimburses the bundler from a <strong>paymaster</strong> deposit funded by {accountName}.</>}
+      </p>
+    </div>
+  )
+}
+
 export default function Sponsorships({ demo }: { demo: Demo }) {
   const [editor, setEditor] = useState<Grant | 'new'>()
   const [result, setResult] = useState<{ address: string; error?: string }>()
@@ -114,12 +133,13 @@ export default function Sponsorships({ demo }: { demo: Demo }) {
       <section className="portfolio-panel sponsor-overview">
         <div>
           <h3>Network fees</h3>
-          <p>In this demo, <strong>{accountName}</strong> pays fees for other accounts in ETH on Ethereum Mainnet.</p>
+          <p><strong>{accountName}</strong> covers the $0.04 demo fee in ETH on Ethereum Mainnet. It counts toward the sender’s monthly sponsorship limit, with no USDC charge.</p>
         </div>
         {!!limit && <div>
           <small>This month · All listed accounts</small>
           <Usage spent={spent} limit={limit} />
         </div>}
+        <FeeComparison />
       </section>
       <section>
         <div className="sponsor-heading">

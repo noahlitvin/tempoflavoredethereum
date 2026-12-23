@@ -7,9 +7,6 @@ export const personalOptions = [...personalPresets, 'Custom'] as const
 export type Preset = typeof personalPresets[number] | '2 of 3'
 export type PolicyOption = Preset | 'Custom'
 
-export const usesPrivatePolicy = (choice: PolicyOption) =>
-  choice === 'Escalating' || choice === 'Vault'
-
 // A custom reference is illustrative. Never infer authorization from an unknown ID.
 export type Assignment = { preset: Preset; customId?: string }
 export type Assignments = Record<Target, Assignment>

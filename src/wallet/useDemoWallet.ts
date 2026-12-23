@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { policyName, policyTarget, restorePolicies, requiresTwo, usesPrivatePolicy, type Assignment, type Assignments } from './address-policies'
-import { initialImplementations, personalTarget, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
+import { policyName, policyTarget, restorePolicies, requiresTwo, type Assignment, type Assignments } from './address-policies'
+import { ownerOnlyImplementation } from './policy-compatibility'
+import { initialImplementations, normalizeImplementation, personalTarget, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
@@ -37,6 +38,7 @@ type Session = {
   credits: number
   policyVersion: 2
   assignments: Assignments
+  privateApprovals: Partial<Record<Target, boolean>>
   protectNotes: boolean
   threshold: number
   guardians: string[]
@@ -112,13 +114,24 @@ function loadSession(sampleTime?: number): Session {
   const rename = (text: string) => text.replaceAll('Default Policy', 'Escalating').replaceAll('Single signer', 'Default Policy')
   const policyChanges = history.filter(change => !sponsorship(change) && change.name !== 'Private balances')
   const implementations = { ...initialImplementations, ...saved?.implementations }
+  // Older previews tied approval privacy to the preset. Keep those choices once.
+  const privateApprovals = { ...saved?.privateApprovals }
+  for (const target of Object.keys(assignments) as Target[]) {
+    const wallet = implementations[target]
+    if (!wallet) continue
+    implementations[target] = normalizeImplementation(target, wallet)
+    if (saved && !saved.privateApprovals) {
+      const { preset } = assignments[target]
+      privateApprovals[target] = preset === 'Escalating' || preset === 'Vault'
+    }
+  }
   const active = saved?.personalTarget ? personalTarget(targetChain(saved.personalTarget))
     : saved?.showBaseImplementation ? 'base' : 'personal'
   return {
     activity, staged, showUnverified: saved?.showUnverified === true,
     scope: saved?.scope ?? 'personal', credits: saved?.credits ?? 0,
     chat: saved?.chat ?? initialChat,
-    policyVersion: 2, assignments,
+    policyVersion: 2, assignments, privateApprovals,
     protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     grants: saved?.grants ?? initialGrants,
@@ -139,7 +152,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    assignments: restorePolicies(), protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
+    assignments: restorePolicies(), privateApprovals: {}, protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -161,7 +174,7 @@ export function useDemoWallet() {
 
   const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
   const ownerOnly = (tx: Transfer) => assignments[policyTarget(tx)].preset === 'Default Policy'
-  const isPrivate = (target: Target) => usesPrivatePolicy(assignments[target].preset)
+  const isPrivate = (target: Target) => target !== 'treasury' && session.privateApprovals[target] === true
   const policyNeedsTwo = (target: Target, amount: number) => requiresTwo(assignments[target].preset, amount, threshold)
   const baseNeedsTwo = (amount: number) => policyNeedsTwo('base', amount)
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && policyNeedsTwo(
@@ -238,11 +251,12 @@ export function useDemoWallet() {
     (tx?.kind === 'Send' && tx.connectionTime !== undefined && tx.connectionTime === connected(tx.app)?.time))
 
   const staged = queue.filter(matches).map(tx => {
-    if (!isPrivate(policyTarget(tx)) || !tx.approvals?.length || tx.approvals.every(name => access.signers.has(name))) return tx
+    if (owner(tx) === 'treasury' || !tx.approvals?.length || tx.approvals.every(name => access.signers.has(name))) return tx
     return { ...tx, approvals: [] }
   })
   function assignPolicy(target: Target, value: Assignment) {
     if (simulation) return
+    if (ownerOnlyImplementation(session.implementations[target]) && value.preset !== 'Default Policy' && !value.customId) return
     const previous = assignments[target]
     const changed = previous.preset !== value.preset
     if (!changed && previous.customId === value.customId) return
@@ -257,6 +271,16 @@ export function useDemoWallet() {
       ...session, assignments: { ...assignments, [target]: value },
       staged: changed ? queue.map(tx => policyTarget(tx) === target ? { ...tx, approvals: [] } : tx) : queue,
       policyChanges: [event, ...session.policyChanges],
+    })
+  }
+
+  function setPrivateApprovals(target: Target, enabled: boolean) {
+    if (simulation || target === 'treasury' || enabled === isPrivate(target)) return
+    const change = { name: policyName(target), time: Date.now(), detail: enabled ? 'Private approval preview enabled' : 'Private approval preview disabled' }
+    setSession({
+      ...session, privateApprovals: { ...session.privateApprovals, [target]: enabled },
+      staged: queue.map(tx => policyTarget(tx) === target ? { ...tx, approvals: [] } : tx),
+      policyChanges: [change, ...session.policyChanges],
     })
   }
 
@@ -358,7 +382,7 @@ export function useDemoWallet() {
     const fee = payerFor(tx, approvals.length ? tx.source : source)!
     if (needsTwo(tx) && approvals.length < 2) {
       const name = owner(tx) === 'treasury' ? (approvals.includes('You') ? 'Alice' : 'You') : signer
-      if (!name || approvals.includes(name) || (isPrivate(policyTarget(tx)) && !access.signers.has(name))) return false
+      if (!name || approvals.includes(name) || (owner(tx) !== 'treasury' && !access.signers.has(name))) return false
       const next = [...approvals, name]
       setSession({ ...session, staged: queue.map(item => item.id === id ? { ...tx, approvals: next, source: fee.source } : item) })
     } else {
@@ -484,7 +508,7 @@ export function useDemoWallet() {
 
   return {
     assignments, assignPolicy, protectNotes, threshold, guardians, privateTotal, privateNotes, personalTotal,
-    ownerOnly, isPrivate, needsTwo, baseNeedsTwo,
+    ownerOnly, isPrivate, setPrivateApprovals, needsTwo, baseNeedsTwo,
     setProtectNotes: (protectNotes: boolean) => setSession({ ...session, protectNotes }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
@@ -497,13 +521,18 @@ export function useDemoWallet() {
       if (session.personalTarget === target) return
       setSession({
         ...session, personalTarget: target,
-        implementations: { ...session.implementations, [target]: session.implementations[target] ?? { name: 'Default', extensions: [] } },
+        implementations: { ...session.implementations, [target]: session.implementations[target] ?? { name: 'Default', authority: 'original', extensions: [] } },
         assignments: { ...assignments, [target]: assignments[target] ?? { preset: 'Default Policy' } },
       })
     },
-    setImplementation: (target: Target, value: Implementation) => setSession({
-      ...session, implementations: { ...session.implementations, [target]: value },
-    }),
+    setImplementation: (target: Target, value: Implementation) => {
+      const next = normalizeImplementation(target, value, session.implementations[target])
+      if (ownerOnlyImplementation(next) && assignments[target].preset !== 'Default Policy') return
+      setSession({
+        ...session, implementations: { ...session.implementations, [target]: next },
+        staged: queue.map(tx => policyTarget(tx) === target ? { ...tx, approvals: [] } : tx),
+      })
+    },
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,
     policyChanges: session.policyChanges, sponsorshipChanges: session.sponsorshipChanges,

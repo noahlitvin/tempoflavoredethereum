@@ -80,13 +80,13 @@
 }
 
 .portfolio-panel.access-list {
-  padding: 14px 11px 23px;
+  padding: 10px 11px 14px;
   container-type: inline-size;
   line-height: 20px;
 }
 .access-grid {
   display: grid;
-  grid-template-columns: 28% 20% 27% 1fr 24px;
+  grid-template-columns: 27% 18% 26% 1fr 20px;
   align-items: center;
   padding: 0 12px;
 }
@@ -95,12 +95,12 @@
   font-size: 12px;
   font-weight: 500;
 }
-.access-head, .access-type, .access-key, .access-meter span, .access-icon { color: var(--muted) }
+.access-head, .access-key, .access-meter span, .access-icon { color: var(--muted) }
 .access-summary {
   border: none;
   background: none;
   border-radius: 12px;
-  min-height: 56px;
+  min-height: 60px;
   width: 100%;
   padding-block: 9px;
   color: var(--text);
@@ -118,7 +118,9 @@
   color: var(--text);
 }
 .access-name { gap: 12px }
-.access-name > span {
+.access-name > span:last-child { font-weight: 500 }
+.access-summary small { font-weight: 400; line-height: 17px; margin-top: 2px }
+.access-mark {
   flex: none;
   width: 32px;
   height: 32px;
@@ -194,6 +196,7 @@
   margin: 12px 12px 0;
 }
 .access-options small { margin-right: auto }
+.access-options .access-note { width: 100%; color: var(--text) }
 .access-stage {
   display: flex;
   align-items: center;
@@ -224,17 +227,19 @@
   }
   .access-summary > span { padding-right: 0 }
   .access-name { font-size: 14px; gap: 8px }
-  .access-name > span { width: 28px; height: 28px }
-  .access-type { text-align: right; font-size: 12px }
-  .access-summary > svg { grid-column: 3; grid-row: 1 / 3 }
-  .access-scope { grid-column: 1 / 3; grid-row: 2; font-size: 12px; padding-left: 36px; color: var(--muted) }
-  .access-permission { display: none }
-  .access-summary[aria-expanded=true] .access-permission {
-    display: block;
-    grid-column: 1 / 3;
+  .access-mark { width: 28px; height: 28px }
+  .access-role { text-align: right; font-size: 12px }
+  .access-summary > svg { grid-column: 3; grid-row: 1 }
+  .access-scope, .access-permission {
+    grid-column: 1 / -1;
     padding-left: 36px;
     font-size: 12px;
+    text-wrap: balance;
   }
+  .access-scope { color: var(--muted); margin-top: 5px }
+  .access-summary :is(.access-scope, .access-permission) small { display: inline; color: inherit }
+  .access-summary :is(.access-scope, .access-permission) small::before { content: ' · ' }
+  .access-app + .access-app { border-top: 1px solid var(--border); padding-top: 4px }
   .signer-details { margin: 8px }
   .signer-details > div:not(.access-row) { grid-template-columns: 1fr; gap: 2px }
   .access-key { display: flex; gap: 6px 14px; flex-wrap: wrap; padding-block: 10px; font-size: 12px }
@@ -248,13 +253,11 @@
   .access-options small { width: 100% }
   .access-stage { flex: 1 0 auto; justify-content: center; min-height: 38px }
 }
-@container (max-width: 330px) {
+@container (max-width: 260px) {
   .access-summary { grid-template-columns: minmax(0, 1fr) 16px }
   .access-summary > svg { grid-column: 2 }
   .access-summary > span { grid-column: 1 }
-  .access-type { grid-row: 2; text-align: left; padding-left: 36px }
-  .access-scope { grid-row: 3 }
-  .access-summary[aria-expanded=true] .access-permission { grid-column: 1 }
+  .access-role { text-align: left; padding-left: 36px }
 }
 
 #account-policy { scroll-margin-top: 16px }
@@ -376,19 +379,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .security-picker { scroll-behavior: smooth }
 }
-.policy-privacy {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  background: none;
-  border: 0;
-  padding: 0;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: help;
+.policy-privacy { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted) }
+.policy-privacy:has([aria-checked=true]) { color: var(--text) }
+#account-policy .policy-heading { gap: 16px }
+@container (max-width: 490px) {
+  #account-policy .key-heading { display: grid; grid-template-columns: auto 1fr; gap: 12px }
+  #account-policy .policy-heading { display: contents }
+  #account-policy .wallet-chart-options { grid-area: 1 / 2; justify-self: end }
+  #account-policy .policy-privacy { grid-area: 2 / 1 / 3 / 3 }
 }
-.policy-privacy:is(:hover, :focus-visible), .draft-info:has(:popover-open) .policy-privacy { color: var(--text) }
 .policy-target > .access-stage { flex: none; margin-left: auto }
 .policy-target > .access-stage:disabled { cursor: default; opacity: .48 }
 .security-policy-id { display: grid; gap: 10px }

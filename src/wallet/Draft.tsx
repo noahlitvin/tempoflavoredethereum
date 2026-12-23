@@ -1,8 +1,13 @@
 import { useEffect, useId, useRef } from 'react'
-import { ArrowUpRight, CircleDashed, LockKeyhole } from 'lucide-react'
+import { ArrowUpRight, CircleCheck, CircleDashed, LockKeyhole } from 'lucide-react'
 import './draft.css'
 
 const sources = {
+  today: ['ERC-4337', 'https://eips.ethereum.org/EIPS/eip-4337'],
+  permission: ['Kernel permissions', 'https://docs.zerodev.app/smart-account/features/permissions/overview'],
+  safe: ['Safe owners', 'https://docs.safe.global/advanced/smart-account-concepts'],
+  reimbursement: ['Circle Paymaster', 'https://developers.circle.com/paymaster'],
+  original: ['EIP-7702', 'https://eips.ethereum.org/EIPS/eip-7702'],
   policy: ['Private Policy Keystore', 'https://github.com/ethereum/ERCs/pull/2413'],
   research: ['Private account abstraction', 'https://ethresear.ch/t/private-account-abstraction/26517'],
   frames: ['EIP-8141', 'https://eips.ethereum.org/EIPS/eip-8141'],
@@ -11,32 +16,54 @@ const sources = {
 } as const
 
 const topics = {
+  currentDelegation: {
+    stage: 'Available today',
+    text: 'The original key can sign directly. On networks supporting EIP-7702 it can also delegate, replace or remove wallet code.',
+    links: ['original'],
+  },
   defaultAccount: {
-    text: 'Ethereum Default uses one configured key to approve frame transactions. Choosing it leaves the original key retired.',
+    stage: 'Hegotá',
+    text: 'The proposed default code can use the original key or a replacement key. After retirement, rotating the replacement needs both the current and new keys. Losing the only key can lock you out.',
     links: ['frames', 'delegation'],
   },
   delegation: {
-    text: 'In this example, the wallet code controls delegation. The retired original key can no longer spend directly or replace the wallet.',
+    stage: 'Hegotá',
+    text: 'Retiring the original key permanently ends its direct authority on this chain. Future wallet changes depend on the account code. Hegotá is planned and has no activation date.',
     links: ['delegation', 'frames'],
   },
+  paymaster: {
+    stage: 'Available today',
+    text: 'A bundler submits the operation to EntryPoint. A paymaster can cover the network fee in ETH and charge you in USDC where supported.',
+    links: ['today', 'reimbursement'],
+  },
+  frameFees: {
+    stage: 'Hegotá',
+    text: 'The proposed transaction can include a separate payer’s approval. Separate sponsorship needs a submission route outside the public mempool under the current draft. USDC reimbursement still needs an agreement with the payer.',
+    links: ['frames'],
+  },
   policy: {
-    text: 'A private policy could protect multiple accounts without publicly linking them through their signers or recovery rules.',
-    links: ['policy', 'research'],
+    stage: 'Available today',
+    text: 'Compatible smart accounts can enforce signer thresholds and limited permissions today. Each implementation defines its own rules and modules.',
+    links: ['safe', 'permission'],
   },
   privatePolicy: {
-    text: 'A private policy would let you prove approval without revealing your signers or rules onchain. Transfers can still be public. This demo simulates privacy.',
-    links: ['policy', 'research'],
+    stage: 'Post-Hegotá',
+    text: 'A proof could hide signers, thresholds and recovery rules. Transfers and the fee payer could remain public. This research needs compatible accounts, a policy store and proof verification. This preview applies to the selected account and chain. Changing it clears pending approvals.',
+    links: ['research', 'policy', 'aggregation'],
   },
   notes: {
-    text: 'A participating privacy protocol could let the same policy control private notes. The protocol would still handle payment privacy.',
+    stage: 'Post-Hegotá',
+    text: 'Participating wallets and privacy protocols could share one private policy across accounts and notes. The privacy protocol would still handle payment privacy.',
     links: ['research', 'policy'],
   },
   fees: {
-    text: 'Frame transactions could record the payer in the receipt. A private approval would hide the signers while leaving the payer visible.',
+    stage: 'Hegotá',
+    text: 'The proposed transaction receipt identifies who paid the network fee, even if the approval hides the signers.',
     links: ['frames', 'research'],
   },
   approval: {
-    text: 'A proof could show that your policy was met without publishing the signers or approval threshold. Transfers can still be public.',
+    stage: 'Post-Hegotá',
+    text: 'A proof could show that your policy was met without publishing the signers or threshold. Transfers can still be public. This preview generates no proof.',
     links: ['research', 'frames', 'aggregation'],
   },
 } as const
@@ -47,8 +74,9 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
   const panel = useRef<HTMLSpanElement>(null)
   const timer = useRef<number>(0)
   const pinned = useRef(false)
-  const { text, links } = topics[topic]
+  const { stage, text, links } = topics[topic]
   const privacy = topic === 'privatePolicy'
+  const Icon = privacy ? LockKeyhole : stage === 'Available today' ? CircleCheck : CircleDashed
 
   function show() {
     clearTimeout(timer.current)
@@ -85,8 +113,8 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
     <span className="draft-info" onPointerLeave={leave} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) panel.current?.hidePopover()
     }}>
-      <button type="button" ref={anchor} className={privacy ? 'policy-privacy' : 'draft-mark'} aria-describedby={id} popoverTarget={id}
-        aria-label={privacy ? 'About private policies' : 'Draft proposal · ' + sources[links[0]][0]}
+      <button type="button" ref={anchor} className="draft-mark" data-stage={stage} aria-describedby={id} popoverTarget={id}
+        aria-label={privacy ? 'About private policies' : stage + ' · ' + sources[links[0]][0]}
         onPointerEnter={event => { if (event.pointerType === 'mouse') show() }}
         onFocus={event => { if (event.target.matches(':focus-visible')) show() }}
         onClick={event => {
@@ -94,9 +122,9 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
           if (pinned.current) panel.current?.hidePopover()
           else { show(); pinned.current = true }
         }}>
-        {privacy ? <><LockKeyhole size={13} aria-hidden="true" />Private</> : <><CircleDashed size={12} aria-hidden="true" />Draft</>}
+        <Icon size={12} aria-hidden="true" />{stage}
       </button>
-      <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label={privacy ? 'Private policy' : 'Draft proposal'}
+      <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label={privacy ? 'Private policy' : stage}
         onPointerEnter={() => clearTimeout(timer.current)}
         onToggle={event => { if (event.newState === 'closed') pinned.current = false }}>
         {text}

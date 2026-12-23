@@ -111,14 +111,20 @@
 }
 
 .security-account a.implementation-open { text-decoration: none }
+.implementation-editor > .security-picker {
+  --highlight-radius: 8px;
+  border-radius: 12px;
+}
 .implementation-editor > .security-picker button {
   white-space: nowrap;
   flex-basis: auto;
   justify-content: center;
-  gap: 8px;
-  padding-block: 11px;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 13px;
 }
-.implementation-editor > .security-picker :is(img, svg) { width: 19px; height: 19px; flex: none }
+.implementation-editor > .security-picker :is(img, svg) { width: 16px; height: 16px; flex: none }
 .implementation-configuration { display: grid; align-content: start; gap: 12px }
 .key-accounts .implementation-configuration { font-size: 13px }
 .key-accounts .implementation-configuration > div.wa-field { padding: 0; background: none; border: none; gap: 0 }

@@ -1,3 +1,4 @@
+import { policyTarget } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bot, PenLine, ShieldCheck, X } from 'lucide-react'
@@ -77,7 +78,7 @@ function Review({ tx, demo, close, announce }: {
           </>}
         </dl>
         {two && !safe && (
-          <section className="private-approvals" aria-label="Private approvals">
+          <section className="private-approvals" aria-label={demo.isPrivate(policyTarget(tx)) ? 'Private approvals' : 'Approvals'}>
             <div>Approvals <span>{approvals.length} of 2</span></div>
             {approvals.map(name => <div key={name}><strong>{name}</strong>Approved</div>)}
             {approving && <label>Sign with

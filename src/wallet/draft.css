@@ -15,9 +15,10 @@
   background: linear-gradient(115deg, #9480ff24, #adb5ff0c);
   color: #cbc2ff;
   box-shadow: 0 0 14px #8362ff14, inset 0 1px #d0c7ff09;
-  width: 59px;
+  width: max-content;
+  white-space: nowrap;
   height: 21px;
-  padding: 0;
+  padding: 0 7px;
   margin: 0;
   cursor: help;
   font-family: inherit;
@@ -25,6 +26,17 @@
   font-weight: 500;
   line-height: 1;
   letter-spacing: .01em;
+}
+.wallet-frame .draft-info .draft-mark[data-stage="Available today"] {
+  color: #a0d9c4;
+  background: #7edcb40b;
+  border-color: #87dbbd33;
+  box-shadow: none;
+}
+.wallet-frame .draft-info .draft-mark[data-stage="Hegotá"] {
+  color: #b7cfff;
+  border-color: #9dbeff36;
+  background: #8eaaff14;
 }
 .wallet-frame .draft-mark svg { width: 12px; height: 12px }
 .wallet-frame .draft-mark::before { content: ''; position: absolute; inset: -5px -2px }
@@ -74,6 +86,6 @@
   text-decoration: none;
 }
 .wallet-frame .draft-info .draft-sources a:hover { text-decoration: underline }
-.wallet-frame .portfolio-panel:has(.draft-mark) {
+.wallet-frame .portfolio-panel:has(.draft-mark:not([data-stage="Available today"])) {
   background-image: radial-gradient(ellipse 340px 135px at 16% 0%, #9685ff0d, transparent);
 }

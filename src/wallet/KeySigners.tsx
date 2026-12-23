@@ -1,10 +1,11 @@
 import AddressPolicy, { PolicyDialog, PolicyId, policyIcons } from './AddressPolicy'
 import { useActiveTab } from '../DetailTabs'
 import { useSlidingHighlight } from '../useSlidingHighlight'
-import { formatThreshold, matchesPolicy, personalOptions, policyChoice, usesPrivatePolicy, validPolicyId } from './address-policies'
+import { formatThreshold, matchesPolicy, personalOptions, policyChoice, validPolicyId } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
 import { X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
+import { ownerOnlyImplementation, policyRequirements } from './policy-compatibility'
 import Draft from './Draft'
 import { targetAccount } from './implementations'
 import { accountInfo } from './accounts'
@@ -46,11 +47,11 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
               <input inputMode="numeric" maxLength={7} value={threshold} onChange={e => setThreshold(e.target.value)} />
             </label>
             {!valid && <div role="alert" className="wa-error">Enter a whole dollar amount from $1 to $1,000,000.</div>}
-            <small>Changes reset pending approvals on every chain using this policy.</small>
+            <small>This demo shares the threshold across networks using Escalating. Changing it resets their pending approvals.</small>
           </>
         ) : (
           <>
-            <small>Two guardians can help you replace a lost signer. They see the recovery request without seeing your balances.</small>
+            <small>Two guardians can help replace a lost signer. A public recovery can reveal which account they protect.</small>
             {guardians.map((name, index) => (
               <label className="wa-field" key={index}>
                 Guardian {index + 1}
@@ -74,7 +75,7 @@ export function usePolicySelection(demo: Demo, showNotes: boolean) {
   const target = demo.implementationTarget
   const [preview, choose] = useState<Choice | undefined>(showNotes && target === 'personal' ? 'Escalating' : undefined)
   const choice = preview ?? policyChoice(demo.assignments[target])
-  return { target, choice, choose, privatePolicy: usesPrivatePolicy(choice) }
+  return { target, choice, choose }
 }
 
 type Selection = ReturnType<typeof usePolicySelection>
@@ -94,7 +95,7 @@ function Assignments({ demo, choice, customId, target }: {
         <AccountMark id={id} />
         <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
         {assigned ? <small>Assigned</small> : (
-          <button className="access-stage" disabled={custom && !validPolicyId(customId)}
+          <button className="access-stage" disabled={custom ? !validPolicyId(customId) : choice !== 'Default Policy' && ownerOnlyImplementation(demo.implementations[target])}
             aria-label={'Assign to ' + accountInfo[id].name} onClick={() => setConfirm(true)}>Assign</button>
         )}
       </div>
@@ -141,6 +142,9 @@ function AccountPolicy({ demo, target, choice, choose }: {
   const threshold = formatThreshold(demo.threshold)
   const custom = choice === 'Custom'
   const escalating = choice === 'Escalating'
+  const wallet = demo.implementations[target]
+  const requirements = custom ? [] : policyRequirements(wallet, choice)
+  const recovery = wallet.extensions.includes('Social recovery')
   return (
     <>
       <PolicyTabs choice={choice} choose={choose} threshold={threshold} />
@@ -158,25 +162,27 @@ function AccountPolicy({ demo, target, choice, choose }: {
                 {escalating ? <>
                   <div className="key-signer"><span>Below {threshold}</span><small>Any signer</small></div>
                   <div className="key-signer"><span>{threshold} and up</span><small>Two signers</small></div>
-                  <small className="policy-summary">These rules apply across chains using Escalating.</small>
                 </> : <div className="key-signer"><span>All transfers</span><small>{choice === 'Vault' ? 'Two signers' : 'Owner signature'}</small></div>}
+                {requirements.length > 0 && <small className="policy-summary">{requirements.join(' ')}</small>}
               </section>
             )}
-            {escalating && <section>
+            {escalating && !ownerOnlyImplementation(wallet) && <section>
               <div className="policy-label">
                 <h3>Recovery</h3>
-                <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>
+                {recovery && <button onClick={() => edit('guardians')} aria-label="Manage guardians">Manage</button>}
               </div>
-              <div className="key-signer">
+              {recovery ? <div className="key-signer">
                 <Users size={16} />
                 <span>2 of 3 guardians<small>{demo.guardians.join(' · ')}</small></span>
-              </div>
+              </div> : <small className="policy-summary">{wallet.name === 'Safe' || wallet.name === 'Kernel'
+                ? 'Enable Social recovery in Extensions to configure guardians.'
+                : 'A compatible recovery module is required.'}</small>}
             </section>}
           </div>
           <div>
             <Assignments demo={demo} target={target} choice={choice} customId={raw.trim().toLowerCase()} />
             {target === 'personal' && escalating && <section>
-              <div className="policy-label"><h3>Private notes</h3></div>
+              <div className="policy-label"><h3>Private notes</h3><Draft topic="notes" /></div>
               <div className="key-signer">
                 <LockKeyhole size={16} />
                 <span>Use Escalating for spending<small>{demo.privateNotes.length} USDC notes on Ethereum</small></span>

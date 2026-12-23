@@ -1,4 +1,4 @@
-import { chooseFee, feeNames, networkName, owner } from './accounts'
+import { accountInfo, chooseFee, feeNames, networkName, owner } from './accounts'
 import { policyTarget } from './address-policies'
 import { units, usd, type FeeSource, type Transfer } from './wallet-data'
 import type { Demo } from './AccountMark'
@@ -22,6 +22,7 @@ const visibility = {
 export default function FeeReview({ demo, tx, source, change }: Props) {
   const options = demo.feesFor(tx)
   const fee = chooseFee(options, source)
+  const grant = fee?.source === 'covered' && demo.sponsorships.find(g => g.address === accountInfo[owner(tx)].address)
   const automatic = chooseFee(options, 'automatic')
   const privateAccount = demo.isPrivate(policyTarget(tx))
   const available: FeeSource[] = ['automatic', ...options.map(o => o.source)]
@@ -49,12 +50,16 @@ export default function FeeReview({ demo, tx, source, change }: Props) {
           : source === 'sponsor' ? 'App sponsorship is unavailable. Check your network fee preferences.'
           : (change && options.length ? 'Choose another payment method or add' : 'Add') + ' funds on ' + networkName(tx) + '.'}
       </small>}
-      {fee?.source === 'covered' && (
-        <div><span>Covered by {feeNames.covered}</span><span className="fee-value">{amount}</span></div>
+      {fee?.source === 'sponsor' && tx.kind !== 'Receive' && (
+        <small>{tx.app} covers the network fee in ETH. You owe no USDC.</small>
       )}
+      {fee?.source === 'covered' && <>
+        <div><span>Covered by {feeNames.covered}</span><span className="fee-value">{amount}</span></div>
+        {grant && <small>After this fee, {usd(Math.max(0, grant.limit - grant.spent - fee.cost))} of the {usd(grant.limit)} monthly sponsorship remains.</small>}
+      </>}
       {fee?.source === 'usdc' && <>
-        <div><span>Paymaster</span><span className="fee-value">Circle (demo)</span></div>
-        <small>Circle pays the network in ETH and charges your account in USDC on {networkName(tx)}.</small>
+        <div><span>Paymaster <Draft topic="paymaster" /></span><span className="fee-value">Circle (demo)</span></div>
+        <small>Circle pays the network fee in ETH on {networkName(tx)}. You reimburse Circle {amount}.</small>
       </>}
       {!demo.simulation && demo.ownerOnly(tx) && (
         <div><span>Approval</span><span className="fee-value">Owner signature</span></div>

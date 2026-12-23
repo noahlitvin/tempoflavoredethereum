@@ -4,6 +4,7 @@ import type { AccountId } from './wallet-data'
 export const choices = ['Default', 'Kernel', 'Safe', 'MetaMask DeleGator', 'Ambire', 'Custom'] as const
 export type Implementation = {
   name: typeof choices[number]
+  authority: 'original' | 'retired' | 'contract'
   address?: string
   extensions: string[]
 }
@@ -29,10 +30,21 @@ export function targetChain(target: Target) {
 }
 
 export const initialImplementations: Record<Target, Implementation> = {
-  personal: { name: 'Kernel', extensions: [] },
-  base: { name: 'MetaMask DeleGator', extensions: [] },
-  treasury: { name: 'Safe', extensions: [] },
-  meridian: { name: 'Kernel', extensions: [] },
+  personal: { name: 'Kernel', authority: 'retired', extensions: ['Session keys', 'Passkeys'] },
+  base: { name: 'MetaMask DeleGator', authority: 'original', extensions: [] },
+  treasury: { name: 'Safe', authority: 'contract', extensions: [] },
+  meridian: { name: 'Kernel', authority: 'contract', extensions: [] },
+}
+
+export function normalizeImplementation(target: Target, value: Implementation, previous?: Implementation): Implementation {
+  if (target === 'treasury' || target === 'meridian') {
+    return { ...initialImplementations[target], extensions: value.extensions }
+  }
+  if (previous?.authority === 'retired') return { ...value, authority: 'retired' }
+  if (value.authority === 'original' || value.authority === 'retired') return value
+  // Only legacy sessions inferred key status from the selected wallet.
+  const retired = target === 'personal' && value.name !== 'MetaMask DeleGator' && value.name !== 'Ambire'
+  return { ...value, authority: retired ? 'retired' : 'original' }
 }
 
 export function implementationName(name: Implementation['name']) {
