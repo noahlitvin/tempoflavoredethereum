@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowDownLeft, ChevronRight, Gift, X } from 'lucide-react'
+import { ArrowDownLeft, ChevronRight, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { usd, type Transfer } from './wallet-data'
 import './funding.css'
@@ -7,7 +7,6 @@ import './funding.css'
 const choices = [
   { name: 'Receive funds', icon: ArrowDownLeft, hint: 'Transfer supported assets from another wallet.' },
   { name: 'Apple Pay', icon: Apple, hint: 'Buy USDC with Apple Pay.' },
-  { name: 'Claim referral code', icon: Gift, hint: '' },
 ] as const
 type Method = typeof choices[number]['name']
 
@@ -17,25 +16,20 @@ function Apple() {
 
 type FundingProps = {
   home: boolean
-  claimed: boolean
   receive: () => void
   confirm: (tx: Transfer) => void
 }
 
-export default function Funding({ home, claimed, receive, confirm }: FundingProps) {
+export default function Funding({ home, receive, confirm }: FundingProps) {
   const popup = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
-  const [method, choose] = useState<Method>()
   const [raw, setRaw] = useState('')
-  const referral = method === 'Claim referral code'
-  const amount = referral ? 5 : Number(raw)
-  const valid = referral ? !claimed && raw.trim().toUpperCase() === 'DEMO'
-    : /^\d{1,6}(\.\d{1,2})?$/.test(raw) && amount > 0
+  const amount = Number(raw)
+  const valid = /^\d{1,6}(\.\d{1,2})?$/.test(raw) && amount > 0
 
   function start(name: Method) {
     popup.current?.hidePopover()
     if (name === 'Receive funds') return receive()
-    choose(name)
     setRaw('')
     if (!dialog.current?.open) openDialog(dialog.current)
   }
@@ -50,7 +44,7 @@ export default function Funding({ home, claimed, receive, confirm }: FundingProp
       {home && (
         <section className="portfolio-panel wallet-fund-list">
           <h2>Add funds</h2>
-          {choices.filter(item => item.hint).map(({ name, hint }) => (
+          {choices.map(({ name, hint }) => (
             <button key={name} onClick={() => start(name)}>
               <span>{name}<small>{hint}</small></span><ChevronRight size={16} />
             </button>
@@ -61,26 +55,24 @@ export default function Funding({ home, claimed, receive, confirm }: FundingProp
         onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
         <div>
           <header>
-            <h2 id="wallet-fund-title">{method}</h2>
+            <h2 id="wallet-fund-title">Apple Pay</h2>
             <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
           </header>
-          {referral && claimed ? <p>You’ve already claimed your 5 demo USDC.</p> : (
-            <form onSubmit={e => {
-              e.preventDefault()
-              if (!valid) return
-              confirm({ kind: 'Receive', symbol: 'USDC', amount, from: referral ? 'Referral code' : 'Apple Pay' })
-              dialog.current?.close()
-            }}>
-              <p>{referral ? 'Enter DEMO to claim 5 simulated USDC.'
-                : 'Preview buying USDC with Apple Pay. No payment will be taken.'}</p>
-              <label>{referral ? 'Referral code' : 'Amount in USD'}
-                <input value={raw} onChange={e => setRaw(e.target.value)} autoComplete="off"
-                  inputMode={referral ? 'text' : 'decimal'} placeholder={referral ? 'DEMO' : '0.00'} />
-              </label>
-              <button className="btn" disabled={!valid}>{referral ? 'Claim 5 USDC'
-                : valid ? 'Simulate adding ' + usd(amount) : 'Simulate deposit'}</button>
-            </form>
-          )}
+          <form onSubmit={e => {
+            e.preventDefault()
+            if (!valid) return
+            confirm({ kind: 'Receive', symbol: 'USDC', amount, from: 'Apple Pay' })
+            dialog.current?.close()
+          }}>
+            <p>Preview buying USDC with Apple Pay. No payment will be taken.</p>
+            <label>Amount in USD
+              <input value={raw} onChange={e => setRaw(e.target.value)} autoComplete="off"
+                inputMode="decimal" placeholder="0.00" />
+            </label>
+            <button className="btn" disabled={!valid}>
+              {valid ? 'Simulate adding ' + usd(amount) : 'Simulate deposit'}
+            </button>
+          </form>
         </div>
       </dialog>
     </>

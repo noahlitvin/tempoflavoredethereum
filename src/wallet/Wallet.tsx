@@ -175,8 +175,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           {total > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
         </>
       )}
-      <Funding home={view === 'home' && !total} receive={() => setReceiving('ETH')}
-        claimed={demo.activity.some(tx => tx.from === 'Referral code')} confirm={confirm} />
+      <Funding home={view === 'home' && !total} receive={() => setReceiving('ETH')} confirm={confirm} />
       {receiving && <Receive initialSymbol={receiving} onClose={() => setReceiving(undefined)}
         onSimulate={symbol => {
           setReceiving(undefined)

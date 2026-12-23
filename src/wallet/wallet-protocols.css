@@ -6,9 +6,7 @@
 .wallet-protocol-tools,
 .wallet-protocol-tools > div,
 .wallet-protocol-tools label,
-.wallet-protocol-directory button,
-.wallet-protocol-preview header,
-.wallet-protocol-prompt {
+.wallet-protocol-directory a {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -33,7 +31,8 @@
   scrollbar-width: none;
 }
 .wallet-protocol-tools button,
-.wallet-protocol-directory button {
+.wallet-protocol-directory a,
+.wallet-protocol-empty button {
   background: transparent;
   border: none;
   color: inherit;
@@ -75,6 +74,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
+@container (min-width: 846px) {
+  /* Stack Collectibles and Attestations between Derivatives and Domains. */
+  .wallet-protocol-directory:has(> :nth-child(7)) > :nth-child(4) { grid-area: 2 / 1 / 4 / 2 }
+  .wallet-protocol-directory:has(> :nth-child(7)) > :nth-child(6) { grid-area: 2 / 3 / 4 / 4 }
+}
 .wallet-protocol-directory .portfolio-panel {
   min-width: 0;
   padding: 18px;
@@ -82,16 +86,17 @@
 .wallet-protocol-directory h2 {
   padding: 0 4px 10px;
 }
-.wallet-protocol-directory button {
+.wallet-protocol-directory a {
+  text-decoration: none;
   width: 100%;
   min-height: 48px;
   text-align: left;
   padding: 6px 4px;
 }
-.wallet-protocol-directory button:hover {
+.wallet-protocol-directory a:hover {
   background: var(--surface-hover);
 }
-.wallet-protocol-directory button > svg {
+.wallet-protocol-directory a > svg {
   margin-left: auto;
   color: var(--muted);
 }
@@ -138,36 +143,6 @@
   padding: 6px 12px;
   color: var(--text);
   min-height: 32px;
-}
-.wallet-protocol-preview {
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  width: min(420px, 100% - 24px);
-  max-width: none;
-  background: var(--panel);
-  color: var(--text);
-  padding: 0;
-  font-size: 14px;
-}
-.wallet-protocol-preview::backdrop {
-  background: #08090a99;
-  backdrop-filter: blur(5px);
-}
-.wallet-protocol-preview > div {
-  padding: 22px;
-}
-.wallet-protocol-preview .icon {
-  margin-left: auto;
-  flex: none;
-}
-.wallet-protocol-preview p {
-  margin: 16px 0 24px;
-}
-.wallet-protocol-prompt {
-  margin: 8px 0 18px;
-  border-radius: 12px;
-  padding: 14px;
-  background: var(--surface);
 }
 @container (max-width: 845px) {
   .wallet-protocol-directory {
