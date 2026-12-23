@@ -1101,15 +1101,20 @@ try {
   // The standalone demo is available only by direct URL.
   await page.setViewportSize({ width: 1440, height: 1000 })
   await open('/wallet')
-  await page.getByRole('heading', { name: 'Total balance', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Wallet balance', exact: true }).waitFor()
   await save('wallet')
   await page.setViewportSize({ width: 390, height: 844 })
   await save('wallet-mobile')
-  const walletBalance = page.locator('.wallet-overview h1')
+  const walletBalance = page.locator('.wallet-total')
   const originalBalance = await walletBalance.innerText()
   for (const action of ['Send', 'Receive', 'Swap']) {
-    await page.locator('.wallet-holdings button').first().click()
-    await page.getByRole('dialog').getByRole('button', { name: action, exact: true }).click()
+    if (action === 'Receive') {
+      await button('Add funds').click()
+      await page.locator('#wallet-funding').getByRole('button', { name: 'Receive funds' }).click()
+      await button('Simulate deposit').click()
+    } else {
+      await button(action).click()
+    }
     if (action === 'Send') {
       await page.locator('#wa-recipient').fill('alice.eth')
       await page.locator('#wa-amount').fill('1000000')
@@ -1129,8 +1134,9 @@ try {
   await page.locator('.portfolio-entry').first().waitFor()
   assert.match(await page.locator('.portfolio-entry').first().innerText(), /0\.1 ETH/)
   await page.locator('.portfolio-activity a').click()
+  await button('Filter').click()
   await button('Sent').click()
-  await page.locator('.portfolio-entry').first().click()
+  await page.locator('.wallet-tx-description').first().click()
   await page.getByRole('dialog', { name: 'Sent ETH' }).getByText('alice.eth').waitFor()
   await button('Close').click()
   await button('Open menu').click()

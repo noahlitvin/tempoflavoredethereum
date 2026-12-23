@@ -42,7 +42,13 @@ At desktop widths of 1024px and above, the right side cycles through six example
 
 ## Standalone wallet preview
 
-Visit `/wallet` directly to view the [desktop](docs/screenshots/wallet.png) or [mobile](docs/screenshots/wallet-mobile.png) dashboard. The explorer and login screen have no links to it. The separate module in `src/wallet/` uses a fictional account. Its layout is based on [public screenshots of Tempo Wallet](https://headlessdomains.com/blog/how-to-use-mpp/). Send, Receive and Swap update balances and activity in the current tab. The chart totals simulated sends over seven days. Access keys and agent prompts are examples only. Log out to clear the demo. Never send funds to the example account.
+Visit `/wallet` directly to view the [desktop](docs/screenshots/wallet.png) or [mobile](docs/screenshots/wallet-mobile.png) dashboard. The explorer and login screen have no links to it. The separate module in `src/wallet/` uses a fictional account. The layout follows supplied Tempo Wallet screenshots and [an earlier public walkthrough](https://headlessdomains.com/blog/how-to-use-mpp/).
+
+- **Home** shows sample holdings, simulated daily valuations and transfers. Use Spend or Balance and the time ranges to explore the chart.
+- **Activity** filters, sorts and exports simulated transfers. **Assets** breaks down holdings and opens token actions and sample collectibles.
+- **Apps** offers a searchable directory of design previews. **Agents** copies example prompts and simulates connections, spending limits and revocation.
+- **Settings** remembers a node preference in the current tab. The wallet never calls that endpoint.
+- **Add funds** is simulated. The QR pattern is decorative and all credits and deposits are fictional. Never send funds to the example account. Log out to clear demo balances, settings and connections.
 
 ## Explorer pages
 

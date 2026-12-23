@@ -1,0 +1,206 @@
+.wallet-apps {
+  container-type: inline-size;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.app-tools,
+.app-tools > div,
+.app-tools label,
+.app-directory button,
+.app-preview header,
+.app-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-tools {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.app-tools > div,
+.app-tools label {
+  min-width: 0;
+  height: 40px;
+  background: var(--panel);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.app-tools > div {
+  gap: 2px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.app-tools button,
+.app-directory button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  letter-spacing: -.01em;
+  border-radius: 8px;
+}
+.app-tools button {
+  white-space: nowrap;
+  padding-inline: 12px;
+  height: 100%;
+  outline-offset: -2px;
+  font-size: 13px;
+}
+.app-tools button:hover,
+.app-tools button[aria-pressed="true"] {
+  color: var(--text);
+}
+.app-tools button[aria-pressed="true"] {
+  background: var(--surface-hover);
+}
+.app-tools label {
+  padding-inline: 12px;
+  gap: 8px;
+  flex: 0 0 210px;
+}
+.app-tools input {
+  color: var(--text);
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.app-tools label:focus-within {
+  border-color: var(--primary);
+}
+.app-directory {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.app-directory .portfolio-panel {
+  min-width: 0;
+  padding: 18px;
+}
+.app-directory h2 {
+  padding: 0 4px 10px;
+}
+.app-directory button {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  padding: 6px 4px;
+}
+.app-directory button:hover {
+  background: var(--surface-hover);
+}
+.app-directory button > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.app-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.app-mark svg {
+  width: 19px;
+  height: 19px;
+}
+.app-mark img {
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+.app-mark:has(img[src*="/models/"]) {
+  background: white;
+}
+.app-mark img:is([src*="/models/"], [src*="/collections/"]) {
+  filter: none;
+}
+.app-mark img[src*="/collections/"] {
+  border-radius: 10px;
+  width: 100%;
+  height: 100%;
+}
+.app-directory > :only-child {
+  grid-column: 1 / -1;
+}
+.app-directory > :only-child > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  column-gap: 24px;
+}
+.app-empty {
+  color: var(--muted);
+  text-align: center;
+}
+.app-empty button {
+  display: block;
+  width: fit-content;
+  margin: 6px auto 0;
+  padding: 6px 12px;
+  color: var(--text);
+  min-height: 32px;
+}
+.app-preview {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  width: min(420px, 100% - 24px);
+  max-width: none;
+  background: var(--panel);
+  color: var(--text);
+  padding: 0;
+  font-size: 14px;
+}
+.app-preview::backdrop {
+  background: #08090a99;
+  backdrop-filter: blur(5px);
+}
+.app-preview > div {
+  padding: 22px;
+}
+.app-preview .icon {
+  margin-left: auto;
+  flex: none;
+}
+.app-preview p {
+  margin: 16px 0 24px;
+}
+.app-prompt {
+  margin: 8px 0 18px;
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--surface);
+}
+@container (max-width: 845px) {
+  .app-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .app-tools label {
+    flex-basis: auto;
+  }
+  .app-tools input {
+    font-size: 16px;
+  }
+  .app-tools > div {
+    align-self: start;
+    max-width: 100%;
+  }
+}
+@container (max-width: 530px) {
+  .app-directory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-directory .portfolio-panel {
+    padding: 14px;
+  }
+  .app-tools {
+    margin-bottom: 16px;
+  }
+}

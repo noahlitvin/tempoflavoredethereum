@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { preload } from 'react-dom'
 import { FilePenLine, Globe } from 'lucide-react'
+import { EasMark } from './ServiceMarks'
 import DemoRoute from './DemoRoute'
 
 const items = [
@@ -149,18 +150,7 @@ function Attestations() {
           Calldata
         </span>
         <span>
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 500 500"
-            fill="currentColor"
-            fillRule="evenodd"
-            aria-hidden="true"
-          >
-            <path d="M219 31h62l135 394v45H85v-45ZM231 127h39l85 248v28H146v-28Z" />
-            <path opacity=".6" d="M231 127h39l85 248v28H146v-28ZM241 219h19l39 112v15h-97v-15Z" />
-            <path opacity=".24" d="M241 219h19l39 112v15h-97v-15Z" />
-          </svg>
+          <EasMark />
           EAS
         </span>
       </div>

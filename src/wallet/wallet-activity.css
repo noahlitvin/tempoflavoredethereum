@@ -1,0 +1,126 @@
+.portfolio-activity:not(:has(h2)) {
+  min-height: calc(100dvh - 104px);
+}
+.portfolio-activity h2 a {
+  display: inline-block;
+  color: inherit;
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+.portfolio-activity h2 a:hover { color: var(--primary-hover) }
+.wallet-activity-tools {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wallet-activity-tools button, .portfolio-activity th button, .wallet-tx-description {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  gap: 6px;
+  background: none;
+  border: none;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.wallet-activity-tools button {
+  padding: 0 16px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--surface-hover);
+}
+.wallet-activity-tools svg { width: 15px; height: 15px; stroke-width: 1.5 }
+.wallet-activity-tools button:hover:enabled { background: #3b3b3b }
+.wallet-tx-filters {
+  inset: unset;
+  margin: 0;
+  padding: 5px;
+  width: 160px;
+  color: var(--text);
+  border: 1px solid #383838;
+  border-radius: 12px;
+  background: #232323;
+  box-shadow: var(--shadow);
+}
+.wallet-tx-filters button {
+  width: 100%;
+  display: flex;
+  background: none;
+  padding-inline: 10px;
+  justify-content: space-between;
+}
+.portfolio-activity table { table-layout: fixed }
+.portfolio-activity :is(th,td) {
+  padding: 12px 0;
+  height: 48px;
+  box-shadow: none;
+}
+.portfolio-activity th { font-weight: 400 }
+.portfolio-activity th button:hover { color: var(--text) }
+.portfolio-activity th button svg { width: 12px; height: 12px }
+.portfolio-activity th:first-child { width: 11% }
+.portfolio-activity th:nth-child(2) { width: 51% }
+.portfolio-activity th:nth-child(3) { width: 20% }
+.portfolio-entry { cursor: pointer }
+.portfolio-entry time { color: var(--muted); font-size: 13px }
+.portfolio-entry:hover { background: var(--surface) }
+.wallet-tx-description { gap: 12px }
+.wallet-tx-description i, .wallet-tx-empty > svg {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: #353535;
+  border-radius: 6px;
+}
+.wallet-tx-description svg { width: 16px; height: 16px; stroke-width: 1.4 }
+.wallet-tx-party, .wallet-tx-amount {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  gap: 6px;
+}
+.wallet-tx-party > span { overflow: hidden; text-overflow: ellipsis }
+.wallet-tx-party .copy { flex: none; color: var(--text) }
+.wallet-tx-amount { justify-content: end; color: var(--text) }
+.wallet-tx-amount span span { color: var(--muted) }
+.wallet-tx-amount img { object-fit: contain; border-radius: 50% }
+.wallet-tx-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 48px 0;
+  color: var(--muted);
+}
+.wallet-tx-empty > svg { padding: 12px; border-radius: 50%; width: 48px; height: 48px }
+@media (max-width: 1150px) {
+  .portfolio-activity th:first-child { width: 15% }
+  .portfolio-activity th:nth-child(2) { width: 36% }
+  .portfolio-activity th:nth-child(3) { width: 24% }
+}
+@media (max-width: 740px) {
+  .portfolio-activity table { white-space: normal }
+  .portfolio-activity thead tr { display: flex }
+  .portfolio-activity th:first-child { width: auto; height: auto }
+  .portfolio-activity th:not(:first-child) { display: none }
+  .portfolio-activity .portfolio-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+    align-items: center;
+    font-size: 13px;
+  }
+  .portfolio-activity .portfolio-entry td { padding: 0; height: auto }
+  .portfolio-entry td:first-child { grid-area: 2 / 2; text-align: right }
+  .portfolio-entry time, .wallet-tx-party { font-size: 12px }
+  .portfolio-entry td:nth-child(2) { grid-area: 1 / 1 }
+  .portfolio-entry td:nth-child(3) { grid-area: 2 / 1; padding-left: 36px }
+  .portfolio-entry td:last-child { grid-area: 1 / 2; max-width: 36vw; overflow-wrap: anywhere }
+  .wallet-tx-description { text-align: left; gap: 8px }
+  .wallet-tx-description i { width: 28px; height: 28px; flex: none }
+  .wallet-tx-party .copy { height: 22px; width: 22px }
+  .wallet-tx-party > span { white-space: nowrap }
+}

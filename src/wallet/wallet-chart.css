@@ -1,86 +1,163 @@
-.wallet-chart {
+.portfolio-panel.wallet-chart {
+  --chart-purple: #a180f7;
   display: flex;
   flex-direction: column;
-  min-height: 340px;
+  min-height: 439px;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
 }
 .wallet-chart header {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
 }
-.wallet-chart header > div {
-  text-align: right;
-  font: 15px/22px var(--mono);
+.wallet-chart header h2 {
+  margin: 0 auto 0 0;
+  font-size: 14px;
+  font-weight: 430;
 }
-.wallet-chart header small {
-  font: 12px/18px 'Inter Variable', sans-serif;
+.wallet-chart-options {
+  --highlight-inset: 2px;
+  --highlight-color: color-mix(in srgb, var(--text) 15%, var(--surface-hover));
+  --highlight-radius: 5px;
+  position: relative;
+  display: flex;
+  background: var(--surface-hover);
+  border-radius: 7px;
+  padding: 2px;
 }
-.wallet-spending {
+.wallet-chart-options button {
+  position: relative;
+  height: 28px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: color-mix(in srgb, var(--text) 26%, var(--muted));
+  background: none;
+  border: 0;
+  border-radius: 5px;
+}
+.wallet-chart-options button:is(:hover, .active) { color: var(--text) }
+.wallet-chart-options button.active { font-weight: 510 }
+.wallet-chart-value {
+  margin-top: 16px;
+  font-size: 38px;
+  font-weight: 420;
+  line-height: 48px;
+  letter-spacing: -.046em;
+}
+.wallet-plot {
   display: grid;
   flex: 1;
   grid-template-columns: auto 1fr;
-  gap: 8px;
-  margin: 18px 0 46px;
-  color: color-mix(in srgb, var(--muted) 77%, var(--panel));
+  gap: 12px;
+  margin: 28px 0 55px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: -.01em;
 }
 .wallet-scale {
   display: flex;
   flex-direction: column;
   align-items: end;
   justify-content: space-between;
-  font: 11px/0 var(--mono);
-  min-width: 38px;
+  line-height: 0;
+  min-width: 42px;
 }
-.wallet-bars {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  background:
-    radial-gradient(circle, #ffffff14 .7px, transparent .9px) 0 0 / calc(100% / 21) 8.333%,
-    linear-gradient(#ffffff07 1px, transparent 1px) 0 0 / 100% 25%;
-  box-shadow: 0 1px #ffffff07;
-}
-.wallet-bars > div {
+.wallet-line {
+  --guide: repeating-linear-gradient(to right, #ffffff1a 0 3px, transparent 3px 6px);
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  cursor: help;
+  background-image: var(--guide), var(--guide), var(--guide);
+  background-size: 100% 1px;
+  background-position: left top, left center, left bottom;
+  background-repeat: no-repeat;
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.wallet-bars i {
-  width: 50%;
-  max-width: 36px;
-  min-height: 4px;
-  background: color-mix(in srgb, var(--muted) 14%, var(--panel));
-  border-radius: 5px 5px 0 0;
-}
-.wallet-bars > div:last-child {
-  color: var(--text);
-}
-.wallet-bars > div:last-child i {
-  background: color-mix(in srgb, var(--primary) 68%, var(--panel));
-}
-.wallet-bars > div:is(:hover, :focus-visible) i {
-  filter: brightness(1.4);
-}
-.wallet-bars span, .wallet-bars small {
+.wallet-line svg {
+  width: 100%;
+  height: 100%;
   position: absolute;
-  top: calc(100% + 8px);
+  inset: 0;
+  overflow: visible;
+  stroke: var(--chart-purple);
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wallet-chart-rule {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--muted);
+  pointer-events: none;
+}
+.wallet-chart-rule i, .wallet-chart-rule span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.wallet-chart-rule i {
+  margin-top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chart-purple);
+}
+.wallet-chart-rule span {
+  bottom: calc(100% + 3px);
+  white-space: nowrap;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 6px;
+  padding: 2px 5px;
+}
+.wallet-chart-dates {
+  position: absolute;
+  inset: calc(100% + 12px) 0 auto;
+  display: flex;
+  justify-content: space-between;
+}
+.wallet-chart-dates, .wallet-chart-stats {
+  color: color-mix(in srgb, var(--text) 18%, var(--muted));
+}
+.wallet-chart-stats {
+  display: flex;
+  gap: 16px;
   font-size: 12px;
   line-height: 16px;
-  white-space: nowrap;
 }
-.wallet-bars > div small {
-  top: calc(100% + 29px);
-  font: 11px/16px var(--mono);
-  color: color-mix(in srgb, var(--muted) 77%, var(--panel));
+.wallet-chart-stats span { display: flex; align-items: center; gap: 6px }
+.wallet-chart-stats b { font-weight: 400 }
+.wallet-chart-stats span:first-child::before {
+  content: '';
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--chart-purple);
+  border-radius: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .wallet-bars i {
-    transition: height 240ms ease-out, filter 140ms;
-    animation: wallet-bars-in 340ms ease-out;
-    transform-origin: bottom;
-  }
+  .wallet-line svg { animation: wallet-line-in 260ms ease-out }
 }
-@keyframes wallet-bars-in {
-  from { transform: scaleY(.2); opacity: .2; }
+@keyframes wallet-line-in {
+  from { opacity: 0; transform: translateY(4px) }
+}
+@container (max-width: 460px) {
+  .wallet-chart-options button { padding-inline: 8px }
+  .wallet-chart-stats { justify-content: space-between; gap: 6px }
+  .wallet-chart-stats span { flex-direction: column; gap: 2px; align-items: start }
+  .wallet-chart-stats span:first-child::before { display: none }
+  .wallet-chart-stats b { color: var(--text) }
+}
+@container (max-width: 352px) {
+  .wallet-chart header { flex-wrap: wrap; justify-content: space-between; gap: 8px 2px }
+  .wallet-chart header h2 { width: 100% }
+  .wallet-chart-options button { padding-inline: clamp(4px, 2.5cqw, 9px) }
+  .wallet-chart-value { font-size: 32px; margin-top: 8px }
+  .wallet-chart-dates span:nth-child(even) { display: none }
+  .wallet-chart-stats { font-size: 11px }
 }

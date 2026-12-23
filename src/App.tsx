@@ -29,7 +29,7 @@ export default function App() {
     const title = segment === 'login' ? 'Log in' : segment
     document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
-  if (/^\/wallet(\/(balances|activity|collectibles|keys))?\/?$/.test(pathname)) {
+  if (/^\/wallet(\/(activity|assets(\/collectibles)?|apps|agents|settings|balances|collectibles|keys))?\/?$/.test(pathname)) {
     return <Suspense fallback={null}><WalletApp /></Suspense>
   }
   return (

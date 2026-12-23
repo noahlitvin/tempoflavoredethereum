@@ -10,7 +10,7 @@ export type Asset = {
 export type Transfer =
   | { kind: 'Send'; symbol: string; amount: number; recipient: string }
   | { kind: 'Swap'; symbol: string; amount: number; toSymbol: string; toAmount: number }
-  | { kind: 'Receive'; symbol: string; amount: number }
+  | { kind: 'Receive'; symbol: string; amount: number; from?: string }
 
 export const accountName = 'atlas.eth'
 export const accountAddress = '0x7b18a35c5c5be9a92d94432e43db410ad012c97e'
@@ -38,10 +38,12 @@ export function sampleActivity(): Entry[] {
     { kind: 'Send', symbol: 'USDC', amount: 125, recipient: 'bob.eth', time: ago(242) },
     { kind: 'Receive', symbol: 'UNI', amount: 83, from: 'charlie.eth', time: ago(1650) },
     { kind: 'Send', symbol: 'USDC', amount: 79, recipient: 'charlie.eth', time: ago(2700) },
-    { kind: 'Swap', symbol: 'ETH', amount: 1, toSymbol: 'wstETH', toAmount: 0.82, time: ago(2947) },
-    { kind: 'Receive', symbol: 'AAVE', amount: 6.1, from: 'lucy.eth', time: ago(4380) },
-    { kind: 'Send', symbol: 'USDC', amount: 28, recipient: 'lucy.eth', time: ago(5600) },
-    { kind: 'Receive', symbol: 'USDC', amount: 6920.12, from: 'daniel.eth', time: ago(7200) },
-    { kind: 'Receive', symbol: 'ETH', amount: 5.579, from: 'alice.eth', time: ago(10800) },
+    { kind: 'Swap', symbol: 'ETH', amount: 1, toSymbol: 'wstETH', toAmount: 0.82, time: ago(5 * 1440) },
+    { kind: 'Receive', symbol: 'AAVE', amount: 6.1, from: 'lucy.eth', time: ago(7 * 1440) },
+    { kind: 'Send', symbol: 'USDC', amount: 28, recipient: 'lucy.eth', time: ago(9 * 1440) },
+    { kind: 'Send', symbol: 'USDC', amount: 250, recipient: 'alice.eth', time: ago(13 * 1440) },
+    { kind: 'Send', symbol: 'USDC', amount: 125, recipient: 'bob.eth', time: ago(19 * 1440) },
+    { kind: 'Receive', symbol: 'USDC', amount: 7295.12, from: 'daniel.eth', time: ago(24 * 1440) },
+    { kind: 'Receive', symbol: 'ETH', amount: 5.579, from: 'alice.eth', time: ago(365 * 1440) },
   ]
 }

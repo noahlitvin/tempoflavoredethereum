@@ -1,10 +1,26 @@
-.access-card {
-  margin-top: 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 13px;
+.access-list {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.portfolio-panel.access-card {
+  padding: 0;
+  margin: 0;
+  list-style: none;
   font-size: 14px;
 }
+.access-another {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.access-another:hover { background: var(--surface-hover) }
 .access-row,
 .access-actions {
   display: flex;
@@ -27,8 +43,7 @@
   font-size: 13px;
 }
 .access-status,
-.access-actions,
-.access-row > button {
+.access-actions {
   margin-left: auto;
 }
 .access-limit {
@@ -51,7 +66,7 @@
   color: var(--bg);
 }
 .access-row .access-revoke,
-.access-row small {
+.access-row label small {
   color: var(--danger);
 }
 .access-row label {
@@ -70,9 +85,12 @@
     padding: 16px;
   }
   .access-actions,
-  .access-row label,
-  .access-row > button {
+  .access-row label {
     width: 100%;
+  }
+  .access-row time {
+    width: 100%;
+    padding-left: 29px;
   }
   .access-actions {
     margin-top: 6px;

@@ -77,7 +77,7 @@ export function State({ error, retry }: { error: string; retry: () => void }) {
     </div>
   )
 }
-export function Copy({ value }: { value: string }) {
+export function Copy({ value, label }: { value: string; label?: string }) {
   const [done, mark] = useState(false)
   return (
     <button
@@ -96,6 +96,7 @@ export function Copy({ value }: { value: string }) {
         }
       }}
     >
+      {label}
       {done ? <Check size={14} /> : <CopyIcon size={14} />}
     </button>
   )

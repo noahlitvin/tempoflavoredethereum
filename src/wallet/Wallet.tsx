@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, SendHorizontal, ArrowDown, ScanLine } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
-import { accountAddress, units, usd, type Asset, type Entry, type Transfer } from './wallet-data'
+import { accountAddress, units, usd, type Asset, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
+import WalletSettings from './WalletSettings'
+import WalletApps from './WalletApps'
+import Funding from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
 import AccessKeys from './AccessKeys'
+import Holdings from './Holdings'
+import WalletActivity from './WalletActivity'
+import Receive from './Receive'
 import AgentServices from './AgentServices'
 
 type Demo = ReturnType<typeof useDemoWallet>
@@ -52,81 +58,17 @@ function Detail({ title, close, children }: { title: string; close: () => void; 
   )
 }
 
-function timeLabel(time: number) {
-  const minutes = Math.floor((Date.now() - time) / 60000)
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return minutes + 'm ago'
-  if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago'
-  return new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
-function activityText(tx: Entry) {
-  if (tx.kind === 'Swap') return tx.symbol + ' → ' + tx.toSymbol
-  if (tx.kind === 'Receive') return tx.from ? 'From ' + tx.from : 'Demo deposit'
-  return 'To ' + (tx.recipient.startsWith('0x') ? shorten(tx.recipient) : tx.recipient)
-}
-
 function shorten(address: string) {
   return address.slice(0, 6) + '…' + address.slice(-4)
-}
-
-function ActivityList({ entries, compact }: { entries: Entry[]; compact?: boolean }) {
-  const [filter, setFilter] = useState<Action | 'All'>('All')
-  const [detail, setDetail] = useState<Entry>()
-  const filtered = filter === 'All' ? entries : entries.filter(tx => tx.kind === filter)
-  return (
-    <section className="portfolio-activity">
-      {compact ? (
-        <header><h2>Recent activity</h2><Link to="/wallet/activity">View all <ChevronRight /></Link></header>
-      ) : (
-        <header>
-          <h1>Activity</h1>
-          <div className="tabs" role="group" aria-label="Activity type">
-            {(['All', ...kinds] as const).map(k => (
-              <button key={k} className={filter === k ? 'active' : ''} aria-pressed={filter === k}
-                onClick={() => setFilter(k)}>{k === 'All' ? k : labels[k]}</button>
-            ))}
-          </div>
-        </header>
-      )}
-      {(compact ? filtered.slice(0, 4) : filtered).map((tx, i) => {
-        const Icon = actions[tx.kind]
-        return (
-          <button className="portfolio-entry" key={tx.time + '-' + i} onClick={() => setDetail(tx)}>
-            <i><Icon size={16} /></i>
-            <span>{labels[tx.kind]}<small>{activityText(tx)}</small></span>
-            <span>
-              <span className={tx.kind === 'Receive' ? 'positive' : ''}>
-                {tx.kind === 'Receive' ? '+' : tx.kind === 'Send' ? '−' : ''}{units(tx.amount)} {tx.symbol}
-              </span>
-              <small>{timeLabel(tx.time)}</small>
-            </span>
-          </button>
-        )
-      })}
-      {detail && (
-        <Detail title={labels[detail.kind] + ' ' + detail.symbol} close={() => setDetail(undefined)}>
-          <dl>
-            <dt>Amount</dt><dd>{units(detail.amount)} {detail.symbol}</dd>
-            {detail.kind === 'Swap' ? <><dt>Received</dt><dd>{units(detail.toAmount)} {detail.toSymbol}</dd></>
-              : detail.kind === 'Send' ? <><dt>To</dt><dd>{detail.recipient}</dd></>
-              : <><dt>From</dt><dd>{detail.from ?? 'Demo deposit'}</dd></>}
-            <dt>Date</dt><dd>{new Date(detail.time).toLocaleString()}</dd>
-            <dt>Status</dt><dd>Simulated</dd>
-          </dl>
-        </Detail>
-      )}
-    </section>
-  )
 }
 
 function Collectibles({ compact }: { compact?: boolean }) {
   const [selected, select] = useState<string[]>()
   return (
-    <section className="portfolio-art">
+    <section className="portfolio-art portfolio-panel">
       {compact
-        ? <header><h2>Collectibles</h2><Link to="/wallet/collectibles">View all <ChevronRight /></Link></header>
-        : <header><h1>Collectibles</h1><small>Demo collection</small></header>}
+        ? <header><h2>Collectibles</h2><Link to="/wallet/assets/collectibles">View all <ChevronRight /></Link></header>
+        : <header><h2>Collectibles</h2><small>Demo collection</small></header>}
       <div>
         {art.slice(0, compact ? 4 : art.length).map(([slug, name]) => (
           <button key={slug} onClick={() => select([slug, name])}>
@@ -148,9 +90,10 @@ function Change({ value }: { value: number }) {
   </span>
 }
 
-export default function Wallet({ demo, view }: { demo: Demo; view?: string }) {
+export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const [selected, select] = useState<Asset>()
   const [action, setAction] = useState<{ kind: Action; symbol?: string }>()
+  const [receiving, setReceiving] = useState<string>()
   const [message, announce] = useState('')
   useEffect(() => {
     if (!message) return
@@ -166,79 +109,64 @@ export default function Wallet({ demo, view }: { demo: Demo; view?: string }) {
 
   const value = (a: Asset) => a.price * a.amount
   const assets = [...demo.assets].sort((a, b) => value(b) - value(a))
-  const total = assets.reduce((sum, asset) => sum + value(asset), 0)
-  function deposit(symbol: string) {
-    document.getElementById('wallet-funding')?.hidePopover()
-    setAction({ kind: 'Receive', symbol })
+  const holdings = assets.reduce((sum, asset) => sum + value(asset), 0)
+  const credits = demo.activity.reduce((sum, tx) => tx.symbol === 'MACH' ? sum + tx.amount : sum, 0)
+  const total = holdings + credits
+  const [hidden, hide] = useState(false)
+  const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
+  const [history, showHistory] = useState(false)
+  const holdingsProps = {
+    assets, credits, total, hidden,
+    toggle: () => hide(!hidden),
+    inspect: select,
+    start: (kind: 'Send' | 'Swap', symbol: string) => setAction({ kind, symbol }),
   }
 
   return (
     <main id="explorer-content" className="portfolio">
-      {view === 'activity' ? <ActivityList entries={demo.activity} />
-        : view === 'collectibles' ? <Collectibles />
-        : view === 'keys' ? <AccessKeys />
-        : view === 'balances' ? (
-          <div className="wallet-all-assets">
-          <section className="portfolio-assets">
-            <header><h1>Balances</h1></header>
-            <ActionButtons start={kind => setAction({ kind })} />
-            <div className="portfolio-columns">
-              <span>Token</span><span>Price</span><span>24h</span><span>Balance</span><span>Value</span>
-            </div>
-            {assets.map(asset => (
-              <button key={asset.symbol} className="portfolio-columns" onClick={() => select(asset)}>
-                <span><img src={asset.icon} alt="" />
-                  <span>{asset.name}<small>{asset.symbol}</small></span>
-                </span>
-                <span>{usd(asset.price)}</span>
-                <Change value={asset.change} />
-                <span>{units(asset.amount)}</span>
-                <span>{usd(value(asset))}<small>{units(asset.amount)} {asset.symbol}</small></span>
-              </button>
-            ))}
-          </section>
-            <Collectibles compact />
+      <header className="wallet-overview">
+        <h1>{title}</h1>
+        <Copy value={accountAddress} label={shorten(accountAddress)} />
+        <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
+        <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
+        <button className="wallet-add" popoverTarget="wallet-funding"><Plus />Add funds</button>
+      </header>
+      {view === 'activity' && <WalletActivity entries={demo.activity} />}
+      {view === 'collectibles' && <Collectibles />}
+      {view === 'settings' && <WalletSettings />}
+      {view === 'apps' && <WalletApps />}
+      {view === 'agents' && (
+        <>
+          <div className="wallet-agent-tabs" role="group" aria-label="Agent connections">
+            <button aria-pressed={!history} onClick={() => showHistory(false)}>Active</button>
+            <button aria-pressed={history} onClick={() => showHistory(true)}>History</button>
           </div>
-        ) : (
-          <>
-            <header className="wallet-overview">
-              <h1 aria-label="Total balance">{usd(total)}</h1>
-              <div className="wallet-address">
-                <img src="/brand/eth.svg" width="14" height="21" alt="" />
-                {shorten(accountAddress)} <Copy value={accountAddress} />
-                <button aria-label="Receive" data-tooltip="Receive" onClick={() => deposit('ETH')}><ScanLine size={17} /></button>
-              </div>
-              <button className="wallet-add" popoverTarget="wallet-funding">Add funds</button>
-              <div id="wallet-funding" popover="auto">
-                {['USDC', 'ETH'].map(symbol => (
-                  <button key={symbol} onClick={() => deposit(symbol)}>
-                    <ArrowDown size={18} />
-                    <span>Deposit {symbol}<small>Simulate receiving {symbol}</small></span>
-                  </button>
-                ))}
-              </div>
-            </header>
-            <div className="portfolio-grid">
-              <section className="portfolio-panel wallet-holdings">
-                <header><h2>Balances</h2><Link to="/wallet/balances">View all</Link></header>
-                {assets.map(asset => (
-                  <div key={asset.symbol}>
-                    <button onClick={() => select(asset)}>
-                      <img src={asset.icon} alt="" />
-                      {asset.name}
-                      <span>{units(asset.amount)} {asset.symbol}</span>
-                    </button>
-                    <button aria-label={'Send ' + asset.symbol} data-tooltip={'Send ' + asset.symbol}
-                      onClick={() => setAction({ kind: 'Send', symbol: asset.symbol })}><SendHorizontal size={15} /></button>
-                  </div>
-                ))}
-              </section>
-              <WalletChart entries={demo.activity} />
-            </div>
-            <AgentServices />
-            <ActivityList entries={demo.activity} compact />
-          </>
-        )}
+          <AccessKeys history={history} />
+          {!history && <AgentServices />}
+        </>
+      )}
+      {view === 'assets' && (
+        <>
+          <Holdings {...holdingsProps} />
+          <Collectibles compact />
+        </>
+      )}
+      {view === 'home' && (
+        <>
+          <div className="portfolio-grid">
+            <Holdings {...holdingsProps} home />
+            <WalletChart entries={demo.activity} total={total} hidden={hidden} />
+          </div>
+          {total > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
+        </>
+      )}
+      <Funding home={view === 'home' && !total} receive={() => setReceiving('ETH')}
+        claimed={demo.activity.some(tx => tx.from === 'Referral code')} confirm={confirm} />
+      {receiving && <Receive initialSymbol={receiving} onClose={() => setReceiving(undefined)}
+        onSimulate={symbol => {
+          setReceiving(undefined)
+          setAction({ kind: 'Receive', symbol })
+        }} />}
       {selected && <Detail title={selected.name} close={() => select(undefined)}>
         <dl>
           <dt>Balance</dt><dd>{units(selected.amount)} {selected.symbol}</dd>
@@ -247,7 +175,8 @@ export default function Wallet({ demo, view }: { demo: Demo; view?: string }) {
           <dt>24h change</dt><dd><Change value={selected.change} /></dd>
         </dl>
         <ActionButtons start={kind => {
-          setAction({ kind, symbol: selected.symbol })
+          if (kind === 'Receive') setReceiving(selected.symbol)
+          else setAction({ kind, symbol: selected.symbol })
           select(undefined)
         }} />
       </Detail>}
