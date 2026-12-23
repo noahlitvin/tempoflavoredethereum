@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { Layers, ChevronsUpDown, Clock, Compass, House, KeyRound, LogOut, Menu, Settings, UserRound, Wallet, X } from 'lucide-react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, House, KeyRound, LogOut, Menu, Settings, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
+import AccountMark, { shortAccount, type Demo } from './AccountMark'
 import './wallet-sidebar.css'
 
 const pages = [
@@ -24,7 +25,46 @@ function WalletLogo() {
   )
 }
 
-export default function WalletSidebar({ logout, staged }: { logout: () => void; staged: number }) {
+function AccountSwitcher({ demo }: { demo: Demo }) {
+  const list = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const selected = demo.accounts.find(account => account.id === demo.scope)
+  function choose(id: Demo['scope']) {
+    list.current?.hidePopover()
+    if (id === demo.scope) return
+    demo.selectAccount(id)
+    if (pathname.startsWith('/terminal/protocols/')) navigate('/terminal/protocols')
+    if (pathname.startsWith('/terminal/assets/')) navigate('/terminal/assets')
+  }
+
+  return (
+    <>
+      <button className="wallet-account-switch" popoverTarget="wallet-account-list"
+        aria-label="Switch account" aria-description={selected?.name ?? 'All accounts'}>
+        <AccountMark id={demo.scope} />
+        <span>{selected?.name ?? 'All accounts'}</span>
+        <ChevronDown size={15} />
+      </button>
+      <div id="wallet-account-list" role="group" aria-label="Accounts" popover="auto" ref={list}>
+        <button aria-pressed={!selected} onClick={() => choose('all')}>
+          <AccountMark id="all" />
+          All accounts
+          {!selected && <Check size={16} />}
+        </button>
+        {demo.accounts.map(({ id, name, address }) => (
+          <button key={id} onClick={() => choose(id)} aria-pressed={id === demo.scope} aria-label={name}>
+            <AccountMark id={id} />
+            <span>{name}<small>{shortAccount(address)}</small></span>
+            {id === demo.scope && <Check size={16} />}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+export default function WalletSidebar({ logout, staged, demo }: { logout: () => void; staged: number; demo: Demo }) {
   const mobile = useMedia('(max-width: 940px)')
   const drawer = useRef<HTMLDialogElement>(null)
   const [showTip, setShowTip] = useState(true)
@@ -38,6 +78,7 @@ export default function WalletSidebar({ logout, staged }: { logout: () => void; 
           <button aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={20} /></button>
         )}
       </header>
+      {!mobile && <AccountSwitcher demo={demo} />}
       <nav aria-label="Wallet">
         {pages.map(({ label, icon: Icon, path }) => (
           <NavLink key={path} to={path} end={path === '/terminal'}
@@ -48,10 +89,12 @@ export default function WalletSidebar({ logout, staged }: { logout: () => void; 
           </NavLink>
         ))}
       </nav>
-      {showTip && (
+      {showTip && (demo.scope === 'all' || demo.scope === 'personal') && (
         <div className="wallet-agent-tip">
-          <strong>Let your agent pay</strong>
-          <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
+          <div className="wallet-tip-heading">
+            <strong>Let your agent pay</strong>
+            <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
+          </div>
           <p>Connect Claude, Codex or Cursor to pay within limits you approve.</p>
           <Link to="/terminal/keys?connect=1">New key</Link>
         </div>
@@ -84,6 +127,7 @@ export default function WalletSidebar({ logout, staged }: { logout: () => void; 
     <>
       <header className="wallet-mobile-bar">
         <WalletLogo />
+        <AccountSwitcher demo={demo} />
         <button aria-label="Open menu" onClick={() => openDialog(drawer.current)}><Menu size={21} /></button>
       </header>
       <dialog className="wallet-menu-dialog" aria-label="Wallet navigation" ref={drawer}

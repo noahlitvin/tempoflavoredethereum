@@ -1102,7 +1102,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await save('wallet-mobile')
   const walletBalance = page.locator('.wallet-total')
-  const originalBalance = await walletBalance.innerText()
+  const balance = async () => Number((await walletBalance.innerText()).replace(/[$,]/g, ''))
+  const originalBalance = await balance()
   for (const action of ['Send', 'Receive', 'Swap']) {
     if (action === 'Receive') {
       await button('Add funds').click()
@@ -1119,9 +1120,10 @@ try {
     await page.locator('#wa-amount').fill('0.1')
     await button('Review').click()
     await button('Simulate ' + action.toLowerCase()).click()
-    await page.locator('.wallet-action').waitFor({ state: 'detached' })
-    if (action === 'Send') assert.notEqual(await walletBalance.innerText(), originalBalance)
-    else assert.equal(await walletBalance.innerText(), originalBalance)
+    await page.locator('.wallet-action[open]').waitFor({ state: 'detached' })
+    // Automatic uses the fee account for the send and swap. Receiving is free.
+    const expectedCost = action === 'Send' ? 321.689 + 0.04 : action === 'Swap' ? 0.16 : 0.04
+    assert.ok(Math.abs(originalBalance - await balance() - expectedCost) < 0.011)
   }
   await open('/')
   await button('Explorer').waitFor()

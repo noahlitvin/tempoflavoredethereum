@@ -1,0 +1,32 @@
+.fee-review {
+  display: grid;
+  gap: 9px;
+  margin: 8px 4px;
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.fee-review > div, .wa-network {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.fee-review span { color: var(--text); text-align: right }
+.fee-review small { line-height: 1.45; font-size: 12px; margin: 0 }
+.wa-network { color: var(--muted); margin: 0 4px 6px }
+.fee-review select, .wa-network select, .wallet-settings select {
+  color: var(--text);
+  background: var(--surface-hover);
+  border: none;
+  border-radius: 8px;
+  max-width: 72%;
+  cursor: pointer;
+  font: inherit;
+  padding: 7px 9px;
+}
+.wallet-settings select { max-width: 100%; font-size: 13px }
+@media (max-width: 530px) {
+  .wallet-settings dl > div:has(select) { flex-wrap: wrap }
+  .fee-review { font-size: 12px }
+}

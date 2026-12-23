@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownUp, Check, MessageCircle } from 'lucide-react'
 import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
-import { tokens, units } from './wallet-data'
+import FeeReview from './FeeReview'
+import { owner } from './accounts'
+import { tokens, units, type Transfer } from './wallet-data'
 import './swap-preview.css'
 
 type Demo = ReturnType<typeof useDemoWallet>
@@ -10,10 +12,11 @@ type Symbol = 'ETH' | 'USDC'
 export type SwapRequest = { sell: Symbol; amount: number }
 
 function alreadyStaged(demo: Demo, sell: Symbol, amount: number) {
-  return demo.staged.some(tx => tx.kind === 'Swap' && tx.symbol === sell && tx.amount === amount)
+  return demo.staged.some(tx => owner(tx) === demo.accountId && tx.kind === 'Swap' && tx.symbol === sell && tx.amount === amount)
 }
 
 export function StageSwap({ demo, sell, amount }: SwapRequest & { demo: Demo }) {
+  if (demo.accountId === 'meridian') return <span>Switch accounts to propose a swap.</span>
   return alreadyStaged(demo, sell, amount) ? (
     <Link className="stage-swap" to="/terminal/activity?proposed=1"><Check size={15} />View proposal</Link>
   ) : (
@@ -42,13 +45,15 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
   const funded = amount <= (demo.assets.find(asset => asset.symbol === sell)?.amount ?? 0)
   const pending = alreadyStaged(demo, sell, amount)
 
+  const [source, change] = useState(demo.defaultPayer(demo.accountId))
+  const tx: Transfer = {
+    kind: 'Swap', app: 'CoW Swap', symbol: sell, amount, account: demo.accountId,
+    toSymbol: buy, toAmount: Number(received.toFixed(8)),
+  }
+  const safe = demo.accountId === 'treasury'
+
   function submit() {
-    if (!valid || !funded || pending) return
-    demo.confirm({
-      kind: 'Swap', app: 'CoW Swap', symbol: sell, amount,
-      toSymbol: buy, toAmount: Number(received.toFixed(8)),
-    })
-    setSubmitted(true)
+    if (valid && funded && !pending && demo.confirm(tx, source)) setSubmitted(true)
   }
 
   function reverse() {
@@ -87,19 +92,20 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
         <span>Simulated quote</span>
         <span>1 ETH = {units(swapRate)} USDC</span>
       </div>
+      {review && funded && !submitted && !pending && <FeeReview demo={demo} tx={tx} source={source} change={change} />}
       {review && <p role="status">
-        {submitted ? 'Swap completed in your demo account.'
+        {submitted && safe ? 'Sent for approval.' : submitted ? 'Swap completed in your demo account.'
           : pending ? 'This swap is already awaiting your signature.'
           : !funded ? 'Insufficient ' + sell + ' balance.'
-          : 'This preview excludes fees. No order will be placed.'}
+          : demo.account.name + ' · Ethereum Mainnet · Demo only'}
       </p>}
       <div className="swap-preview-actions">
         <button type="button" disabled={!valid} onClick={() => { setReview(!review); setSubmitted(false) }}>
           {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
         </button>
-        {review && (submitted ? <Link to="/terminal/activity">View history</Link>
+        {review && (submitted && !safe ? <Link to="/terminal/activity">View history</Link>
           : pending ? <Link to="/terminal/activity?proposed=1">View proposal</Link>
-          : <button type="button" disabled={!funded} onClick={submit}>Simulate swap</button>)}
+          : <button type="button" disabled={!funded || !demo.payerFor(tx, source)} onClick={submit}>{safe ? 'Propose swap' : 'Simulate swap'}</button>)}
       </div>
       {!submitted && <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid
         ? 'How would a CoW Swap auction handle my swap of ' + units(amount) + ' ' + sell + ' for ' + buy + '?'

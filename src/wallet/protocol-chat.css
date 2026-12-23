@@ -7,7 +7,7 @@
   padding: 20px var(--wallet-gap) 70px;
   overflow: auto;
 }
-:where(.protocol-chat) button, .chat-toolbar a {
+:where(.protocol-chat) button, .chat-toolbar > a {
   background: transparent;
   border: 0;
   padding: 0;
@@ -29,8 +29,8 @@
   flex: none;
   margin-bottom: 14px;
 }
-.chat-toolbar a { color: var(--muted); height: 36px }
-.chat-toolbar a:hover { color: var(--text) }
+.chat-toolbar > a { color: var(--muted); height: 36px }
+.chat-toolbar > a:hover { color: var(--text) }
 .chat-toolbar h1 {
   font-weight: 500;
   font-size: 15px;
@@ -45,16 +45,8 @@
   margin-right: 9px;
 }
 .chat-tools { margin-left: auto; gap: 16px }
-.chat-budget {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: help;
-  white-space: nowrap;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.chat-budget span span { color: var(--muted) }
+.chat-budget { font-variant-numeric: tabular-nums }
+.chat-budget span { color: var(--muted) }
 .chat-tools > button, .chat-toolbar .chat-reset {
   font-size: 13px;
   background: #252525;
@@ -288,7 +280,6 @@
   .chat-toolbar h1 { flex: 1; font-size: 14px }
   .chat-toolbar .chat-reset { margin-left: auto }
   .chat-tools { order: 1; flex-basis: 100%; gap: 6px; justify-content: space-between }
-  .chat-budget { font-size: 12px; gap: 4px }
   .chat-tools > button { font-size: 12px; height: 36px; padding: 0 9px; gap: 5px }
   .chat-model span { padding-right: 7px; margin-right: 2px }
   .chat-popup { top: 140px }
@@ -308,11 +299,11 @@
   .chat-model span { display: none }
   .chat-tools > button { padding-inline: 6px }
   .chat-toolbar .chat-skill { font-size: 12px; padding-inline: 3px; gap: 4px }
-  .protocol-chat:not(.chat-empty) .chat-toolbar a { font-size: 0; gap: 0; width: 28px }
+  .protocol-chat:not(.chat-empty) .chat-toolbar > a { font-size: 0; gap: 0; width: 28px }
   .chat-toolbar h1::before { display: none }
 }
 @media (max-width: 350px) {
-  .chat-tools > button, .chat-budget { font-size: 11px }
+  .chat-tools > button { font-size: 11px }
 }
 .chat-workspace {
   flex: 1;

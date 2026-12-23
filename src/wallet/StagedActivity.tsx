@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bot, PenLine, X } from 'lucide-react'
+import { Bot, PenLine, ShieldCheck, X } from 'lucide-react'
 import { CowMark } from '../ServiceMarks'
 import { openDialog } from '../openDialog'
 import { timeLabel } from './WalletActivity'
-import { accountName, tokens, units } from './wallet-data'
+import FeeReview from './FeeReview'
+import { accountInfo, owner, networkName } from './accounts'
+import { tokens, units } from './wallet-data'
 import type { StagedTransfer, useDemoWallet } from './useDemoWallet'
 import './staged-activity.css'
 
@@ -33,12 +35,18 @@ function Review({ tx, demo, close, announce }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(ref.current), [])
-  const error = demo.stagedError(tx.id)
+  const [source, change] = useState(tx.source ?? demo.defaultPayer(owner(tx)))
+  const error = demo.stagedError(tx.id, source)
+  const approvals = tx.approvals ?? []
+  const safe = owner(tx) === 'treasury'
+  const approving = safe && approvals.length < 2
+  const action = !safe ? 'Sign' : !approving ? 'Execute' : approvals.includes('You') ? 'Simulate Alice' : 'Approve'
 
   function decide(sign: boolean) {
-    const done = sign ? demo.signStaged(tx.id) : demo.rejectStaged(tx.id)
+    const done = sign ? demo.signStaged(tx.id, source) : demo.rejectStaged(tx.id)
+    if (done && sign && approving) return
     close()
-    announce(!done ? 'Request unavailable' : sign ? 'Signed in demo account' : 'Request rejected')
+    announce(!done ? 'Request unavailable' : sign ? 'Executed in demo account' : 'Request rejected')
   }
 
   return (
@@ -56,15 +64,20 @@ function Review({ tx, demo, close, announce }: {
           : <div className="wa-field">To<strong>{tx.recipient}</strong></div>}
         <dl>
           <dt>Prepared by</dt><dd>{tx.app}</dd>
-          <dt>Account</dt><dd>{accountName}</dd>
-          <dt>Network</dt><dd>Ethereum Mainnet</dd>
+          <dt>Account</dt><dd>{accountInfo[owner(tx)].name}</dd>
+          <dt>Network</dt><dd>{networkName(tx)}</dd>
+          {safe && <>
+            <dt>Approvals</dt><dd>{approvals.length} of 2</dd>
+            <dt>Owners</dt><dd>{['You', 'Alice', 'Bob'].map(name => (approvals.includes(name) ? '✓ ' : '') + name).join(' · ')}</dd>
+          </>}
         </dl>
+        <FeeReview demo={demo} tx={tx} source={source} change={approvals.length ? undefined : change} />
         {error
           ? <div role="alert" className="wa-error">{error}</div>
-          : <small>Signing updates only your demo balance and history.</small>}
+          : <small>{safe ? 'Approvals lock the fee payer. Execution updates demo balances.' : 'Signing updates only your demo balance and history.'}</small>}
         <footer>
           <button type="button" className="btn" onClick={() => decide(false)}>Reject</button>
-          <button type="submit" className="btn wa-submit" disabled={!!error}><PenLine size={15} />Sign</button>
+          <button type="submit" className="btn wa-submit" disabled={!!error}><PenLine size={15} />{action}</button>
         </footer>
       </form>
     </dialog>
@@ -84,19 +97,21 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
 
   return (
     <section className="portfolio-panel staged-panel">
-      <h2>Awaiting signature</h2>
+      <h2>Proposed transactions</h2>
       {demo.staged.map(tx => (
         <button className="staged-request" key={tx.id} aria-haspopup="dialog" onClick={() => select(tx.id)}>
           <span className="wallet-tx-description">
-            <i>{tx.kind === 'Swap' ? <CowMark /> : <Bot />}</i>
-            {tx.app}
+            <i>{owner(tx) === 'treasury' ? <ShieldCheck /> : tx.kind === 'Swap' ? <CowMark /> : <Bot />}</i>
+            <span>{owner(tx) === 'treasury' ? 'Treasury Safe' : tx.app}
+              <small>{owner(tx) === 'treasury' ? (tx.approvals?.length ?? 0) + ' of 2 approvals' : accountInfo[owner(tx)].name} · {tx.network ?? 'Ethereum'}</small>
+            </span>
           </span>
           <span className="staged-description">
             {tx.kind === 'Swap' ? 'Swap' : 'Send'} {units(tx.amount)} {tx.symbol}
             <small>{tx.kind === 'Swap' ? 'For ' + units(tx.toAmount) + ' ' + tx.toSymbol : 'To ' + tx.recipient}</small>
           </span>
           <time dateTime={new Date(tx.time).toISOString()}>{timeLabel(tx.time)}</time>
-          <span className="staged-open">Review</span>
+          <span className="staged-open">{tx.approvals?.length === 2 ? 'Execute' : 'Review'}</span>
         </button>
       ))}
       {selected && <Review tx={selected} demo={demo} close={() => select(undefined)} announce={announce} />}

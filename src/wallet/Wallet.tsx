@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
-import { accountAddress, units, usd, type Asset, type Transfer } from './wallet-data'
+import { units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
 import WalletSettings from './WalletSettings'
@@ -15,6 +15,7 @@ import AccessKeys from './AccessKeys'
 import ConnectApp from './ConnectApp'
 import { agents } from './useAgentAccess'
 import Subaccounts from './Subaccounts'
+import AccountOverview from './AccountOverview'
 import Holdings from './Holdings'
 import WalletActivity from './WalletActivity'
 import StagedActivity from './StagedActivity'
@@ -105,8 +106,12 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
     return () => clearTimeout(timer)
   }, [message])
 
-  function confirm(tx: Transfer) {
-    demo.confirm(tx)
+  function confirm(tx: Transfer, payer?: FeeSource) {
+    if (!demo.confirm(tx, payer)) return announce('Check the available balance and network fee.')
+    if (demo.accountId === 'treasury' && tx.kind !== 'Receive') {
+      setAction(undefined)
+      return announce('Added to Activity → Proposed')
+    }
     setAction(undefined)
     announce(labels[tx.kind] + ' ' + units(tx.amount) + ' ' + tx.symbol + ' in demo wallet')
   }
@@ -117,6 +122,14 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const [hidden, hide] = useState(false)
   const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
+  const personal = demo.accountId === 'personal'
+  const meridian = demo.scope === 'meridian'
+  const all = demo.scope === 'all'
+  const accountAddress = demo.account.address
+  const fundBase = view === 'assets' && params.get('fund') === 'base'
+  useEffect(() => {
+    if (fundBase && !personal) demo.selectAccount('personal')
+  }, [fundBase, personal])
   const available = agents.filter(agent => !demo.access.active.has(agent.name))
   const history = params.has('history')
   const staged = params.has('proposed') || params.has('staged')
@@ -141,16 +154,20 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
       <header className="wallet-overview">
         <div className="wallet-page-title">
           <h1>{title}</h1>
-          {view === 'keys' && !firstApp && available.length > 0 && (
+          {personal && view === 'keys' && !firstApp && available.length > 0 && (
             <button className="wallet-primary" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
               <Plus />New key
             </button>
           )}
         </div>
         <Copy value={accountAddress} label={shorten(accountAddress)} />
-        <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
-        <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
-        <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>
+        {!meridian && (
+          <>
+            <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
+            <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
+            <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>
+          </>
+        )}
       </header>
       {view === 'activity' && (
         <>
@@ -164,11 +181,11 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           </div>
           {staged
             ? <StagedActivity demo={demo} announce={announce} />
-            : <WalletActivity entries={demo.activity} changes={demo.access.changes} />}
+            : <WalletActivity entries={demo.activity} changes={personal ? demo.access.changes : []} />}
         </>
       )}
-      {view === 'collectibles' && <Collectibles />}
-      {view === 'settings' && <WalletSettings showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
+      {view === 'collectibles' && (personal ? <Collectibles /> : <Subaccounts demo={demo} hidden={hidden} />)}
+      {view === 'settings' && <WalletSettings demo={demo} showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
       {view === 'protocols' && <WalletProtocols />}
       {view === 'keys' && (
         <>
@@ -176,33 +193,37 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
             <button aria-pressed={!history} onClick={showActive}>Active</button>
             <button aria-pressed={history} onClick={() => setParams({ history: '1' }, { replace: true })}>History</button>
           </div>
-          {firstApp ? (
+          <AccessKeys history={history} access={demo.access} demo={demo} />
+          {personal && firstApp && (
             <>
               <ConnectApp available={available} />
               <AgentServices />
             </>
-          ) : <AccessKeys history={history} access={demo.access} demo={demo} />}
-          {connecting && <ConnectApp available={available} cancel={() => setConnecting(false)} />}
+          )}
+          {personal && connecting && <ConnectApp available={available} cancel={() => setConnecting(false)} />}
         </>
       )}
       {view === 'assets' && (
         <>
-          <Holdings {...holdingsProps} showUnverified={demo.showUnverified} />
-          <Subaccounts hidden={hidden} />
-          <Collectibles compact />
+          {!meridian && <Holdings {...holdingsProps} personal={all} showUnverified={personal && demo.showUnverified} />}
+          <Subaccounts demo={demo} hidden={hidden} toggle={meridian ? holdingsProps.toggle : undefined} />
+          {personal && <Collectibles compact />}
         </>
       )}
       {view === 'home' && (
         <>
-          <div className="portfolio-grid">
-            <Holdings {...holdingsProps} home />
-            <WalletChart entries={demo.activity} total={total} hidden={hidden} />
-          </div>
-          {total > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
+          {demo.staged.length > 0 && <Link className="wallet-pending" to="/terminal/activity?proposed=1">
+            <span>{demo.staged.length}</span>{demo.staged.length === 1 ? 'Proposal' : 'Proposals'} awaiting review <ChevronRight size={16} />
+          </Link>}
+          {meridian ? <Subaccounts demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
+            {all ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
+            <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : total} all={all} hidden={hidden} />
+          </div>}
+          {demo.activity.length > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
         </>
       )}
-      <Funding home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />
-      {receiving && <Receive initialSymbol={receiving.symbol} initialNetwork={receiving.network} onClose={() => setReceiving(undefined)}
+      {!meridian && <Funding demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
+      {receiving && <Receive accountAddress={accountAddress} initialSymbol={receiving.symbol} initialNetwork={receiving.network} onClose={() => setReceiving(undefined)}
         onSimulate={(symbol, network) => {
           setReceiving(undefined)
           setAction({ kind: 'Receive', symbol, network })
@@ -221,7 +242,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           select(undefined)
         }} />
       </Detail>}
-      {action && <WalletAction action={action.kind} assets={demo.assets.filter(a => a.network === action.network)} initialSymbol={action.symbol}
+      {action && <WalletAction action={action.kind} demo={demo} initialNetwork={action.network} initialSymbol={action.symbol}
         onClose={() => setAction(undefined)} onConfirm={confirm} />}
       {message && <div role="status" className="portfolio-notice"><Check size={16} />{message}</div>}
     </main>

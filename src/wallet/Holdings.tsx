@@ -13,12 +13,13 @@ type Props = {
   hidden: boolean
   toggle: () => void
   home?: boolean
+  personal?: boolean
   showUnverified?: boolean
   inspect: (asset: Asset) => void
   start: (kind: 'Send' | 'Swap', symbol: string, network?: Asset['network']) => void
 }
 
-export default function Holdings({ assets, total, hidden, toggle, home, showUnverified, inspect, start }: Props) {
+export default function Holdings({ assets, total, hidden, toggle, home, personal, showUnverified, inspect, start }: Props) {
   const balances = assets.filter(a => a.amount > 0)
   const values = new Map<string, number>()
   for (const { symbol, price, amount } of balances) {
@@ -68,7 +69,7 @@ export default function Holdings({ assets, total, hidden, toggle, home, showUnve
     <>
       <section className="portfolio-panel wallet-holdings">
         <header>
-          <h2>{home ? 'Wallet balance' : 'Total balance'}</h2>
+          <h2>{home ? 'Wallet balance' : personal ? 'Personal balance' : 'Total balance'}</h2>
           <button onClick={toggle} aria-label={hidden ? 'Show balance' : 'Hide balance'}>
             {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>

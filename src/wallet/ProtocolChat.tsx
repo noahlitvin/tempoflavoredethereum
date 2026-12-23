@@ -6,7 +6,7 @@ import { useMedia } from '../useMedia'
 import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
 import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
 import { units } from './wallet-data'
-import TokenIcon from './TokenIcon'
+import VeniceCredits from './VeniceCredits'
 import LlamaSwapPanel from './LlamaSwapPanel'
 import { Copy } from '../shared'
 import { ProtocolIcon, type Protocol } from './WalletProtocols'
@@ -60,7 +60,6 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
   const skill = protocolSkills[protocol.name]
-  const budget = demo.assets.find(asset => asset.network === 'Base' && asset.symbol === 'USDC')?.amount ?? 0
   const prompt = `You are the ${protocol.name} assistant in an Ethereum wallet. ${skill.instruction} Use illustrative data only. Never request secrets, sign transactions or claim a transaction succeeded.`
   const empty = !turns.length
   const skillButton = (
@@ -104,10 +103,7 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
               </button>
             ))}
           </div>
-          <span className="chat-budget" tabIndex={0} data-tooltip="Demo inference budget for Venice. No funds are spent.">
-            <TokenIcon icon="/brand/tokens/USDC.png" network="Base" size={16} />
-            <span>{budget.toFixed(2)} USDC <span>on Base</span></span>
-          </span>
+          <VeniceCredits demo={demo} />
         </div>
         {!empty && (
           <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {

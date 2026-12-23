@@ -1,3 +1,4 @@
+import { owner, accountInfo, feeLabel } from './accounts'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -76,6 +77,8 @@ function exportActivity(rows: Activity[]) {
     'Time (UTC)': new Date(tx.time).toISOString(),
     Type: labels[tx.kind],
     'From/to': party(tx),
+    Account: accountInfo[owner(tx)].name,
+    'Network fee': tx.fee ? feeLabel(tx.fee) : '',
     Network: tx.network ?? 'Ethereum Mainnet',
     App: tx.kind === 'Receive' ? '' : tx.app ?? '',
     Amount: tx.amount,
@@ -100,6 +103,8 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
         </header>
         <dl>
           {tx.kind !== 'Receive' && tx.app && <><dt>Prepared by</dt><dd>{tx.app}</dd></>}
+          <dt>Account</dt><dd>{accountInfo[owner(tx)].name}</dd>
+          {tx.fee && <><dt>Network fee</dt><dd>{feeLabel(tx.fee)}</dd></>}
           <dt>Amount</dt><dd>{units(tx.amount)} {tx.symbol}</dd>
           <dt>Network</dt><dd>{tx.network ?? 'Ethereum Mainnet'}</dd>
           {tx.kind === 'Swap'

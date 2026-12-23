@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
-import { accountAddress, accountName } from './wallet-data'
+import { feeNames, type FeePolicy } from './accounts'
+import type { Demo } from './AccountMark'
+import { accountName, usd, type FeeSource } from './wallet-data'
 import './wallet-settings.css'
 
 const storageKey = 'ethereum.demo-wallet.rpc.v1'
@@ -34,9 +36,66 @@ function readNode() {
   return defaultNode
 }
 
-type Props = { showUnverified: boolean; onChange: (show: boolean) => void }
+type Props = { demo: Demo; showUnverified: boolean; onChange: (show: boolean) => void }
 
-export default function WalletSettings({ showUnverified, onChange }: Props) {
+const permissions: [Exclude<keyof FeePolicy, 'limit'>, string, string][] = [
+  ['mainnet', 'Ethereum Mainnet', 'Use ETH held on Ethereum'],
+  ['base', 'Base', 'Pay with USDC on Base through a paymaster'],
+  ['treasury', 'Treasury Safe', 'Cover fees for approved Safe transactions'],
+  ['agents', 'Session keys', 'Allow fees for automated transfers within key limits'],
+]
+
+function FeeSettings({ demo }: { demo: Demo }) {
+  return (
+    <>
+      <section>
+        <h2>Network fees</h2>
+        <p className="wallet-fee-note">Automatic tries app sponsorship, the fee account, then the sender’s ETH or USDC. You can change the payer at review.</p>
+        <dl className="portfolio-panel">
+          {demo.accounts.filter(a => a.id !== 'meridian' && (demo.scope === 'all' || demo.scope === a.id)).map(a => (
+            <div key={a.id}>
+              <dt>{a.name}</dt>
+              <dd>
+                <select aria-label={a.name + ' default payer'} value={demo.defaultPayer(a.id)}
+                  onChange={event => demo.setDefaultPayer(a.id, event.target.value as FeeSource)}>
+                  {(['automatic', 'reserve', 'eth', 'usdc'] as const).map(source =>
+                    source === 'reserve' && a.id === 'fees' ? null :
+                      <option key={source} value={source}>{feeNames[source]}</option>)}
+                </select>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section>
+        <h2>Fee account</h2>
+        <dl className="portfolio-panel">
+          <div>
+            <dt>Daily coverage limit<small>{usd(demo.feeSpent)} spent today covering other accounts</small></dt>
+            <dd>
+              <select aria-label="Daily coverage limit" value={demo.policy.limit}
+                onChange={event => demo.setPolicy({ limit: Number(event.target.value) })}>
+                {[0, 0.1, 1, 2, 5, 10].map(n => <option key={n} value={n}>{n ? usd(n) : 'Off'}</option>)}
+              </select>
+            </dd>
+          </div>
+          {permissions.map(([key, label, hint]) => (
+            <div key={key}>
+              <dt>{label}<small>{hint}</small></dt>
+              <dd>
+                <button className="wallet-switch" role="switch" aria-checked={demo.policy[key]}
+                  aria-label={label} onClick={() => demo.setPolicy({ [key]: !demo.policy[key] })} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
+  )
+}
+
+export default function WalletSettings({ demo, showUnverified, onChange }: Props) {
+  const accountAddress = demo.account.address
   const { preview, toast } = usePreviewToast()
   const [saved, setSaved] = useState(readNode)
   const [draft, setDraft] = useState(saved)
@@ -65,14 +124,14 @@ export default function WalletSettings({ showUnverified, onChange }: Props) {
   return (
     <div className="wallet-settings">
       <section>
-        <h2>Account</h2>
+        <h2>{demo.account.name}</h2>
         <dl className="portfolio-panel">
           <div>
             <dt>Email<small>Signs in with an emailed code</small></dt>
             <dd>Not available</dd>
           </div>
           <div>
-            <dt>Wallet address<small>Same address on every network</small></dt>
+            <dt>Wallet address<small>Demo account</small></dt>
             <dd><code>{accountAddress}</code><Copy value={accountAddress} /></dd>
           </div>
           <div>
@@ -81,6 +140,7 @@ export default function WalletSettings({ showUnverified, onChange }: Props) {
           </div>
         </dl>
       </section>
+      {demo.scope !== 'meridian' && <FeeSettings demo={demo} />}
       <section>
         <h2>Preferences</h2>
         <dl className="portfolio-panel">
@@ -106,7 +166,7 @@ export default function WalletSettings({ showUnverified, onChange }: Props) {
       {toast}
       <details className="wallet-node">
         <summary>Ethereum Mainnet<ChevronRight size={16} /></summary>
-        <div className="wallet-ens">ENS name <span>{accountName}</span><Copy value={accountName} /></div>
+        {demo.accountId === 'personal' && <div className="wallet-ens">ENS name <span>{accountName}</span><Copy value={accountName} /></div>}
         <form className="portfolio-panel" noValidate onSubmit={event => {
           event.preventDefault()
           save(draft.trim())

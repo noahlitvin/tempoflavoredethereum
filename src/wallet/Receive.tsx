@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
-import { accountAddress, tokens, type Asset } from './wallet-data'
+import { tokens, type Asset } from './wallet-data'
 import './receive.css'
 
 type Props = {
+  accountAddress: string
   initialSymbol?: string
   initialNetwork?: Asset['network']
   onClose: () => void
@@ -41,7 +42,7 @@ function DemoCode({ network }: { network: string }) {
   )
 }
 
-export default function Receive({ initialSymbol, initialNetwork, onClose, onSimulate }: Props) {
+export default function Receive({ accountAddress, initialSymbol, initialNetwork, onClose, onSimulate }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [network, setNetwork] = useState(initialNetwork ?? 'Ethereum')
   const [symbol, setSymbol] = useState(initialSymbol)

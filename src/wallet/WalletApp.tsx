@@ -13,7 +13,7 @@ export default function WalletApp() {
   const [, , view = 'home', detail] = pathname.split('/')
   const protocol = view === 'protocols' && detail ? protocolBySlug(detail) : undefined
   if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />
-  if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.total} />
+  if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.accounts.find(a => a.id === 'personal')!.total} />
   if (view === 'balances') return <Navigate replace to={{ pathname: '/terminal/assets', search, hash }} />
   if (view === 'apps' || view === 'agents') return <Navigate replace to={{ pathname: '/terminal/keys', search, hash }} />
   if (view === 'collectibles') return <Navigate replace to={{ pathname: '/terminal/assets/collectibles', search, hash }} />
@@ -29,8 +29,8 @@ export default function WalletApp() {
   return (
     <div className="wallet-frame">
       <a href="#explorer-content" className="eth-skip">Skip to main content</a>
-      <WalletSidebar logout={logout} staged={demo.staged.length} />
-      <ViewTransition key={pathname} enter="page-fade" exit="page-fade" update="none">
+      <WalletSidebar demo={demo} logout={logout} staged={demo.staged.length} />
+      <ViewTransition key={pathname + demo.scope} enter="page-fade" exit="page-fade" update="none">
         {protocol
           ? <ProtocolChat protocol={protocol} demo={demo} />
           : <Wallet demo={demo} view={detail || view || 'home'} />}

@@ -3,15 +3,18 @@ import { ArrowDownUp, ArrowLeft, ChevronDown, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
 import TokenIcon from './TokenIcon'
-import { accountAddress, accountName, units, usd, type Asset, type Transfer } from './wallet-data'
+import FeeReview from './FeeReview'
+import type { Demo } from './AccountMark'
+import { accountName, type FeeSource, units, usd, type Asset, type Transfer } from './wallet-data'
 import './wallet-action.css'
 
 type Props = {
   action: Transfer['kind']
-  assets: Asset[]
+  demo: Demo
+  initialNetwork?: Asset['network']
   initialSymbol?: string
   onClose: () => void
-  onConfirm: (tx: Transfer) => void
+  onConfirm: (tx: Transfer, source: FeeSource) => void
 }
 
 function decimals(symbol: string) {
@@ -22,10 +25,10 @@ function editableAmount(amount: number) {
   return units(amount).replaceAll(',', '')
 }
 
-function recipientError(value: string) {
+function recipientError(value: string, accountAddress: string, personal: boolean) {
   if (!/^0x[\da-f]{40}$/i.test(value) && !/^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+eth$/i.test(value))
     return 'Enter an Ethereum address or .eth name.'
-  if (/^0x0{40}$/i.test(value) || [accountName, accountAddress].some(s => s.toLowerCase() === value.toLowerCase()))
+  if (/^0x0{40}$/i.test(value) || [personal ? accountName : '', accountAddress].some(s => s.toLowerCase() === value.toLowerCase()))
     return 'Choose a different recipient.'
 }
 
@@ -51,13 +54,17 @@ function TokenPicker({ asset, assets, label, onSelect }: {
   )
 }
 
-export default function WalletAction({ action, assets, initialSymbol, onClose, onConfirm }: Props) {
+export default function WalletAction({ action, demo, initialNetwork, initialSymbol, onClose, onConfirm }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(dialog.current), [])
   const [review, setReview] = useState(false)
   const [recipient, setRecipient] = useState('')
   const [checkedRecipient, setCheckedRecipient] = useState(false)
   const [raw, setRaw] = useState('')
+  const [network, setNetwork] = useState(initialNetwork)
+  const [source, setSource] = useState(demo.defaultPayer(demo.accountId))
+  const accountAddress = demo.account.address
+  const assets = demo.assets.filter(a => a.network === network).sort((a, b) => b.amount * b.price - a.amount * a.price)
   const [symbol, setSymbol] = useState(initialSymbol)
   const asset = assets.find(a => a.symbol === symbol) ?? assets[0]
   const [target, setTarget] = useState(asset.symbol === 'USDC' ? 'ETH' : 'USDC')
@@ -65,7 +72,7 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
   const receive = action === 'Receive'
   const to = assets.find(a => a.symbol === target) ?? assets.find(a => a.symbol !== asset.symbol)
   const dest = recipient.trim()
-  const invalidRecipient = action === 'Send' && recipientError(dest)
+  const invalidRecipient = action === 'Send' && recipientError(dest, accountAddress, demo.accountId === 'personal')
   const amount = Number(raw)
   const value = amount * asset.price
   const precision = decimals(asset.symbol)
@@ -84,7 +91,11 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
 
   const invalidAmount = amountError()
   const error = (checkedRecipient && dest && invalidRecipient) || (raw && invalidAmount)
-  const ready = !invalidRecipient && !invalidAmount
+  const transfer = { symbol: asset.symbol, amount, network, account: demo.accountId }
+  const tx: Transfer = action === 'Send' ? { ...transfer, kind: action, recipient: dest }
+    : action === 'Swap' ? { ...transfer, kind: action, toSymbol: to!.symbol, toAmount: output }
+    : { ...transfer, kind: action }
+  const ready = !invalidRecipient && !invalidAmount && (!review || receive || !!demo.payerFor(tx, source))
 
   function changeStep(next: boolean) {
     setReview(next)
@@ -95,10 +106,13 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
   function submit() {
     if (!ready) return
     if (!review) return changeStep(true)
-    const transfer = { symbol: asset.symbol, amount, network: asset.network }
-    if (action === 'Send') onConfirm({ ...transfer, kind: action, recipient: dest })
-    if (action === 'Receive') onConfirm({ ...transfer, kind: action })
-    if (action === 'Swap' && to) onConfirm({ ...transfer, kind: action, toSymbol: to.symbol, toAmount: output })
+    onConfirm(tx, source)
+  }
+
+  function useMax() {
+    const fee = demo.payerFor({ ...tx, amount: 0 }, source)
+    const reserve = fee?.payer === demo.accountId && fee.symbol === asset.symbol ? fee.amount : 0
+    setRaw(editableAmount(Math.max(0, asset.amount - reserve)))
   }
 
   function reverse() {
@@ -129,11 +143,23 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
             </button>
           )}
           <h2 id="wa-title">{review ? 'Review' : action}</h2>
-          <span>{asset.network && asset.network + ' · '}Demo account</span>
+          <span>{demo.account.name} · Demo</span>
           <button type="button" className="icon" aria-label="Close" onClick={() => dialog.current?.close()}>
             <X />
           </button>
         </header>
+        <div className="wa-network">Network
+          {review ? (network ?? 'Ethereum Mainnet') :
+            <select aria-label="Network" value={network ?? 'Ethereum'} onChange={event => {
+              setNetwork(event.target.value === 'Base' ? 'Base' : undefined)
+              setSymbol('ETH')
+              setTarget('USDC')
+              setRaw('')
+            }}>
+              <option value="Ethereum">Ethereum Mainnet</option>
+              <option value="Base">Base</option>
+            </select>}
+        </div>
         {action === 'Send' && (
           <div className="wa-field">
             <label htmlFor="wa-recipient">To</label>
@@ -146,7 +172,7 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
         )}
         {receive && (
           <div className="wa-field">
-            <div className="wa-row">{accountName}<Copy value={accountAddress} /></div>
+            <div className="wa-row">{demo.account.name}<Copy value={accountAddress} /></div>
             <code>{accountAddress}</code>
             <span>Do not send real funds to this address.</span>
           </div>
@@ -155,7 +181,7 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
           <div className="wa-row">
             <label htmlFor="wa-amount">{swap ? 'You pay' : receive ? 'You receive' : 'You send'}</label>
             {!receive && !review && (
-              <button type="button" className="wa-max" onClick={() => setRaw(editableAmount(asset.amount))}>
+              <button type="button" className="wa-max" onClick={useMax}>
                 {units(asset.amount)} {asset.symbol} <b>Max</b>
               </button>
             )}
@@ -192,9 +218,10 @@ export default function WalletAction({ action, assets, initialSymbol, onClose, o
             </div>
           </>
         )}
+        {review && !receive && <FeeReview demo={demo} tx={tx} source={source} change={setSource} />}
         {error && <div className="wa-error" role="alert">{error}</div>}
         <button className="btn wa-submit" type="submit" disabled={!ready}>
-          {review ? `Simulate ${action.toLowerCase()}` : 'Review'}
+          {review && !receive && demo.accountId === 'treasury' ? 'Propose' : review ? `Simulate ${action.toLowerCase()}` : 'Review'}
         </button>
       </form>
     </dialog>

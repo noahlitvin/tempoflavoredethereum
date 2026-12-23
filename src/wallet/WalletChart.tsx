@@ -1,3 +1,4 @@
+import { owner } from './accounts'
 import { useMemo, useState, type PointerEvent } from 'react'
 import { useSlidingHighlight } from '../useSlidingHighlight'
 import { tokens, usd, type Entry } from './wallet-data'
@@ -12,7 +13,7 @@ const price = (symbol: string) => tokens.find(t => t.symbol === symbol)?.price ?
 const dollars = (value: number) => usd(value).replace(/\.00$/, '')
 
 // Replay actual demo transfers. Only the market revaluation between daily closes is simulated.
-function series(entries: Entry[], total: number, range: Range) {
+function series(entries: Entry[], total: number, range: Range, all: boolean) {
   const ordered = entries.toSorted((a, b) => a.time - b.time)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -23,7 +24,7 @@ function series(entries: Entry[], total: number, range: Range) {
   } else if (range === '6M') start.setMonth(start.getMonth() - 6)
   else start.setDate(start.getDate() - (range === '7D' ? 6 : 29))
 
-  let next = 0, cash = 0, assets = 0, incoming = 0, outgoing = 0
+  let next = 0, cash = all ? 125 : 0, assets = 0, incoming = 0, outgoing = 0
   function change(symbol: string, amount: number) {
     if (symbol === 'USDC') cash += amount
     else assets += amount * price(symbol)
@@ -36,6 +37,10 @@ function series(entries: Entry[], total: number, range: Range) {
     date.setDate(date.getDate() + 1)
     while (next < ordered.length && ordered[next].time < date.getTime()) {
       const tx = ordered[next++]
+      if (tx.fee && (all || tx.fee.payer === owner(tx))) {
+        change(tx.fee.symbol, -tx.fee.amount)
+        if (tx.time >= start.getTime()) outgoing += tx.fee.cost
+      }
       change(tx.symbol, tx.kind === 'Receive' ? tx.amount : -tx.amount)
       if (tx.kind === 'Swap') change(tx.toSymbol, tx.toAmount)
       else if (tx.time >= start.getTime()) {
@@ -65,11 +70,11 @@ function Selector<T extends string>({ options, value, select, name }: {
   )
 }
 
-export default function WalletChart({ entries, total, hidden }: { entries: Entry[]; total: number; hidden: boolean }) {
+export default function WalletChart({ entries, total, hidden, all }: { all: boolean; entries: Entry[]; total: number; hidden: boolean }) {
   const [metric, setMetric] = useState<Metric>('Balance')
   const [range, setRange] = useState<Range>('30D')
   const [hover, setHover] = useState<number | null>(null)
-  const { points, incoming, outgoing } = useMemo(() => series(entries, total, range), [entries, total, range])
+  const { points, incoming, outgoing } = useMemo(() => series(entries, total, range, all), [entries, total, range, all])
   const values = points.map(p => p[metric])
   const last = points.length - 1
   const current = Math.min(last, hover ?? last)

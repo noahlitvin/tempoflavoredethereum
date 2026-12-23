@@ -272,3 +272,41 @@
   .wallet-overview > .copy { height: 32px }
   .wallet-app-tabs { margin-bottom: 16px }
 }
+.wallet-pending, .wallet-account-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text);
+  letter-spacing: -.015em;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-account-list { margin: 16px -12px -10px }
+.wallet-account-list span, .wallet-pending svg { margin-right: auto }
+.wallet-account-list small { margin-top: 4px }
+.wallet-account-list svg:last-child, .wallet-pending svg { color: var(--muted) }
+.wallet-pending {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 12px 20px;
+  text-decoration: none;
+  margin-bottom: 18px;
+}
+.wallet-pending svg { margin-left: auto; margin-right: 0 }
+.wallet-pending span {
+  background: #b5b0ff23;
+  color: #cdcaff;
+  border-radius: 7px;
+  padding: 3px 7px;
+  font-size: 12px;
+}
+.wallet-account-list button:hover, .wallet-pending:hover { background: var(--surface-hover) }
+@media (max-width: 420px) {
+  .wallet-account-list button { font-size: 13px; gap: 8px }
+}

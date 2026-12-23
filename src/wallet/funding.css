@@ -40,19 +40,24 @@
   background: var(--surface);
   box-shadow: 9px 0 var(--surface), -9px 0 var(--surface);
 }
-.wallet-deposit p { color: var(--muted) }
-.wallet-deposit input {
-  margin: 8px 0 18px;
-  display: block;
-  width: 100%;
-  height: 46px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 16px;
-  border: 1px solid #ffffff12;
-  background: var(--surface);
+.wallet-action.wallet-deposit h2 { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 560 }
+.wallet-deposit h2 svg { width: 20px; height: 20px }
+.wallet-deposit .wa-picker { white-space: nowrap }
+.fund-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin: 10px 4px;
 }
-.wallet-deposit .btn { width: 100%; background: var(--text); color: var(--bg); height: 40px }
+.fund-summary dt, .fund-note { color: var(--muted) }
+.fund-summary dd { margin: 0; text-align: right }
+.fund-note {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0 4px;
+}
+.fund-note a { color: var(--primary) }
+.fund-note a:hover { color: var(--primary-hover) }
 @media (max-width: 940px) {
   #wallet-funding { top: 108px }
 }

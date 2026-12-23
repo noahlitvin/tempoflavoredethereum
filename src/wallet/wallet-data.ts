@@ -8,7 +8,20 @@ export type Asset = {
   icon: string
 }
 
-export type Transfer = { network?: Asset['network'] } & (
+export type AccountId = 'personal' | 'fees' | 'treasury' | 'meridian'
+export type Scope = 'all' | AccountId
+export type FeeSource = 'automatic' | 'reserve' | 'eth' | 'usdc' | 'sponsor'
+export type PaidFee = {
+  payer: AccountId | 'sponsor'
+  symbol: 'USDC' | 'ETH'
+  amount: number
+  cost: number
+}
+export type Transfer = {
+  network?: Asset['network']
+  account?: AccountId
+  fee?: PaidFee
+} & (
   | { kind: 'Send'; symbol: string; amount: number; recipient: string; app?: string }
   | { kind: 'Swap'; symbol: string; amount: number; toSymbol: string; toAmount: number; app?: string }
   | { kind: 'Receive'; symbol: string; amount: number; from?: string }
