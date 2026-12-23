@@ -338,9 +338,21 @@
   .key-shared { align-items: flex-start; flex-direction: column }
   .key-owners { gap: 16px }
 }
-.security-picker { display: flex; align-items: start; gap: 12px }
+.security-picker { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .security-picker .implementation-options { flex: 1; max-width: 446px }
-.security-picker .draft-info { margin-top: 12px }
+.policy-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: help;
+}
+.policy-privacy:is(:hover, :focus-visible), .draft-info:has(:popover-open) .policy-privacy { color: var(--text) }
 .policy-target > .access-stage { flex: none; margin-left: auto }
 .policy-target > .access-stage:disabled { cursor: default; opacity: .48 }
 .security-policy-id { display: grid; gap: 10px }

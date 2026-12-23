@@ -3,6 +3,9 @@ import type { AccountId } from './wallet-data'
 export const personalPresets = ['Default Policy', 'Vault', 'Single signer'] as const
 export type Preset = typeof personalPresets[number] | '2 of 3'
 
+export const usesPrivatePolicy = (choice: Preset | 'Custom') =>
+  choice === 'Default Policy' || choice === 'Vault'
+
 // A custom reference is illustrative. Never infer authorization from an unknown ID.
 export type Assignment = { preset: Preset; customId?: string }
 export type Assignments = Record<AccountId, Assignment>

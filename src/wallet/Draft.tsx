@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { ArrowUpRight, CircleDashed } from 'lucide-react'
+import { ArrowUpRight, CircleDashed, LockKeyhole } from 'lucide-react'
 import './draft.css'
 
 const sources = {
@@ -23,6 +23,10 @@ const topics = {
     text: 'A private policy could protect multiple accounts without publicly linking them through their signers or recovery rules.',
     links: ['policy', 'research'],
   },
+  privatePolicy: {
+    text: 'A private policy would let you prove approval without revealing your signers or rules onchain. Transfers can still be public. This demo simulates privacy.',
+    links: ['policy', 'research'],
+  },
   notes: {
     text: 'A participating privacy protocol could let the same policy control private notes. The protocol would still handle payment privacy.',
     links: ['research', 'policy'],
@@ -44,6 +48,7 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
   const timer = useRef<number>(0)
   const pinned = useRef(false)
   const { text, links } = topics[topic]
+  const privacy = topic === 'privatePolicy'
 
   function show() {
     clearTimeout(timer.current)
@@ -80,8 +85,8 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
     <span className="draft-info" onPointerLeave={leave} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) panel.current?.hidePopover()
     }}>
-      <button type="button" ref={anchor} className="draft-mark" aria-describedby={id} popoverTarget={id}
-        aria-label={'Draft proposal · ' + sources[links[0]][0]}
+      <button type="button" ref={anchor} className={privacy ? 'policy-privacy' : 'draft-mark'} aria-describedby={id} popoverTarget={id}
+        aria-label={privacy ? 'About private policies' : 'Draft proposal · ' + sources[links[0]][0]}
         onPointerEnter={event => { if (event.pointerType === 'mouse') show() }}
         onFocus={event => { if (event.target.matches(':focus-visible')) show() }}
         onClick={event => {
@@ -89,9 +94,9 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
           if (pinned.current) panel.current?.hidePopover()
           else { show(); pinned.current = true }
         }}>
-        <CircleDashed size={12} aria-hidden="true" />Draft
+        {privacy ? <><LockKeyhole size={13} aria-hidden="true" />Private</> : <><CircleDashed size={12} aria-hidden="true" />Draft</>}
       </button>
-      <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label="Draft proposal"
+      <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label={privacy ? 'Private policy' : 'Draft proposal'}
         onPointerEnter={() => clearTimeout(timer.current)}
         onToggle={event => { if (event.newState === 'closed') pinned.current = false }}>
         {text}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { restorePolicies, requiresTwo, type Assignment, type Assignments } from './address-policies'
+import { restorePolicies, requiresTwo, usesPrivatePolicy, type Assignment, type Assignments } from './address-policies'
 import { initialImplementations, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
@@ -144,7 +144,7 @@ export function useDemoWallet() {
   }, [login])
 
   const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
-  const isPrivate = (id: AccountId) => ['Default Policy', 'Vault'].includes(assignments[id].preset)
+  const isPrivate = (id: AccountId) => usesPrivatePolicy(assignments[id].preset)
   const loginNeedsTwo = (amount: number) => requiresTwo(assignments.personal.preset, amount, threshold)
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && requiresTwo(
     assignments[owner(tx)].preset, tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0), threshold,

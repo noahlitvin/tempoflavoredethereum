@@ -388,6 +388,16 @@ try {
         assert.match(await keyRow('Ethereum CLI').innerText(), /atlas\.eth/)
       }
       await checkPolicies()
+      const picker = policyPanel.locator('.security-picker').filter({ hasText: /Default Policy/ })
+      const privacy = picker.getByRole('button', { name: 'About private policies' })
+      const badge = await privacy.boundingBox()
+      const grid = await policyPanel.locator('.key-policy-grid').boundingBox()
+      assert.ok(Math.abs(badge.x + badge.width - grid.x - grid.width) < 2, 'Privacy button aligns with the card gutter')
+      await privacy.click()
+      const keystore = picker.locator(':popover-open').getByRole('link', { name: 'Private Policy Keystore' })
+      await keystore.waitFor()
+      await page.keyboard.press('Escape')
+      await keystore.waitFor({ state: 'hidden' })
       assert.equal(await page.getByRole('heading', { name: /^(Account keys|Session Keys|Original key)$/i }).count(), 0)
       for (const address of ['Treasury Safe', 'atlas.eth']) {
         await clickButton('Switch account')

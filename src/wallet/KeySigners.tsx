@@ -1,5 +1,5 @@
 import AddressPolicy, { PolicyDialog, PolicyId, PolicyPicker, type Option } from './AddressPolicy'
-import { validPolicyId } from './address-policies'
+import { usesPrivatePolicy, validPolicyId } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
 import { X, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
@@ -109,7 +109,7 @@ function AccountPolicy({ demo }: { demo: Demo }) {
     <section className="portfolio-panel key-signers">
       <div className="security-picker">
         <PolicyPicker demo={demo} choice={choice} choose={choose} choosing={choosing} showOptions={showOptions} />
-        <Draft topic="policy" />
+        {!choosing && usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
       </div>
       {!choosing && <div className="key-policy-grid">
         <div>
