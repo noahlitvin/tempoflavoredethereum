@@ -201,7 +201,8 @@
   padding-block: 12px;
   font-size: 14px;
 }
-.wallet-home-account .implementation-footer dt { color: var(--text) }
+.wallet-home-account .implementation-footer dt { color: var(--muted); font-size: 13px }
+.wallet-home-account .implementation-open { font-weight: 520; gap: 8px; letter-spacing: -.015em }
 .wallet-home-account > .wallet-holdings { flex: 1 }
 .wallet-holdings > header {
   display: flex;

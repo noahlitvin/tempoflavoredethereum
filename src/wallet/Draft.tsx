@@ -11,8 +11,12 @@ const sources = {
 } as const
 
 const topics = {
+  defaultAccount: {
+    text: 'Ethereum Default uses one configured key to approve frame transactions. Choosing it leaves the original key retired.',
+    links: ['frames', 'delegation'],
+  },
   delegation: {
-    text: 'This example assumes the owner opted into code-controlled delegation on Ethereum. Frame transactions would let a wallet switch to Ethereum’s built-in authorization if its code supports the change.',
+    text: 'In this example, the wallet code controls delegation. The retired original key can no longer spend directly or replace the wallet.',
     links: ['delegation', 'frames'],
   },
   policy: {

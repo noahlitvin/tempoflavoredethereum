@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, CodeXml, KeyRound, Layers, ShieldCheck, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
 import { Link, useMatch } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Account, type Demo } from './AccountMark'
@@ -9,7 +9,9 @@ import { Selector } from './WalletChart'
 import './implementation.css'
 
 const icons = {
-  Default: <KeyRound />, Kernel: <Layers />, Safe: <ShieldCheck />, Custom: <CodeXml />,
+  Default: <KeyRound />, Custom: <CodeXml />,
+  Kernel: <img className="kernel-mark" src="/brand/zerodev.svg" alt="" />,
+  Safe: <img src="/brand/safe.png" alt="" />,
   'MetaMask DeleGator': <img src="/brand/wallets/metamask.png" alt="" />,
   Ambire: <img src="/brand/wallets/ambire.png" alt="" />,
 }
@@ -19,7 +21,7 @@ function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) 
     <div className="wa-field">
       <div className="wa-row">Delegation
         {base ? isDefault ? <span>None</span> : <a href="https://eips.ethereum.org/EIPS/eip-7702" target="_blank" rel="noreferrer">EIP-7702</a>
-          : <span>{isDefault ? 'Ethereum Default' : 'Wallet-controlled'} <Draft topic="delegation" /></span>}
+          : <span>{isDefault ? 'Ethereum Default' : 'Wallet-controlled'} <Draft topic={isDefault ? 'defaultAccount' : 'delegation'} /></span>}
       </div>
       <div className="wa-row">Original key<span>{base ? 'Active' : 'Permanently retired'}</span></div>
     </div>
@@ -59,13 +61,18 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close: ()
 
   function option(item: Implementation['name']) {
     const disabled = !base && (item === 'MetaMask DeleGator' || item === 'Ambire')
-    return <button key={item} disabled={disabled} aria-pressed={name === item} onClick={() => {
-      if (item !== name) update(item === saved.name ? saved : { name: item, extensions: [] })
-      choose(false)
-    }}>
-      {icons[item]}<span>{item}<small>{descriptions[item]}</small></span>
-      {name === item && <Check size={15} />}
-    </button>
+    return (
+      <div className="implementation-option" key={item}>
+        <button disabled={disabled} aria-pressed={name === item} onClick={() => {
+          if (item !== name) update(item === saved.name ? saved : { name: item, extensions: [] })
+          choose(false)
+        }}>
+          {icons[item]}<span>{item}<small>{descriptions[item]}</small></span>
+          {name === item && <Check size={15} />}
+        </button>
+        {!base && item === 'Default' && <Draft topic="defaultAccount" />}
+      </div>
+    )
   }
 
   return <>
@@ -128,7 +135,7 @@ export default function AccountImplementation({ demo, account = demo.account, co
           select(current === 'base' ? 'Base' : 'Ethereum')
           setOpen(true)
         }}>
-          {name}{address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}<ChevronRight size={16} />
+          {icons[name]}{name}{address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}<ChevronRight size={16} />
         </button>
         <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
           onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
@@ -138,7 +145,7 @@ export default function AccountImplementation({ demo, account = demo.account, co
               <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
             </header>
             <div className="implementation-account">
-              <AccountMark id={account.id} />
+              {personal ? <AccountMark id={account.id} /> : icons[name]}
               <div>{account.name}<small>{demo.implementations[target].name} · Demo</small></div>
             </div>
             {personal && <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />}

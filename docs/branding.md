@@ -31,6 +31,8 @@ Hashes, addresses and code retain [IBM Plex Mono](../public/brand/ibmplexmono-OF
 
 ## Motion study and wallet marks
 
+The Terminal implementation picker uses the [ZeroDev logo](https://zerodev.app/hero/logo-mark.svg) for [Kernel](https://docs.zerodev.app/smart-account), rendered in white, and [Safe’s green mark](https://github.com/safe-global/safe-wallet-web/blob/dev/apps/web/public/images/safe-logo-green.png).
+
 The lending comparison uses marks from [Aave’s brand assets](https://www.aave.com/aave-brand-assets.zip) and [Morpho’s brand kit](https://brand.morpho.org/logos/Morpho-logo-symbol-darkmode.svg). They identify the two lending markets in the preview.
 
 The privacy diagram uses the [Tornado Cash Classic symbol](https://github.com/tornadocash/tornado-classic-ui/blob/a83fae0772c8da084c0e76b3a756b456f5b9f5bb/assets/img/logo.svg) and the [Privacy Pools symbol](https://docs.privacypools.com/img/logo.svg) from 0xbow’s documentation. Both retain their original paths and appear in monochrome.

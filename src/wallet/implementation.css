@@ -27,7 +27,10 @@
   border: 0;
 }
 .implementation-open:hover, .implementation a:hover { color: var(--text) }
-.implementation-open svg { color: var(--muted) }
+.implementation-open > :first-child { width: 17px; height: 17px; flex: none }
+.implementation-account > img { width: 28px; height: 28px }
+.kernel-mark { filter: brightness(0) invert(1) }
+.implementation-open svg:last-child { color: var(--muted) }
 .implementation-open:hover svg { color: var(--text) }
 .implementation-body { padding: 20px; display: grid; gap: 16px }
 .implementation-body header { padding: 0; justify-content: space-between }
@@ -59,7 +62,13 @@
   overflow: hidden;
   background: var(--surface);
 }
-.implementation-options button {
+.implementation-option {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border);
+}
+.implementation-option > .draft-info { margin: 0 14px 0 0 }
+.implementation-options button:is([aria-expanded], [aria-pressed]) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -72,11 +81,10 @@
   color: var(--text);
 }
 .implementation-options button:focus-visible { outline-offset: -3px }
-.implementation-options button:enabled:hover { background: var(--surface-hover) }
+.implementation-options button:not(.draft-mark):enabled:hover { background: var(--surface-hover) }
 .implementation-options button:disabled { opacity: .6; cursor: default }
-.implementation-options button + button { border-top: 1px solid var(--border) }
-.implementation-options :is(img, svg):first-child { width: 20px; height: 20px; flex: none }
-.implementation-options span { flex: 1; min-width: 0 }
+.implementation-options button:not(.draft-mark) > :is(img, svg):first-child { width: 20px; height: 20px; flex: none }
+.implementation-options button > span { flex: 1; min-width: 0 }
 .implementation-options small { margin-top: 3px; line-height: 1.4 }
 .implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
 .implementation-extensions summary { padding-block: 5px }
