@@ -589,7 +589,7 @@ try {
       const views = policies.getByRole('group', { name: 'Policy views' })
       assert.deepEqual(await views.getByRole('button').allTextContents(), ['Active', 'History'])
       const viewsBox = await views.boundingBox()
-      assert.ok(badge.x > viewsBox.x + viewsBox.width, 'Private sits to the right of the policy views')
+      assert.ok(badge.x + badge.width < viewsBox.x, 'Private sits beside Policies, left of the view controls')
       assert.ok(Math.abs(badge.y + badge.height / 2 - viewsBox.y - viewsBox.height / 2) < 3)
       await privacy.click()
       const keystore = policies.locator(':popover-open').getByRole('link', { name: 'Private Policy Keystore' })

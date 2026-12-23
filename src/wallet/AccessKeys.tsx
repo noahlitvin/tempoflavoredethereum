@@ -323,10 +323,10 @@ function Policies({ demo }: { demo: Demo }) {
       <div className="key-heading">
         <div className="policy-heading">
           <h3 id="account-policy-heading">Policies</h3>
-          <Selector name="Policy views" options={['Active', 'History']} value={view}
-            select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
+          {view === 'Active' && selection.privatePolicy && <Draft topic="privatePolicy" />}
         </div>
-        {view === 'Active' && selection.privatePolicy && <Draft topic="privatePolicy" />}
+        <Selector name="Policy views" options={['Active', 'History']} value={view}
+          select={next => setParams(next === 'Active' ? {} : { history: '1' }, { replace: true })} />
       </div>
       {view === 'Active' && <CurrentPolicy demo={demo} selection={selection} />}
       {view === 'History' && <ChangeLog changes={history} name="Policy history" empty="No past policies" icon={ShieldCheck} />}
