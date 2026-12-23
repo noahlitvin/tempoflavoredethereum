@@ -1,12 +1,11 @@
 import { useNavigate } from 'react-router-dom'
 import Draft from './Draft'
 import { ChevronRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
-import AccountMark, { type Demo } from './AccountMark'
-import { usd } from './wallet-data'
+import AccountMark, { accountGroups, shortAccount, type Demo } from './AccountMark'
+import { accountAddress, usd } from './wallet-data'
 
 const labels = {
-  personal: 'atlas.eth',
-  fees: 'Ethereum · Base',
+  personal: shortAccount(accountAddress),
   treasury: '2 of 3 signatures',
   meridian: 'Robinhood Chain',
 }
@@ -24,7 +23,7 @@ export default function AccountOverview({ demo, hidden, toggle }: { demo: Demo; 
       </header>
       <div className="wallet-total">{hidden ? '••••••' : usd(all ? demo.combinedTotal : demo.personalTotal)}</div>
       <div className="wallet-account-list">
-        {demo.accounts.filter(a => all || a.id !== 'treasury').map(a => (
+        {accountGroups(demo.accounts, all).flatMap(group => group.accounts).map(a => (
           <button key={a.id} onClick={() => {
             if (a.id === demo.scope) navigate('/terminal/assets')
             else demo.selectAccount(a.id)

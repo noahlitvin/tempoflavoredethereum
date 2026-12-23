@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Fingerprint, Plus, Usb, Minus, X, ShieldCheck, Users, LockKeyhole, UserRound, Pencil } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
-import { usd } from './wallet-data'
+import { accountName, usd } from './wallet-data'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
 import { builtInSigners, type AgentAccess, type Signer } from './useAgentAccess'
 
@@ -71,7 +71,7 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
               <input inputMode="numeric" maxLength={7} value={threshold} onChange={e => setThreshold(e.target.value)} />
             </label>
             {!valid && <div role="alert" className="wa-error">Enter a whole dollar amount from $1 to $1,000,000.</div>}
-            <small>Changes reset pending approvals for the Personal policy.</small>
+            <small>Changes reset pending approvals under this policy.</small>
           </>
         ) : (
           <>
@@ -95,7 +95,7 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
 function Signers({ access }: { access: AgentAccess }) {
   const [adding, setAdding] = useState(false)
   return (
-    <section aria-label="Personal signers">
+    <section aria-label={accountName + ' signers'}>
       <div className="policy-label">
         <h3>Signers</h3>
         {!adding && <button onClick={() => setAdding(true)}><Plus size={14} />Add signer</button>}
@@ -143,14 +143,14 @@ function Protected({ demo }: { demo: Demo }) {
   )
 }
 
-function PersonalPolicy({ demo }: { demo: Demo }) {
+function AccountPolicy({ demo }: { demo: Demo }) {
   const [editing, edit] = useState<Edit>()
   const threshold = usd(demo.threshold).replace(/\.00$/, '')
   return (
-    <section className="portfolio-panel key-signers" aria-label="Personal policy">
+    <section className="portfolio-panel key-signers" aria-label="Account policy">
       <header>
         <AccountMark id="personal" />
-        <h2>Personal policy</h2>
+        <h2>Account policy</h2>
         <Draft topic="policy" />
         <label className="key-private-toggle">
           <span>Private</span>
@@ -204,7 +204,7 @@ export default function KeySigners({ demo }: { demo: Demo }) {
     <section className="key-section" aria-labelledby="key-signers-heading">
       <h2 id="key-signers-heading">Policies</h2>
       <div className="key-accounts">
-        {personal && <PersonalPolicy demo={demo} />}
+        {personal && <AccountPolicy demo={demo} />}
         {scope === 'treasury' && (
           <section className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
             <header>
@@ -228,8 +228,8 @@ export default function KeySigners({ demo }: { demo: Demo }) {
             <div className="key-signer">
               <ShieldCheck size={16} />
               <span>{demo.protectedAccounts.includes(demo.account.name) && demo.privatePolicy
-                ? 'Personal policy' : 'Separate approval'}</span>
-              <button className="access-stage" onClick={() => demo.selectAccount('personal')}>View Personal</button>
+                ? accountName + ' policy' : 'Separate approval'}</span>
+              <button className="access-stage" onClick={() => demo.selectAccount('personal')}>View {accountName}</button>
             </div>
           </section>
         )}

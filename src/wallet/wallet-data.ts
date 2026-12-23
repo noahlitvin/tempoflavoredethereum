@@ -8,9 +8,9 @@ export type Asset = {
   icon: string
 }
 
-export type AccountId = 'personal' | 'fees' | 'treasury' | 'meridian'
+export type AccountId = 'personal' | 'treasury' | 'meridian'
 export type Scope = 'all' | AccountId
-export type FeeSource = 'automatic' | 'reserve' | 'eth' | 'usdc' | 'sponsor'
+export type FeeSource = 'automatic' | 'eth' | 'usdc' | 'sponsor'
 export type PaidFee = {
   payer: AccountId | 'sponsor'
   symbol: 'USDC' | 'ETH'
@@ -43,7 +43,7 @@ export const tokens: Omit<Asset, 'amount'>[] = [
   { symbol: 'UNI', name: 'Uniswap', price: 8.27, change: 3.42, icon: '/brand/tokens/UNI.png' },
 ]
 
-export type Entry = Transfer & { time: number; from?: string }
+export type Entry = Transfer & { time: number; automated?: boolean; from?: string }
 
 export function sampleUSDC(time: number): Entry[] {
   return [

@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Plus, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import type { useDemoWallet } from './useDemoWallet'
-import { units, usd } from './wallet-data'
+import { chatPlan } from './chat-session'
+import { accountName, units, usd } from './wallet-data'
 import TokenIcon from './TokenIcon'
 import './wallet-action.css'
 import './funding.css'
@@ -51,7 +52,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
             </div>
           </div>
           <dl className="fund-summary">
-            <dt>From</dt><dd>Personal · Base</dd>
+            <dt>From</dt><dd>{accountName} · Base</dd>
             <dt>Available</dt><dd>{units(demo.baseUSDC)} USDC</dd>
             <dt>Network fee</dt><dd>Sponsored</dd>
             <dt>Prepaid credits</dt><dd>{usd(demo.credits)}{valid && !insufficient && ' → ' + usd(demo.credits + amount)}</dd>
@@ -64,7 +65,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
               }}>Add USDC on Base</Link>
             </p>
           )}
-          <p className="fund-note">Simulated replies are free.</p>
+          <p className="fund-note">Simulated replies use {usd(chatPlan.messageCost)} each. <Link to="/terminal/keys">Manage Terminal Chat</Link></p>
           <button className="btn wa-submit" disabled={!valid || insufficient}>{propose ? 'Propose top-up' : 'Simulate top-up'}</button>
         </form>
       </dialog>

@@ -46,12 +46,12 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
               <button aria-pressed={mode === 'session'} onClick={() => setMode('session')}>Daily limit</button>
             </div>
             <section className="device-permissions" aria-live="polite">
-              {mode === 'session' ? 'Session key' : 'Proposal key'} · Personal
+              {mode === 'session' ? 'Session key' : 'Proposal key'} · {accountName}
               <ul>
                 <li><CircleCheck />View your balance and activity</li>
                 <li><CircleCheck />Propose transactions for your review</li>
                 {mode === 'session'
-                  ? <li><CircleCheck />Pay automatically with Fee account access</li>
+                  ? <li><CircleCheck />Pay automatically if session key fees are enabled in Settings</li>
                   : <li><CircleCheck />Require your signature for every payment</li>}
               </ul>
               {mode === 'session' && (

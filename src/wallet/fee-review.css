@@ -27,7 +27,6 @@
   align-items: center;
   gap: 8px;
 }
-.fee-review .fee-warning { color: #efc890 }
 .wa-network { color: var(--muted); margin: 0 4px 6px }
 .private-approvals select, .fee-review select, .wa-network select, .wallet-settings select {
   color: var(--text);
@@ -41,7 +40,6 @@
 }
 .wallet-settings select { max-width: 100%; font-size: 13px }
 @media (max-width: 530px) {
-  .wallet-settings dl > div:has(select) { flex-wrap: wrap }
   .fee-review { font-size: 12px }
 }
 

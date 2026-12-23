@@ -116,3 +116,15 @@
   font-size: 13px;
 }
 .fund-simulate:hover { color: var(--text) }
+.wallet-pending.chat-entry svg:first-child { margin: 0; width: 22px; color: #cdcaff }
+.chat-funding .stripe-asset {
+  border-top: 1px solid #ffffff12;
+  padding: 14px 0 0;
+  margin-top: 5px;
+  color: var(--text);
+}
+.chat-funding .fund-note { margin-block: 4px; font-size: 13px }
+.chat-funding .wa-submit { gap: 7px }
+.chat-funding button.wa-submit svg { width: 17px; height: 17px }
+.chat-funding a { text-decoration: none; text-align: center }
+.chat-funding a.wa-submit:hover { opacity: .91 }

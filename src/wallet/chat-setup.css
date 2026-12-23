@@ -1,0 +1,57 @@
+.chat-setup header { padding-bottom: 0 }
+.chat-setup header span { white-space: nowrap }
+.setup-progress {
+  display: flex;
+  gap: 5px;
+  margin: 2px 4px 10px;
+}
+.setup-progress i {
+  flex: 1;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--surface-hover);
+  transition: background .2s;
+}
+.setup-progress i[data-active="true"] { background: var(--primary) }
+.setup-line {
+  display: flex;
+  align-items: center;
+  color: var(--text);
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+.setup-line + .setup-line {
+  margin-top: 6px;
+  border-top: 1px solid #ffffff14;
+  padding-top: 12px;
+}
+.setup-line > div:nth-child(3) { margin-left: auto; text-align: right }
+.setup-line > img { filter: brightness(0) invert(1); object-fit: contain }
+.setup-line small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: normal;
+  font-weight: 400;
+  margin-top: 1px;
+}
+.chat-setup .fund-summary dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.chat-setup .fund-summary svg { width: 18px; height: 16px }
+.setup-connected svg { color: #66d9a5 }
+.chat-setup .fund-note { font-size: 13px; line-height: 1.5 }
+@media (max-width: 380px) {
+  .chat-setup h2 { font-size: 17px }
+  .setup-line { gap: 8px; font-size: 14px }
+  .setup-line small { font-size: 11px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-setup .wa-submit svg { animation: setup-spin .9s linear infinite }
+}
+@keyframes setup-spin { to { transform: rotate(360deg) } }

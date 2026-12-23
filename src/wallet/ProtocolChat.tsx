@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
 import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
-import { units } from './wallet-data'
+import { units, usd } from './wallet-data'
+import { ChatSetup } from './ChatSetup'
+import { chatPlan } from './chat-session'
 import VeniceCredits from './VeniceCredits'
 import LlamaSwapPanel from './LlamaSwapPanel'
 import { Copy } from '../shared'
@@ -50,6 +52,15 @@ function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
 }
 
 export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; demo: ReturnType<typeof useDemoWallet> }) {
+  const [params, setParams] = useSearchParams()
+  const setup = params.get('setup') === '1'
+  function showSetup(open: boolean) {
+    const next = new URLSearchParams(params)
+    if (open) next.set('setup', '1')
+    else next.delete('setup')
+    setParams(next, { replace: true })
+  }
+  const ready = demo.chat.stage === 'ready'
   const [model, setModel] = useState(models[0])
   const [turns, setTurns] = useState<Turn[]>([])
   const [appOpen, setAppOpen] = useState(false)
@@ -76,6 +87,11 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
   function send(text: string) {
     const question = text.trim()
     if (!question) return
+    if (!demo.sendChat()) {
+      setDraft(question)
+      if (!ready) showSetup(true)
+      return
+    }
     const swap = protocol.name === 'CoW Swap' ? parseSwap(question) : undefined
     setTurns(previous => [...previous, { question, answer: reply(protocol, question, swap), model: model.name, swap }])
     setDraft('')
@@ -103,7 +119,11 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
               </button>
             ))}
           </div>
-          <VeniceCredits demo={demo} />
+          {ready ? <VeniceCredits demo={demo} /> : (
+            <button className="chat-enable" aria-haspopup="dialog" onClick={() => showSetup(true)}>
+              {demo.chat.active ? 'Resume setup' : 'Enable chat'}
+            </button>
+          )}
         </div>
         {!empty && (
           <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
@@ -154,7 +174,9 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
                   }
                 }} />
               <div>
-                <small>Simulated replies</small>
+                <small role="status">{ready
+                  ? demo.chat.blocked || 'Simulated replies · ' + usd(chatPlan.messageCost) + ' each'
+                  : 'Simulated replies'}</small>
                 <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
               </div>
             </form>
@@ -219,6 +241,10 @@ export default function ProtocolChat({ protocol, demo }: { protocol: Protocol; d
           </aside>
         )}
       </div>
+      {setup && <ChatSetup demo={demo} onClose={() => showSetup(false)} onReady={() => {
+        showSetup(false)
+        requestAnimationFrame(() => input.current?.focus())
+      }} />}
       <section popover="auto" id="chat-skill" className="chat-popup">
         <header><ProtocolIcon icon={protocol.icon} /><strong>{protocol.name} skill</strong><Copy value={prompt} /></header>
         <small>System prompt</small>

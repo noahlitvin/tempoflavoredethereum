@@ -218,7 +218,6 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
   border-radius: 9px;
 }
 .wallet-frame img.account-mark { background: #f5f5f5 }
-.wallet-frame .account-mark[data-account="fees"] { color: #98c5ff; background: #233549 }
 .wallet-frame .account-mark[data-account="treasury"] { color: #a3e6ce; background: #223b35 }
 .wallet-frame .account-mark[data-account="all"] { color: var(--text); background: #343434 }
 .wallet-frame .wallet-account-switch, #wallet-account-list button {

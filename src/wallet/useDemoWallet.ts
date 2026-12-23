@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { chatPlan, chatStatus, initialChat, bridgeEntry, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, sampleUSDC, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultPolicy, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePolicy } from './accounts'
@@ -25,6 +26,7 @@ type Session = {
   showUnverified?: boolean
   staged: StagedTransfer[]
   scope: Scope
+  chat: ChatSession
   credits: number
   privatePolicy: boolean
   linked: boolean
@@ -50,6 +52,26 @@ function loadSession(sampleTime?: number): Session {
   } catch {
     // The in-memory demo also works with storage disabled.
   }
+  // Fold the retired fee account into the login and re-review affected proposals.
+  if (saved) {
+    if (String(saved.scope) === 'fees') saved.scope = 'personal'
+    for (const tx of saved.activity ?? []) {
+      if (String(tx.account) === 'fees') tx.account = 'personal'
+      if (String(tx.fee?.payer) === 'fees' && tx.fee) tx.fee.payer = 'personal'
+    }
+    for (const tx of saved.staged ?? []) {
+      if (String(tx.account) === 'fees' || String(tx.source) === 'reserve') {
+        if (String(tx.account) === 'fees') tx.account = 'personal'
+        tx.source = 'automatic'
+        tx.approvals = []
+      }
+    }
+    if (saved.preferences) {
+      for (const id of accountIds) {
+        if (String(saved.preferences[id]) === 'reserve') delete saved.preferences[id]
+      }
+    }
+  }
   // Existing sessions may contain retired assets or predate the staging queue.
   const activity = Array.isArray(saved?.activity)
     ? saved.activity.filter(entry => walletTokens.some(t => t.symbol === entry?.symbol && t.network === entry.network))
@@ -70,10 +92,12 @@ function loadSession(sampleTime?: number): Session {
   }
   return {
     activity, staged, showUnverified: saved?.showUnverified === true,
-    scope: saved?.privatePolicy === undefined ? 'personal' : saved.scope, credits: saved?.credits ?? 2.5,
+    scope: saved?.privatePolicy === undefined ? 'personal' : saved.scope, credits: saved?.credits ?? 0,
+    chat: saved?.chat ?? initialChat,
     privatePolicy: saved?.privatePolicy ?? true, linked: saved?.linked ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
-    policy: { ...defaultPolicy, ...saved?.policy }, preferences: saved?.preferences ?? {},
+    policy: { limit: saved?.policy?.limit ?? defaultPolicy.limit, agents: saved?.policy?.agents ?? defaultPolicy.agents },
+    preferences: saved?.preferences ?? {},
   }
 }
 
@@ -110,17 +134,17 @@ export function useDemoWallet() {
   const visible: Entry[] = []
   for (const tx of activity) {
     if (matches(tx)) visible.push(tx)
-    else if (tx.fee && (tx.fee.payer === scope || (scope === 'personal' && tx.fee.payer === 'fees'))) visible.push({
+    else if (tx.fee && tx.fee.payer === scope) visible.push({
       kind: 'Send', account: scope, symbol: tx.fee.symbol, amount: tx.fee.amount,
       network: tx.network, time: tx.time, recipient: 'Gas for ' + accountInfo[owner(tx)].name,
     })
   }
   const feeSpendToday = () => {
     const today = new Date().setHours(0, 0, 0, 0)
-    return activity.reduce((sum, tx) => tx.fee?.payer === 'fees' && owner(tx) !== 'fees' &&
+    return activity.reduce((sum, tx) => tx.automated && tx.fee &&
       tx.time >= today ? sum + tx.fee.cost : sum, 0)
   }
-  const feesFor = (tx: Transfer, automated = false) => feeOptions(tx, accounts, policy, feeSpendToday(), automated, isPrivate(owner(tx)))
+  const feesFor = (tx: Transfer, automated = false) => feeOptions(tx, accounts, policy, feeSpendToday(), automated)
   const defaultPayer = (id: AccountId) => preferences[id] ?? 'automatic'
   function payerFor(tx: Transfer, source = defaultPayer(owner(tx)), automated = false) {
     const options = feesFor(tx, automated)
@@ -195,18 +219,18 @@ export function useDemoWallet() {
     if (spentToday(app) + tx.amount > grant.limit) return 'This would exceed the app’s daily limit.'
     if (needsTwo(tx)) return 'This amount requires two signers. Propose the transaction for review.'
     if (!policy.agents) return 'Enable session key fees in Settings to run this demo.'
-    return errorFor(tx, 'reserve', true)
+    return errorFor(tx, undefined, true)
   }
 
   function sessionFee(app: string) {
-    const fee = payerFor(appRequest(app, 0), 'reserve', true)
+    const fee = payerFor(appRequest(app, 0), undefined, true)
     return fee ? feeLabel(fee) : 'Unavailable'
   }
 
   function runSession(app: string) {
     if (sessionError(app)) return false
     const tx = appRequest(app, connected(app)!.time)
-    setSession({ ...session, activity: [{ ...tx, fee: payerFor(tx, 'reserve', true) }, ...activity] })
+    setSession({ ...session, activity: [{ ...tx, automated: true, fee: payerFor(tx, undefined, true) }, ...activity] })
     return true
   }
 
@@ -256,6 +280,65 @@ export function useDemoWallet() {
     return true
   }
 
+  // Only the purchase and bridge touch the logged-in account. The isolated browser balance
+  // pays for inference and never gets signing authority over it.
+  const personalEth = accounts.find(a => a.id === 'personal')!.assets.find(a => a.symbol === 'ETH' && !a.network)!.amount
+  const browser = session.chat
+  const readChat = () => chatStatus(browser, credits, personalEth, needsTwo(bridgeEntry(0, false)), Date.now())
+  const chat = readChat()
+  const [, refreshChat] = useState(0)
+  useEffect(() => {
+    if (!chat.active) return
+    const midnight = new Date().setHours(24, 0, 0, 0)
+    const timer = window.setTimeout(() => refreshChat(x => x + 1), Math.min(chat.expires, midnight) - Date.now() + 1)
+    return () => clearTimeout(timer)
+  }, [chat.active, chat.expires, chat.usageDay])
+
+  function buyChatEth() {
+    if (!chat.canBuy) return
+    const receipt: Entry = { kind: 'Receive', symbol: 'ETH', from: 'Apple Pay', time: Date.now(),
+      amount: chatPlan.purchase / chatPlan.ethPrice, account: 'personal' }
+    setSession({ ...session, chat: { ...browser, purchased: true }, activity: [receipt, ...activity] })
+  }
+
+  function authorizeChat() {
+    if (readChat().active) return
+    const time = Date.now()
+    setSession({ ...session, chat: { ...browser, created: time, revoked: 0,
+      history: [{ action: 'Connected', time }, ...browser.history] } })
+  }
+
+  function revokeChat() {
+    if (!readChat().active) return
+    const time = Date.now()
+    setSession({ ...session, chat: { ...browser, revoked: time,
+      history: [{ action: 'Revoked', time }, ...browser.history] } })
+  }
+
+  function bridgeChat() {
+    if (readChat().stage !== 'bridge' || chat.bridgeError) return
+    setSession({ ...session, activity: [bridgeEntry(Date.now(), privatePolicy), ...activity],
+      chat: { ...browser, usdc: chatPlan.topUp, gasUsd: chatPlan.gasReserve } })
+  }
+
+  function fundChat() {
+    if (readChat().stage !== 'topup' || browser.gasUsd < chatPlan.baseFee) return
+    setSession({ ...session, credits: credits + chatPlan.topUp,
+      chat: { ...browser, funded: true, usdc: browser.usdc - chatPlan.topUp,
+        gasUsd: browser.gasUsd - chatPlan.baseFee } })
+  }
+
+  function sendChat() {
+    const current = readChat()
+    if (current.stage !== 'ready' || current.blocked) {
+      refreshChat(x => x + 1)
+      return false
+    }
+    setSession({ ...session, credits: Number((credits - chatPlan.messageCost).toFixed(2)),
+      chat: { ...browser, messages: current.messages + 1, usageDay: current.usageDay } })
+    return true
+  }
+
   function topUp(amount: number) {
     if (!Number.isFinite(amount) || amount <= 0 || amount > baseUSDC) return false
     const tx: Transfer = { kind: 'Send', symbol: 'USDC', network: 'Base', amount, recipient: 'Venice', app: 'Venice', account: 'personal' }
@@ -283,6 +366,7 @@ export function useDemoWallet() {
     showUnverified: session.showUnverified === true,
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
     access, staged, stage, stageSwap, stagedError, signStaged, rejectStaged, spentToday,
+    chat, buyChatEth, authorizeChat, revokeChat, bridgeChat, fundChat, sendChat,
     confirm, credits, baseUSDC, topUp, sessionError, sessionFee, runSession,
     logout: () => {
       access.reset()

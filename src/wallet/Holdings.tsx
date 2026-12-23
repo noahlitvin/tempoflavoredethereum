@@ -1,6 +1,6 @@
 import { ArrowRightLeft, ArrowUpRight, CircleHelp, Eye, EyeOff } from 'lucide-react'
 import TokenIcon from './TokenIcon'
-import { usd, type Asset } from './wallet-data'
+import { accountName, usd, type Asset } from './wallet-data'
 import './holdings.css'
 
 const colors: Record<string, string> = {
@@ -69,7 +69,7 @@ export default function Holdings({ assets, total, hidden, toggle, home, personal
     <>
       <section className="portfolio-panel wallet-holdings">
         <header>
-          <h2>{home ? 'Wallet balance' : personal ? 'Personal balance' : 'Total balance'}</h2>
+          <h2>{home ? 'Wallet balance' : personal ? accountName + ' balance' : 'Total balance'}</h2>
           <button onClick={toggle} aria-label={hidden ? 'Show balance' : 'Hide balance'}>
             {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>

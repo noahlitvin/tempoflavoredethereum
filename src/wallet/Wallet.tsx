@@ -8,7 +8,7 @@ import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
 import WalletSettings from './WalletSettings'
 import WalletProtocols from './WalletProtocols'
-import Funding from './Funding'
+import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
 import AccessKeys from './AccessKeys'
@@ -128,13 +128,14 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const all = demo.scope === 'all'
   const accountAddress = demo.account.address
   const fundBase = view === 'assets' && params.get('fund') === 'base'
+  const fundChat = view === 'home' && params.get('chat') === '1'
   useEffect(() => {
-    if (fundBase && !personal) demo.selectAccount('personal')
-  }, [fundBase, personal])
+    if ((fundBase || fundChat) && !personal) demo.selectAccount('personal')
+  }, [fundBase, fundChat, personal])
   const available = agents.filter(agent => !demo.access.active.has(agent.name))
   const history = params.has('history')
   const staged = params.has('proposed') || params.has('staged')
-  const firstApp = !demo.access.active.size && !history
+  const firstApp = !demo.access.active.size && !demo.chat.active && !history
   const connecting = available.length > 0 && params.has('connect') && !firstApp
   const showActive = () => setParams({}, { replace: true })
   const setConnecting = (open: boolean) => {
@@ -217,6 +218,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           {demo.staged.length > 0 && <Link className="wallet-pending" to="/terminal/activity?proposed=1">
             <span>{demo.staged.length}</span>{demo.staged.length === 1 ? 'Proposal' : 'Proposals'} awaiting review <ChevronRight size={16} />
           </Link>}
+          {personal && <ChatFunding demo={demo} open={fundChat} />}
           {meridian ? <Subaccounts demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
             {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
             <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : personal ? demo.personalTotal : total} all={personal} hidden={hidden} />

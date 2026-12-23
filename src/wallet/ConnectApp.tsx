@@ -3,9 +3,10 @@ import { Check, Copy, Link, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import { agents, demoCode } from './useAgentAccess'
+import { accountName } from './wallet-data'
 import './connect-app.css'
 
-const prompt = '"Simulate proposing a payment from my Personal account using fake data only."'
+const prompt = '"Simulate proposing a payment from ' + accountName + ' using fake data only."'
 
 type Props = {
   available: typeof agents
@@ -44,7 +45,7 @@ export default function ConnectApp({ available, cancel }: Props) {
         <div className="connect-icon"><Link size={22} strokeWidth={1.55} /></div>
       </>}
       <h2 id="connect-title">{cancel ? 'New key' : 'Create your first key'}</h2>
-      <p>Pick an app for your Personal account. Try the demo to choose what its key can do.</p>
+      <p>Pick an app for {accountName}. Try the demo to choose what its key can do.</p>
       <div className="connect-console">
         <div className="connect-tabs" role="group" aria-label="App">
           {available.map(agent => (

@@ -19,7 +19,7 @@ const topics = {
     links: ['research', 'policy'],
   },
   fees: {
-    text: 'Frame transactions would record the fee payer in the receipt. Reusing a payer could link accounts even with private authorization.',
+    text: 'Frame transactions could record the payer in the receipt. A private approval would hide the signers while leaving the payer visible.',
     links: ['frames', 'research'],
   },
   approval: {

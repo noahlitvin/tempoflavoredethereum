@@ -1,20 +1,116 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Bot, Fingerprint, Pencil, Unlink } from 'lucide-react'
+import { AppWindow, ArrowRight, Bot, Fingerprint, Pencil, Unlink } from 'lucide-react'
 import { Copy } from '../shared'
 import { appKey, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
+import { accountName } from './wallet-data'
 import KeySigners from './KeySigners'
+import TokenIcon from './TokenIcon'
 import './access-keys.css'
 
 const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 6 })
+const balance = (amount: number) => Number.isInteger(amount) ? '$' + price.format(amount) : dollars.format(amount)
 
-function describeChange(change: AgentAccess['changes'][number] | AgentAccess['signerChanges'][number]) {
+const chatName = 'Terminal Chat'
+type ChatChange = Demo['chat']['history'][number] & { name: string; browser: true }
+
+function describeChange(change: AgentAccess['changes'][number] | AgentAccess['signerChanges'][number] | ChatChange) {
+  if ('browser' in change) return change.action + ' · This browser · Venice inference only'
   if ('type' in change) return change.action + ' · ' + change.type
   if (change.action === 'Revoked') return change.action
   const limits = change.name === sampleApp ? '2 limits' : price.format(change.limit) + ' USDC per day'
   return change.action + ' · ' + (change.mode === 'propose' ? 'Propose only' : limits)
+}
+
+type SummaryProps = {
+  name: string
+  browser?: boolean
+  permission: string
+  spent?: number
+  remaining?: string
+  expanded: boolean
+  toggle: () => void
+  revoke: () => void
+}
+
+function Summary({ name, browser, permission, spent, remaining, expanded, toggle, revoke }: SummaryProps) {
+  return (
+    <div className={'access-summary' + (expanded ? ' expanded' : '')}>
+      <button className="access-grid" aria-expanded={expanded} onClick={toggle}>
+        <span className="access-name"><span aria-hidden="true">{browser ? <AppWindow size={17} /> : name[0]}</span>{name}</span>
+        <span className="access-site">{permission}</span>
+        <span className="access-spent">{spent != null ? <><small>Spent </small>${spent.toFixed(2)}</> : '—'}</span>
+        <span className="access-limit">{remaining ?? '—'}</span>
+      </button>
+      <button className="access-icon" aria-label={browser ? 'Revoke ' + name : 'Revoke'} data-tooltip="Revoke access"
+        onClick={revoke}><Unlink /></button>
+    </div>
+  )
+}
+
+function SpendingMeter({ token, remaining, cap }: { token: string; remaining: number; cap: number }) {
+  return (
+    <div className="access-meter" data-tooltip={'Daily limit in ' + token} tabIndex={0}>
+      <div>{balance(remaining)} <span>of ${price.format(cap)}</span></div>
+      <div><div style={{ width: (remaining / cap) * 100 + '%' }} /></div>
+    </div>
+  )
+}
+
+function RevokeConfirmation({ prompt, cancel, revoke }: { prompt: string; cancel: () => void; revoke: () => void }) {
+  return (
+    <div className="access-row">
+      {prompt}
+      <div className="access-actions">
+        <button onClick={cancel}>Cancel</button>
+        <button className="access-revoke" onClick={revoke}>Revoke access</button>
+      </div>
+    </div>
+  )
+}
+
+function ChatPermission({ demo }: { demo: Demo }) {
+  const { limit, spent, expires, stage, credits } = demo.chat
+  const remaining = Math.max(0, limit - spent)
+  const ready = stage === 'ready'
+  const [expanded, expand] = useState(true)
+  const [revoking, setRevoking] = useState(false)
+
+  return (
+    <section className="access-app" aria-label={chatName + ' permissions'}>
+      <Summary name={chatName} browser permission="Venice inference only" spent={spent}
+        remaining={balance(remaining)} expanded={expanded}
+        toggle={() => { expand(!expanded); setRevoking(false) }} revoke={() => setRevoking(true)} />
+      {expanded && (
+        <>
+          <div className="access-grid access-key">
+            <span>This browser</span>
+            <span>Expires {date.format(expires)}</span>
+            <span className="access-count">Browser key</span>
+          </div>
+          <div className="access-grid access-token">
+            <span><TokenIcon icon="/brand/tokens/USDC.png" size={20} network="Base" />USDC on Base</span>
+            <SpendingMeter token="USDC" remaining={remaining} cap={limit} />
+          </div>
+          {!revoking && (
+            <div className="access-options">
+              <small>${price.format(limit)} per day · ${credits.toFixed(2)} in Venice credits</small>
+              <Link className="access-stage" to={'/terminal/protocols/cowswap' + (ready ? '' : '?setup=1')}>
+                {ready ? 'Open chat' : 'Resume setup'} <ArrowRight size={14} />
+              </Link>
+            </div>
+          )}
+        </>
+      )}
+      {revoking && (
+        <RevokeConfirmation prompt="Revoke Terminal Chat’s access to Venice in this browser?"
+          cancel={() => setRevoking(false)} revoke={demo.revokeChat} />
+      )}
+    </section>
+  )
 }
 
 type PermissionProps = { name: string; demo: Demo; connection: Connection }
@@ -38,16 +134,9 @@ function Permission({ name, demo, connection }: PermissionProps) {
 
   return (
     <section className="access-app" aria-label={name + ' permissions'}>
-      <div className={'access-summary' + (expanded ? ' expanded' : '')}>
-        <button className="access-grid" aria-expanded={expanded} onClick={() => { expand(!expanded); setMode('view') }}>
-          <span className="access-name"><span aria-hidden="true">{name[0]}</span>{name}</span>
-          <span className="access-site">{session ? 'Daily limit' : 'Propose only'}</span>
-          <span className="access-spent">{session ? <><small>Spent </small>${spent.toFixed(2)}</> : '—'}</span>
-          <span className="access-limit">{session ? (sample ? '2 limits' : '$' + price.format(limits[0].remaining)) : '—'}</span>
-        </button>
-        <button className="access-icon" aria-label="Revoke" data-tooltip="Revoke access"
-          onClick={() => setMode('revoke')}><Unlink /></button>
-      </div>
+      <Summary name={name} permission={session ? 'Daily limit' : 'Propose only'} spent={session ? spent : undefined}
+        remaining={session ? (sample ? '2 limits' : balance(limits[0].remaining)) : undefined}
+        expanded={expanded} toggle={() => { expand(!expanded); setMode('view') }} revoke={() => setMode('revoke')} />
       {expanded && (
         <>
           <div className="access-grid access-key">
@@ -58,10 +147,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           {limits.map(({ token, remaining, cap }) => (
             <div className="access-grid access-token" key={token}>
               <span><img src={'/brand/tokens/' + token + '.png'} width={20} height={20} alt="" />{token}</span>
-              <div className="access-meter" data-tooltip={'Daily limit in ' + token} tabIndex={0}>
-                <div>${price.format(remaining)} <span>of ${price.format(cap)}</span></div>
-                <div><div style={{ width: (remaining / cap) * 100 + '%' }} /></div>
-              </div>
+              <SpendingMeter token={token} remaining={remaining} cap={cap} />
               {!sample && (
                 <button className="access-icon" aria-label="Edit limit" data-tooltip="Edit daily limit"
                   onClick={() => { setDraft(String(limit)); setMode('edit') }}><Pencil /></button>
@@ -70,7 +156,9 @@ function Permission({ name, demo, connection }: PermissionProps) {
           ))}
           {mode === 'view' && (
             <div className="access-options">
-              <small>{session ? 'Automatic payments require access to the Fee account.' : 'Every proposal needs your signature.'}</small>
+              <small>{!session ? 'Every proposal needs your signature.' : demo.policy.agents
+                ? <>Automatic payments use {accountName}’s ETH or USDC for fees.</>
+                : <>Enable session key fees in <Link to="/terminal/settings">Settings</Link> for automatic payments.</>}</small>
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
                 if (!staged) demo.stage(name)
@@ -90,7 +178,6 @@ function Permission({ name, demo, connection }: PermissionProps) {
               {error || 'Network fee · ' + demo.sessionFee(name)}
               {error && !demo.policy.agents && <> <Link to="/terminal/settings">Fee settings</Link></>}
             </small>
-            {!error && demo.privatePolicy && <small>A shared fee payer can link your accounts.</small>}
           </div>
           <div className="access-actions">
             <button onClick={() => setMode('view')}>Cancel</button>
@@ -120,13 +207,8 @@ function Permission({ name, demo, connection }: PermissionProps) {
         </form>
       )}
       {mode === 'revoke' && (
-        <div className="access-row">
-          Revoke {name}’s access to this wallet?
-          <div className="access-actions">
-            <button onClick={() => setMode('view')}>Cancel</button>
-            <button className="access-revoke" onClick={() => demo.access.save(name, 'Revoked', limit)}>Revoke access</button>
-          </div>
-        </div>
+        <RevokeConfirmation prompt={'Revoke ' + name + '’s access to this wallet?'}
+          cancel={() => setMode('view')} revoke={() => demo.access.save(name, 'Revoked', limit)} />
       )}
     </section>
   )
@@ -137,13 +219,14 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
   if (!history) return (
     <>
       <KeySigners demo={demo} />
-      {personal && access.active.size > 0 && (
+      {personal && (access.active.size > 0 || demo.chat.active) && (
         <section className="key-section">
-          <h2>App keys <span>Personal</span></h2>
+          <h2>App keys <span>{accountName}</span></h2>
           <div className="portfolio-panel access-list">
             <div className="access-grid access-head" aria-hidden="true">
               <span>App</span><span>Permission</span><span>Spent today</span><span>Limit left</span><span>Actions</span>
             </div>
+            {demo.chat.active && <ChatPermission demo={demo} />}
             {[...access.active].toReversed().map(([name, connection]) => (
               <Permission key={name} name={name} connection={connection} demo={demo} />
             ))}
@@ -152,13 +235,14 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
       )}
     </>
   )
-  const changes = [...access.changes, ...access.signerChanges].sort((a, b) => b.time - a.time)
+  const chatChanges: ChatChange[] = demo.chat.history.map(change => ({ ...change, name: chatName, browser: true }))
+  const changes = [...access.changes, ...access.signerChanges, ...chatChanges].sort((a, b) => b.time - a.time)
   if (!personal || !changes.length) return <p className="wallet-empty">No key activity yet</p>
   return (
     <ol className="portfolio-panel access-card" aria-label="Key history">
       {changes.map((change, index) => (
         <li className="access-row" key={index}>
-          {'type' in change ? <Fingerprint size={19} /> : <Bot size={19} />}
+          {'type' in change ? <Fingerprint size={19} /> : 'browser' in change ? <AppWindow size={19} /> : <Bot size={19} />}
           <div>
             <strong>{change.name}</strong>
             <small>{describeChange(change)}</small>

@@ -58,6 +58,8 @@
 .chat-tools > button:hover, .chat-toolbar .chat-reset:hover, .chat-popup button:hover {
   background: #333;
 }
+.chat-tools > .chat-enable { background: #f5f5f5; color: #111; font-weight: 500 }
+.chat-tools > .chat-enable:hover { background: #ddd }
 .chat-tools button > svg, .chat-model span { color: var(--muted) }
 .chat-tools img { width: 16px; height: 16px; object-fit: contain }
 .chat-model img { filter: brightness(0) invert(1) }

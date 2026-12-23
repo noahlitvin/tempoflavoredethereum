@@ -3,7 +3,7 @@
   align-items: center;
   gap: 10px;
 }
-.wallet-subaccounts details + h2 {
+.wallet-subaccounts .account-section {
   margin-top: 18px;
   border-top: 1px solid var(--border);
   padding-top: 20px;
@@ -24,7 +24,7 @@
 .wallet-account-group summary::-webkit-details-marker { display: none }
 .wallet-account-group summary:hover { background: var(--surface) }
 .wallet-account-group :is(summary, .wallet-account-summary) > span:first-of-type { margin-right: auto }
-.wallet-account-group small { margin-top: 2px }
+.wallet-account-group small { margin-top: 2px; text-wrap: balance }
 .wallet-account-group summary > svg:last-child { flex: none; color: var(--muted); transition: transform 150ms }
 .wallet-account-group summary:hover > svg:last-child { color: var(--text) }
 .wallet-account-group details[open] summary > svg:last-child { transform: rotate(90deg) }

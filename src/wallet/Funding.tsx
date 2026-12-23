@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, MessageCircle, X } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
-import { tokens, units, usd, type Transfer } from './wallet-data'
+import { accountName, tokens, units, usd, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
+import { chatPlan } from './chat-session'
 import TokenIcon from './TokenIcon'
 import './wallet-action.css'
 import './funding.css'
@@ -59,6 +60,75 @@ type FundingProps = {
   home: boolean
   receive: () => void
   confirm: (tx: Transfer) => void
+}
+
+const chatPath = '/terminal/protocols/cowswap'
+
+export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [, setParams] = useSearchParams()
+  const { stage, purchased, canBuy, needsEth } = demo.chat
+  const ready = stage === 'ready'
+  const start = !demo.chat.created && !purchased
+  const destination = ready ? chatPath : chatPath + '?setup=1'
+  const title = start ? 'Try Terminal Chat' : ready ? 'Open Terminal Chat' : 'Resume Terminal Chat setup'
+
+  useEffect(() => {
+    if (open) openDialog(dialog.current)
+  }, [open])
+
+  return (
+    <>
+      <Link className="wallet-pending chat-entry" to={start ? '/terminal?chat=1' : destination}>
+        <MessageCircle aria-hidden="true" size={17} />
+        {title}
+        <ChevronRight aria-hidden="true" size={16} />
+      </Link>
+      {open && (
+        <dialog ref={dialog} className="wallet-action wallet-deposit chat-funding" aria-labelledby="chat-funding-title"
+          onClose={() => setParams(params => { params.delete('chat'); return params }, { replace: true })}
+          onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
+          <form onSubmit={e => {
+            e.preventDefault()
+            if (canBuy) demo.buyChatEth()
+          }}>
+            <header>
+              <h2 id="chat-funding-title">{canBuy ? 'Buy ETH' : 'ETH received'}</h2>
+              <span>Demo account</span>
+              <button type="button" className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
+            </header>
+            <div className="wa-field" role="status">
+              <div className="wa-row">
+                {canBuy ? 'You pay' : 'Added to ' + accountName}
+                {!canBuy && <CheckCircle2 size={18} className="positive" />}
+              </div>
+              <strong className="wa-amount">{usd(chatPlan.purchase)}</strong>
+              <div className="stripe-asset">
+                <TokenIcon icon={tokens[0].icon} size={30} />
+                <div>{units(chatPlan.purchase / chatPlan.ethPrice)} ETH<small>Ethereum Mainnet</small></div>
+              </div>
+            </div>
+            {canBuy ? (
+              <>
+                <dl className="fund-summary">
+                  <dt>To</dt><dd>{demo.account.name}</dd>
+                  <dt>Exchange rate</dt><dd>1 ETH = {usd(chatPlan.ethPrice)}</dd>
+                </dl>
+                <p className="fund-note">You’ll swap some ETH for USDC on Base to pay for chat. This demo won’t charge you.</p>
+                <button className="btn wa-submit"><Apple />Simulate Apple Pay</button>
+                {!needsEth && <Link className="fund-simulate" replace to={destination}>Use existing ETH</Link>}
+              </>
+            ) : (
+              <>
+                <p className="fund-note">Your demo ETH is ready. Continue to CoW Swap to set up chat with Venice.</p>
+                <Link className="btn wa-submit" replace to={destination}>Continue to chat <ArrowRight size={16} /></Link>
+              </>
+            )}
+          </form>
+        </dialog>
+      )}
+    </>
+  )
 }
 
 export default function Funding({ demo, openApplePay, home, receive, confirm }: FundingProps) {

@@ -4,7 +4,7 @@ import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, House, KeyR
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
-import AccountMark, { shortAccount, type Demo } from './AccountMark'
+import AccountMark, { accountGroups, shortAccount, type Demo } from './AccountMark'
 import './wallet-sidebar.css'
 
 const pages = [
@@ -47,15 +47,13 @@ function AccountSwitcher({ demo }: { demo: Demo }) {
         <ChevronDown size={15} />
       </button>
       <div id="wallet-account-list" role="group" aria-label="Accounts" popover="auto" ref={list}>
-        {(['Personal account', 'Subaccounts', 'Shared accounts'] as const).map(group => (
-          <div key={group} role="group" aria-label={group}>
-            <div className="account-group-label">{group}</div>
-            {demo.accounts.filter(({ id }) => group === 'Shared accounts' ? id === 'treasury'
-              : group === 'Personal account' ? id === 'personal' : id === 'fees' || id === 'meridian'
-            ).map(({ id, name, address }) => (
+        {accountGroups(demo.accounts).map(({ label, accounts }) => (
+          <div key={label} role="group" aria-label={label}>
+            <div className="account-group-label">{label}</div>
+            {accounts.map(({ id, name, address }) => (
               <button key={id} onClick={() => choose(id)} aria-pressed={id === demo.scope} aria-label={name}>
                 <AccountMark id={id} />
-                <span>{name}<small>{id === 'personal' ? accountName : shortAccount(address)}
+                <span>{name}<small>{shortAccount(address)}
                   {id === 'treasury' && ' · Co-signer'}</small></span>
                 {id === demo.scope && <Check size={16} />}
               </button>

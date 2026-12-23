@@ -1,14 +1,13 @@
 import { ArrowRight, ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { Copy } from '../shared'
-import AccountMark, { shortAccount, type Account, type Demo } from './AccountMark'
+import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
-import { accountName, units, usd } from './wallet-data'
+import { accountAddress, accountName, units, usd } from './wallet-data'
 import './subaccounts.css'
 
 const descriptions = {
-  personal: accountName,
+  personal: shortAccount(accountAddress),
   treasury: 'Safe · 2 of 3 signatures',
-  fees: 'Network fees on Ethereum and Base',
   meridian: 'Smart account on Robinhood Chain',
 }
 
@@ -26,17 +25,17 @@ function AccountPolicy({ account: { id }, demo }: { account: Account; demo: Demo
         {selectable && demo.privatePolicy ? (
           <select aria-label="Meridian Predict policy" value={demo.linked ? 'personal' : 'independent'}
             onChange={event => demo.setLinked(event.target.value === 'personal')}>
-            <option value="personal">Personal · Private</option>
+            <option value="personal">{accountName} · Private</option>
             <option value="independent">Independent</option>
           </select>
-        ) : id === 'treasury' ? 'Treasury · Shared' : shared ? 'Personal · Private' : 'Independent'}
+        ) : id === 'treasury' ? 'Treasury Safe · Shared' : shared ? accountName + ' · Private' : 'Independent'}
       </dd>
     </div>
   )
 }
 
 function Details({ account, hidden, demo }: Props & { account: Account }) {
-  const { address, id, assets } = account
+  const { address, id } = account
   const balance = (amount: number, symbol: string) => hidden ? '••••••' : units(amount) + ' ' + symbol
   const owner = id === 'treasury' ? 'You, Alice, Bob' : accountName
   return (
@@ -48,16 +47,6 @@ function Details({ account, hidden, demo }: Props & { account: Account }) {
       <div><dt>{id === 'treasury' ? 'Owners' : 'Owner'}</dt><dd>{owner}</dd></div>
       <AccountPolicy account={account} demo={demo} />
       {id === 'treasury' && <div><dt>Approval threshold</dt><dd>2 of 3</dd></div>}
-      {id === 'fees' && <>
-        <div>
-          <dt>Fee budget used today</dt>
-          <dd>{hidden ? '••••••' : usd(demo.feeSpent) + ' of ' + usd(demo.policy.limit)}</dd>
-        </div>
-        {assets.map(asset => {
-          if (asset.network ? asset.symbol !== 'USDC' : asset.symbol !== 'ETH') return null
-          return <div key={asset.symbol}><dt>{asset.network ?? 'Ethereum Mainnet'}</dt><dd>{balance(asset.amount, asset.symbol)}</dd></div>
-        })}
-      </>}
       {id === 'meridian' && <>
         <div><dt>Account type</dt><dd>ZeroDev Kernel</dd></div>
         <div><dt>Available</dt><dd>{balance(meridianAvailable, 'USDe')}</dd></div>
@@ -110,12 +99,15 @@ export default function Subaccounts({ hidden, demo, toggle }: Props) {
   return (
     <section className="portfolio-panel wallet-subaccounts wallet-account-group">
       <header>
-        <div><h2>{all ? 'All accounts' : 'Personal accounts'}</h2><small>Includes private balances</small></div>
+        <div><h2>{all ? 'All accounts' : 'Accounts'}</h2><small>Includes private balances</small></div>
         <span>{hidden ? '••••••' : usd(all ? demo.combinedTotal : demo.personalTotal)}</span>
       </header>
-      {demo.accounts.filter(({ id }) => id === 'personal' || (all && id === 'treasury')).map(row)}
-      <h2>Subaccounts</h2>
-      {demo.accounts.filter(({ id }) => id === 'fees' || id === 'meridian').map(row)}
+      {accountGroups(demo.accounts, all).map(({ label, accounts }) => (
+        <div key={label} className="account-section">
+          <h2>{label}</h2>
+          {accounts.map(row)}
+        </div>
+      ))}
     </section>
   )
 }
