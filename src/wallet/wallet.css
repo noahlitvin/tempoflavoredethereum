@@ -116,7 +116,7 @@
   margin: -72px 16px 36px auto;
 }
 
-:root:has(.wallet-frame) {
+:root:has(.wallet-frame, .device-auth) {
   --bg: #141414;
   --panel: #1b1b1b;
   --surface: #232323;

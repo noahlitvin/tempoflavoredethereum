@@ -109,9 +109,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
 
   const value = (a: Asset) => a.price * a.amount
   const assets = [...demo.assets].sort((a, b) => value(b) - value(a))
-  const holdings = assets.reduce((sum, asset) => sum + value(asset), 0)
-  const credits = demo.activity.reduce((sum, tx) => tx.symbol === 'MACH' ? sum + tx.amount : sum, 0)
-  const total = holdings + credits
+  const { credits, total } = demo
   const [hidden, hide] = useState(false)
   const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [history, showHistory] = useState(false)
@@ -141,7 +139,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
             <button aria-pressed={!history} onClick={() => showHistory(false)}>Active</button>
             <button aria-pressed={history} onClick={() => showHistory(true)}>History</button>
           </div>
-          <AccessKeys history={history} />
+          <AccessKeys history={history} access={demo.access} />
           {!history && <AgentServices />}
         </>
       )}

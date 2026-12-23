@@ -2,12 +2,14 @@ import { ViewTransition } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import WalletSidebar from './WalletSidebar'
 import Wallet from './Wallet'
+import DeviceAuthorization from './DeviceAuthorization'
 import { useDemoWallet } from './useDemoWallet'
 
 export default function WalletApp() {
   const { pathname } = useLocation()
   const demo = useDemoWallet()
   const view = pathname.split('/')[2] || 'home'
+  if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.total} />
   if (view === 'balances') return <Navigate replace to="/wallet/assets" />
   if (view === 'keys') return <Navigate replace to="/wallet/agents" />
   if (view === 'collectibles') return <Navigate replace to="/wallet/assets/collectibles" />
@@ -15,7 +17,6 @@ export default function WalletApp() {
   function logout() {
     demo.logout()
     try {
-      sessionStorage.removeItem('ethereum.demo-access.v1')
       sessionStorage.removeItem('ethereum.demo-wallet.rpc.v1')
     } catch {
       // The demo can also run without browser storage.

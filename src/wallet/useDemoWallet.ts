@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, type Entry, type Transfer } from './wallet-data'
 
 type Session = { activity: Entry[] }
@@ -14,6 +15,7 @@ function loadSession(): Session | null {
 }
 
 export function useDemoWallet() {
+  const access = useAgentAccess()
   const [session, setSession] = useState(loadSession)
   const [samples] = useState(sampleActivity)
   const activity = session?.activity ?? samples
@@ -38,10 +40,19 @@ export function useDemoWallet() {
     return { ...asset, amount }
   })
 
+  const credits = activity.reduce((sum, tx) => tx.symbol === 'MACH' ? sum + tx.amount : sum, 0)
+  const total = assets.reduce((sum, asset) => sum + asset.price * asset.amount, 0) + credits
+
   return {
+    access,
+    credits,
+    total,
     assets,
     activity,
-    logout: () => update(null),
+    logout: () => {
+      access.reset()
+      update(null)
+    },
     confirm: (tx: Transfer) => update({
       activity: [{ ...tx, time: Date.now() }, ...activity],
     }),

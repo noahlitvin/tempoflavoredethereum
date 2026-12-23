@@ -1,26 +1,10 @@
 import { useState } from 'react'
 import { Bot, Plus } from 'lucide-react'
-import ConnectApp, { agents } from './ConnectApp'
+import ConnectApp from './ConnectApp'
+import { agents, type AgentAccess } from './useAgentAccess'
 import './access-keys.css'
 
-const storageKey = 'ethereum.demo-access.v1'
-const defaultLimit = 25
-type Change = { name: string; action: 'Connected' | 'Limit changed' | 'Revoked'; limit: number; time: number }
-type Save = (name: string, action: Change['action'], limit: number) => void
-
-function readChanges(): Change[] {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]')
-    // Earlier previews stored one numeric limit without a connection.
-    if (Array.isArray(saved)) return saved.filter(event =>
-      agents.some(agent => agent.name === event?.name) &&
-      ['Connected', 'Limit changed', 'Revoked'].includes(event.action) &&
-      Number.isFinite(event.limit) && event.limit > 0 && Number.isFinite(event.time))
-  } catch {
-    // Keep the demo usable when storage is unavailable.
-  }
-  return []
-}
+type Save = AgentAccess['save']
 
 function daily(limit: number) {
   return limit.toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDC per day'
@@ -80,20 +64,11 @@ function Permission({ name, limit, save }: { name: string; limit: number; save: 
   )
 }
 
-function Connections({ changes, save }: { changes: Change[]; save: Save }) {
+function Connections({ active, save }: AgentAccess) {
   const [adding, setAdding] = useState(false)
-  const active = new Map<string, number>()
-  for (const { name, action, limit } of changes) {
-    if (action === 'Revoked') active.delete(name)
-    else active.set(name, limit)
-  }
   const available = agents.filter(agent => !active.has(agent.name))
   if (!active.size || adding) return (
-    <ConnectApp available={available} cancel={active.size ? () => setAdding(false) : undefined}
-      connect={name => {
-        save(name, 'Connected', defaultLimit)
-        setAdding(false)
-      }} />
+    <ConnectApp available={available} cancel={active.size ? () => setAdding(false) : undefined} />
   )
   return (
     <div className="access-list">
@@ -107,20 +82,9 @@ function Connections({ changes, save }: { changes: Change[]; save: Save }) {
   )
 }
 
-export default function AccessKeys({ history }: { history: boolean }) {
-  const [changes, setChanges] = useState(readChanges)
-
-  const save: Save = (name, action, limit) => {
-    const next = [...changes, { name, action, limit, time: Date.now() }]
-    setChanges(next)
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
-      // Changes still apply in memory.
-    }
-  }
-
-  if (!history) return <Connections changes={changes} save={save} />
+export default function AccessKeys({ history, access }: { history: boolean; access: AgentAccess }) {
+  if (!history) return <Connections {...access} />
+  const { changes } = access
   if (!changes.length) return <p className="wallet-empty">No agent activity yet</p>
   return (
     <ol className="portfolio-panel access-card" aria-label="Agent history">

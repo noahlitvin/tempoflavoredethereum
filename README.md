@@ -46,7 +46,8 @@ Visit `/wallet` directly to view the [desktop](docs/screenshots/wallet.png) or [
 
 - **Home** shows sample holdings, simulated daily valuations and transfers. Use Spend or Balance and the time ranges to explore the chart.
 - **Activity** filters, sorts and exports simulated transfers. **Assets** breaks down holdings and opens token actions and sample collectibles.
-- **Apps** offers a searchable directory of design previews. **Agents** copies example prompts and simulates connections, spending limits and revocation.
+- **Apps** offers a searchable directory of design previews.
+- In **Agents**, choose an agent and select **Try demo** to preview device authorization. Approval adds a simulated connection with a 25 USDC daily limit. You can edit the limit, revoke access and review the history in the same tab. The demo code never grants access to a wallet or a device.
 - **Settings** remembers a node preference in the current tab. The wallet never calls that endpoint.
 - **Add funds** is simulated. The QR pattern is decorative and all credits and deposits are fictional. Never send funds to the example account. Log out to clear demo balances, settings and connections.
 

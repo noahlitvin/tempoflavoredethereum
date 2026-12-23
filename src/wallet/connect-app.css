@@ -133,7 +133,12 @@
   .connect-command button { flex: none }
   .connect-app .connect-copy { height: 44px }
 }
+.connect-demo span {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
 .connect-demo {
+  align-items: center;
   display: flex;
   justify-content: center;
   gap: 12px;

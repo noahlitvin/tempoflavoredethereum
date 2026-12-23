@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { agents, defaultLimit, demoCode } from './useAgentAccess'
 import './connect-app.css'
 
-export const agents = [
-  { name: 'Claude', command: 'claude' },
-  { name: 'Amp', command: 'amp -x' },
-  { name: 'Codex', command: 'codex' },
-  { name: 'OpenCode', command: 'opencode run' },
-  { name: 'Cursor', command: 'agent' },
-]
-const prompt = '"Simulate a 25 USDC daily limit with fake data only."'
+const prompt = `"Simulate a ${defaultLimit} USDC daily limit with fake data only."`
 
 type Props = {
   available: typeof agents
-  connect: (name: string) => void
   cancel?: () => void
 }
 
-export default function ConnectApp({ available, connect, cancel }: Props) {
+export default function ConnectApp({ available, cancel }: Props) {
+  const navigate = useNavigate()
   const [selected, select] = useState(available[0])
   const [copied, setCopied] = useState(false)
   const CopyIcon = copied ? Check : Copy
@@ -69,7 +64,8 @@ export default function ConnectApp({ available, connect, cancel }: Props) {
           <CopyIcon size={15} />{copied ? 'Copied' : 'Copy command'}
         </button>
         <div className="connect-demo">
-          <button onClick={() => connect(selected.name)}>Try demo</button>
+          <button onClick={() => navigate('/wallet/device?agent=' + encodeURIComponent(selected.name))}>Try demo</button>
+          <span>{demoCode}</span>
           {cancel && <button onClick={cancel}>Cancel</button>}
         </div>
       </div>

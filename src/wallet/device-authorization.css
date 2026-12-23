@@ -1,0 +1,166 @@
+#root:has(.device-auth) .design-preview { display: none }
+.device-auth {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -.012em;
+}
+.device-auth > div {
+  width: min(384px, 100%);
+  min-width: 0;
+}
+.device-success { padding-top: 48px }
+.device-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  border-radius: 19px;
+  background: var(--border);
+}
+.device-auth h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 510;
+  letter-spacing: -.03em;
+  outline: none;
+}
+.device-auth p {
+  max-width: 332px;
+  margin: 6px auto 0;
+  font-size: 16px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.device-copy, .device-permissions { color: var(--muted) }
+.device-auth strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.device-code {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 12px repeat(4, 1fr);
+  gap: min(2vw, 8px);
+  margin-top: 32px;
+}
+.device-code span {
+  display: grid;
+  place-items: center;
+  height: clamp(44px, 14vw, 56px);
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 11px;
+  background: var(--border);
+}
+.device-code i {
+  align-self: center;
+  height: 1px;
+  background: #555;
+}
+.device-permissions, .device-account, .device-details {
+  margin-top: 16px;
+  padding: 20px;
+  text-align: left;
+  border-radius: 16px;
+  background: var(--border);
+}
+.device-permissions ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0 16px;
+  list-style: none;
+  color: var(--text);
+}
+.device-permissions li, .device-permissions div, .device-details div, .device-account summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.device-permissions div { gap: 4px }
+.device-permissions li > svg {
+  color: #4ee5af;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+  flex: none;
+  margin-right: 2px;
+}
+.device-permissions img { width: 20px; height: 20px }
+.device-auth button {
+  border: none;
+  padding: 0;
+  letter-spacing: inherit;
+}
+.device-permissions button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  margin: -5px;
+  width: 24px;
+  height: 24px;
+}
+.device-permissions button:hover { color: var(--text) }
+.device-account { border-radius: 12px; padding: 0 }
+.device-account summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 20px;
+}
+.device-account summary::-webkit-details-marker { display: none }
+.device-account summary:hover { color: white }
+.device-account summary span { margin-left: auto; margin-right: 4px }
+.device-account[open] svg { transform: rotate(90deg) }
+.device-account code {
+  display: block;
+  padding: 0 20px 14px;
+  font: 12px/18px var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.device-details {
+  display: grid;
+  padding-block: 12px;
+  gap: 4px;
+}
+.device-details div { gap: 12px }
+.device-details svg, .device-account svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  stroke-width: 1.5;
+}
+.device-approve {
+  margin-top: 16px;
+  width: 100%;
+  height: 40px;
+  border-radius: 12px;
+  font-weight: 510;
+  background: #f5f5f5;
+  color: #080808;
+}
+.device-approve:hover { background: #e2e2e2 }
+.device-auth a {
+  display: inline-block;
+  padding: 12px;
+  margin-top: 4px;
+  text-decoration: none;
+  color: var(--muted);
+}
+.device-auth a:hover { color: var(--text) }
+@media (max-height: 800px) {
+  .device-auth { padding-block: 16px }
+  .device-code { margin-top: 20px }
+}
+@media (max-width: 370px) {
+  .device-permissions, .device-details, .device-account summary { padding-inline: 14px }
+  .device-permissions li { gap: 5px }
+}
