@@ -1,0 +1,105 @@
+.portfolio-panel.agent-services {
+  --agent-gutter: 20px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.agent-services-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px var(--agent-gutter);
+}
+.agent-services-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -.015em;
+}
+.agent-services-heading button,
+.agent-categories button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+  transition: color 140ms;
+}
+.agent-services-heading button:hover,
+.agent-categories button:hover,
+.agent-categories button[aria-pressed="true"] {
+  color: var(--text);
+}
+#agent-examples {
+  background: rgb(0 0 0 / 22%);
+  padding: 0 calc(var(--agent-gutter) - 6px);
+  font: 13px/1.6 var(--mono);
+}
+.agent-categories {
+  display: flex;
+  gap: 20px;
+  padding-inline: 6px;
+  box-shadow: inset 0 -1px rgb(255 255 255 / 6%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.agent-categories button {
+  flex: none;
+  font-size: 12px;
+  padding-block: 16px 10px;
+  outline-offset: -2px;
+}
+.agent-categories button[aria-pressed="true"] {
+  box-shadow: inset 0 -1px currentColor;
+}
+.agent-example {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding-block: 10px;
+  color: #d6d7db;
+}
+.agent-example + .agent-example {
+  border-top: 1px solid rgb(255 255 255 / 6%);
+}
+.agent-example > svg,
+.agent-example small {
+  color: var(--muted);
+}
+.agent-example small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+.agent-example .copy svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 560px) {
+  .portfolio-panel.agent-services {
+    --agent-gutter: 14px;
+  }
+  .agent-services-heading button,
+  #agent-examples {
+    font-size: 12px;
+  }
+  .agent-categories {
+    gap: 14px;
+  }
+  .agent-example {
+    gap: 4px;
+  }
+}
+@media (max-width: 355px) {
+  .agent-categories {
+    gap: 8px;
+  }
+  .agent-categories button {
+    font-size: 11px;
+  }
+}

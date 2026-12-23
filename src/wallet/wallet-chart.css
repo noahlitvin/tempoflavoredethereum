@@ -1,0 +1,86 @@
+.wallet-chart {
+  display: flex;
+  flex-direction: column;
+  min-height: 340px;
+}
+.wallet-chart header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.wallet-chart header > div {
+  text-align: right;
+  font: 15px/22px var(--mono);
+}
+.wallet-chart header small {
+  font: 12px/18px 'Inter Variable', sans-serif;
+}
+.wallet-spending {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  margin: 18px 0 46px;
+  color: color-mix(in srgb, var(--muted) 77%, var(--panel));
+}
+.wallet-scale {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: space-between;
+  font: 11px/0 var(--mono);
+  min-width: 38px;
+}
+.wallet-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background:
+    radial-gradient(circle, #ffffff14 .7px, transparent .9px) 0 0 / calc(100% / 21) 8.333%,
+    linear-gradient(#ffffff07 1px, transparent 1px) 0 0 / 100% 25%;
+  box-shadow: 0 1px #ffffff07;
+}
+.wallet-bars > div {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  cursor: help;
+}
+.wallet-bars i {
+  width: 50%;
+  max-width: 36px;
+  min-height: 4px;
+  background: color-mix(in srgb, var(--muted) 14%, var(--panel));
+  border-radius: 5px 5px 0 0;
+}
+.wallet-bars > div:last-child {
+  color: var(--text);
+}
+.wallet-bars > div:last-child i {
+  background: color-mix(in srgb, var(--primary) 68%, var(--panel));
+}
+.wallet-bars > div:is(:hover, :focus-visible) i {
+  filter: brightness(1.4);
+}
+.wallet-bars span, .wallet-bars small {
+  position: absolute;
+  top: calc(100% + 8px);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.wallet-bars > div small {
+  top: calc(100% + 29px);
+  font: 11px/16px var(--mono);
+  color: color-mix(in srgb, var(--muted) 77%, var(--panel));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-bars i {
+    transition: height 240ms ease-out, filter 140ms;
+    animation: wallet-bars-in 340ms ease-out;
+    transform-origin: bottom;
+  }
+}
+@keyframes wallet-bars-in {
+  from { transform: scaleY(.2); opacity: .2; }
+}

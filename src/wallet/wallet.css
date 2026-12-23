@@ -1,0 +1,405 @@
+.portfolio :is(.portfolio-assets, .portfolio-art, .portfolio-activity, .portfolio-detail) header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.portfolio header a {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.portfolio header a:hover { color: var(--text) }
+.portfolio header a svg { width: 14px; height: 14px }
+.portfolio small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.portfolio-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.portfolio-actions button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid #ffffff0d;
+  border-radius: 12px;
+  height: 44px;
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: -.02em;
+  transition: background 150ms;
+}
+.portfolio-actions button:hover { background: var(--surface-hover) }
+.portfolio-actions button:first-child { color: #151420; background: #b4b8ff }
+.portfolio-actions button:first-child:hover { background: #c9cbff }
+.portfolio-columns, .portfolio-entry, .portfolio-art > div button {
+  display: grid;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  letter-spacing: inherit;
+  width: 100%;
+  align-items: center;
+}
+.portfolio-columns {
+  grid-template-columns: 1.7fr 1fr .85fr 1fr 1.15fr;
+  gap: 10px;
+  text-align: right;
+}
+div.portfolio-columns {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 0 10px;
+}
+.portfolio-columns > span:first-child {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+}
+.portfolio-columns img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  background: var(--surface);
+  border-radius: 50%;
+}
+.portfolio-columns img[src="/brand/eth.svg"] { padding: 5px; background: #232539 }
+.portfolio-columns > span:last-child small { display: none }
+button.portfolio-columns, .portfolio-entry {
+  border-top: 1px solid var(--border);
+  padding-block: 14px;
+  overflow-wrap: anywhere;
+  transition: background 130ms, box-shadow 130ms;
+}
+:is(button.portfolio-columns, .portfolio-entry):hover {
+  background: var(--panel);
+  box-shadow: 10px 0 var(--panel), -10px 0 var(--panel);
+}
+.portfolio-entry {
+  grid-template-columns: 34px 1fr minmax(0, 1fr);
+  gap: 12px;
+}
+.portfolio-entry i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.portfolio-entry > span:last-child { text-align: right }
+.portfolio-art > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.portfolio-art > div button { gap: 8px }
+.portfolio-art img, .portfolio-detail img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14%;
+  transition: opacity 180ms;
+}
+.portfolio-art button:hover img { opacity: .8 }
+.portfolio-detail {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  width: min(420px, 100% - 24px);
+  max-width: none;
+  padding: 0;
+}
+.portfolio-detail::backdrop { background: #08090a99; backdrop-filter: blur(5px) }
+.portfolio-detail > div { padding: 20px }
+.portfolio-detail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px 20px;
+  margin: 24px 0 8px;
+}
+.portfolio-detail dl:has(+ div) { margin-bottom: 24px }
+.portfolio-detail dt { color: var(--muted) }
+.portfolio-detail dd { text-align: right; margin: 0; overflow-wrap: anywhere }
+.portfolio-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 40;
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 95vw;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+}
+@media (max-width: 1040px) {
+  .portfolio-columns { grid-template-columns: 1.6fr 1fr .85fr 1.35fr }
+  .portfolio-columns > :nth-child(4) { display: none }
+  .portfolio-columns > span:last-child small { display: block }
+  .portfolio-art > div { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 580px) {
+  .portfolio-columns { grid-template-columns: 1.45fr .75fr 1.25fr; gap: 4px }
+  .portfolio-columns > :nth-child(2) { display: none }
+  .portfolio-columns > span:first-child { gap: 8px }
+  .portfolio-columns img { width: 28px; height: 28px }
+  button.portfolio-columns { font-size: 13px; padding-block: 11px }
+  .portfolio-actions button { padding: 0; gap: 4px; font-size: 13px }
+  .portfolio .tabs button { padding-inline: 8px; font-size: 13px }
+  .portfolio small { font-size: 11px }
+}
+
+/* Keep the preview control clear of the wallet's right-aligned amounts. */
+#root:has(.wallet-frame) .design-preview {
+  position: static;
+  display: flex;
+  margin: -72px 16px 36px auto;
+}
+
+@media (max-width: 350px) {
+  button.portfolio-columns > span:first-child > span {
+    font-size: 0;
+  }
+  button.portfolio-columns > span:first-child small {
+    color: var(--text);
+    font-size: 13px;
+  }
+}
+
+.wallet-frame {
+  --wallet-rail: clamp(200px, 18.5vw, 268px);
+  --wallet-gap: clamp(24px, 3.5vw, 60px);
+  min-height: 100dvh;
+  font-size: 14px;
+  letter-spacing: -.012em;
+}
+.wallet-mast {
+  padding: 0 20px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wallet-mast > a { display: flex }
+.wallet-mast > small { margin-left: auto; color: var(--muted); font-size: 12px }
+.wallet-mast > button, .wallet-add, .wallet-address {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  height: 40px;
+  padding-inline: 12px;
+}
+.wallet-mast > button { height: 36px; width: 38px; padding: 0 }
+.wallet-mast .wallet-nav-toggle { display: none }
+.wallet-mast > button:hover, .wallet-add:hover { background: var(--surface-hover) }
+.wallet-frame [popover] {
+  inset: unset;
+  position: fixed;
+  margin: 0;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid #ffffff14;
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+  width: 206px;
+  top: 60px;
+  right: 20px;
+}
+.wallet-frame [popover] strong { display: block; padding: 10px; font-weight: 540 }
+.wallet-nav {
+  position: sticky;
+  float: left;
+  top: 16px;
+  width: var(--wallet-rail);
+  display: grid;
+  gap: 2px;
+  padding: 0 8px;
+}
+.wallet-frame :is(nav, .wallet-drawer) a, .wallet-frame [popover] :is(a,button) {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  gap: 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  padding-inline: 14px;
+  text-decoration: none;
+}
+.wallet-frame :is(nav, .wallet-drawer) a:hover { color: var(--text) }
+.wallet-frame :is(nav, .wallet-drawer) a.active,
+.wallet-frame [popover] :is(a,button):hover {
+  color: var(--text);
+  background: var(--surface);
+}
+.wallet-frame [popover] :is(a,button) { color: var(--text) }
+.wallet-frame [popover] :is(a,button):hover { background: var(--surface-hover) }
+.wallet-drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  background: var(--panel);
+  border: 0;
+  color: var(--text);
+  width: min(92vw, 330px);
+  border-radius: 22px 0 0 22px;
+}
+.wallet-drawer > div { padding: 16px }
+.wallet-drawer::backdrop { background: #0008 }
+.wallet-drawer header { display: flex; justify-content: space-between; align-items: center; margin: 0 8px 20px }
+.portfolio {
+  margin-left: var(--wallet-rail);
+  padding: 6px var(--wallet-gap) 114px;
+  max-width: 1370px;
+  font-variant-numeric: tabular-nums;
+}
+.portfolio > section + section, .portfolio .portfolio-activity, .wallet-all-assets .portfolio-art {
+  margin-top: 32px;
+}
+.portfolio > .portfolio-activity:first-child { margin-top: 0 }
+.portfolio h1, .portfolio h2 { margin: 0; font-weight: 510; letter-spacing: -.02em }
+.portfolio h1 { font-size: 24px }
+.portfolio h2 { font-size: 15px }
+.wallet-overview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(28px, 2.9vw, 48px);
+}
+.wallet-overview h1 {
+  font: 600 clamp(38px, 4vw, 56px)/1.2 var(--mono);
+  margin-right: auto;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+.wallet-address {
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 0 6px 0 12px;
+  gap: 2px;
+}
+.wallet-address img { margin-right: 6px }
+.wallet-address button:last-child {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 2px 6px 2px 12px;
+  border-left: 1px solid #ffffff1c;
+}
+.wallet-address button:last-child:hover { color: var(--text) }
+.wallet-add { anchor-name: --wallet-add; white-space: nowrap }
+.wallet-frame #wallet-funding {
+  top: 132px;
+  right: var(--wallet-gap);
+  width: 230px;
+}
+@supports (position-anchor: --wallet-add) {
+  .wallet-frame #wallet-funding {
+    position-anchor: --wallet-add;
+    top: calc(anchor(bottom) + 8px);
+    right: anchor(right);
+  }
+}
+#wallet-funding button {
+  width: 100%;
+  background: none;
+  height: 58px;
+  text-align: left;
+  border: none;
+}
+#wallet-funding button:hover { background: var(--surface-hover) }
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 26px;
+}
+.portfolio-panel {
+  background: color-mix(in srgb, var(--surface) 58%, var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+.wallet-holdings header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 16px;
+}
+.wallet-holdings > div { display: flex; height: clamp(54px, 4.15vw, 68px); gap: 5px }
+.wallet-holdings button {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  padding: 0;
+  gap: 10px;
+  border-radius: 8px;
+  letter-spacing: -.014em;
+}
+.wallet-holdings button:first-child { flex: 1; min-width: 0 }
+.wallet-holdings button:first-child:hover { color: var(--primary-hover) }
+.wallet-holdings button:last-child { color: var(--muted); padding: 0 3px }
+.wallet-holdings button:last-child:hover { color: var(--text) }
+.wallet-holdings img { width: 28px; height: 28px; object-fit: contain; border-radius: 50% }
+.wallet-holdings img[src="/brand/eth.svg"] { padding: 4px; background: #2b2e44 }
+.wallet-holdings button span { text-align: right; font: 14px/1.35 var(--mono); margin-left: auto; overflow-wrap: anywhere }
+.wallet-all-assets .portfolio-actions { max-width: 380px; margin-bottom: 24px }
+@media (max-width: 1080px) {
+  .wallet-frame { --wallet-gap: 22px }
+  .portfolio-panel { padding: 16px }
+  .wallet-holdings button, .wallet-holdings button span { font-size: 13px }
+}
+@media (max-width: 940px) {
+  .wallet-frame { --wallet-rail: 0px }
+  .wallet-mast { padding-inline: var(--wallet-gap) }
+  .wallet-mast .wallet-nav-toggle { display: grid; place-items: center }
+  .wallet-nav { display: none }
+}
+@media (max-width: 740px) {
+  .wallet-frame { --wallet-gap: 16px }
+  .wallet-overview { flex-wrap: wrap; gap: 8px; margin-bottom: 20px }
+  .wallet-overview h1 { width: 100%; margin-bottom: 10px }
+  .portfolio-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px }
+  .wallet-address { flex: 1; font-size: 13px; padding-left: 6px; gap: 0 }
+  .wallet-add { font-size: 13px; padding: 0 10px }
+  .portfolio-panel { padding: 15px }
+  .wallet-holdings > div { height: 49px }
+  .wallet-holdings button { gap: 7px }
+  .wallet-holdings header { margin-bottom: 9px }
+  .wallet-holdings button span { font-size: 12px }
+  .wallet-holdings img { width: 24px; height: 24px }
+  .wallet-frame #wallet-funding { top: 190px }
+  @supports (position-anchor: --wallet-add) {
+    .wallet-frame #wallet-funding { top: calc(anchor(bottom) + 8px) }
+  }
+}

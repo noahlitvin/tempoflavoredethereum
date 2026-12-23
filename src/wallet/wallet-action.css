@@ -1,0 +1,186 @@
+html:has(.wallet-action[open]) {
+  overflow: hidden;
+}
+.wallet-action {
+  width: min(422px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 20px 80px #0007;
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+}
+.wallet-action::backdrop {
+  background: rgb(8 9 10 / 55%);
+  backdrop-filter: blur(5px);
+}
+.wallet-action form,
+.wa-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.wallet-action form {
+  padding: clamp(14px, 4vw, 20px);
+}
+.wallet-action header,
+.wa-picker,
+.wa-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wallet-action header {
+  padding: 0 0 10px 4px;
+  margin-right: -4px;
+}
+.wallet-action h2 {
+  margin: 0;
+  letter-spacing: -0.032em;
+  font-weight: 560;
+  font-size: 20px;
+}
+.wallet-action header span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wallet-action .icon {
+  background: none;
+}
+.wallet-action .icon:hover {
+  background: var(--surface-hover);
+}
+.wallet-action header .icon:first-child {
+  margin-left: -8px;
+}
+.wa-field {
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  gap: 6px;
+  padding: 14px 16px;
+  color: var(--muted);
+}
+.wa-field:has(input:focus) {
+  border-color: var(--muted);
+}
+.wa-field code,
+.wa-field strong,
+.wa-field input {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.wa-field code {
+  font: 14px/1.55 var(--mono);
+  user-select: all;
+}
+.wa-field input,
+.wa-field strong {
+  font-size: 16px;
+  font-weight: 440;
+  letter-spacing: -0.015em;
+}
+.wa-field input {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.wa-field :is(input, strong).wa-amount {
+  font-size: clamp(24px, 7.5vw, 32px);
+  line-height: 1.35;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+.wa-row {
+  justify-content: space-between;
+}
+.wa-max {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  text-align: right;
+}
+.wa-max b {
+  margin-left: 3px;
+  font-weight: 560;
+  color: var(--primary);
+}
+.wa-max:hover b {
+  color: var(--primary-hover);
+}
+.wa-picker {
+  gap: 7px;
+  position: relative;
+  padding: 7px 10px;
+  border-radius: 100px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 530;
+}
+.wa-picker img {
+  border-radius: 50%;
+  object-fit: contain;
+}
+.wa-picker svg {
+  color: var(--muted);
+}
+.wa-picker:has(select):hover {
+  background: var(--bg);
+}
+.wa-picker:focus-within {
+  outline: 2px solid var(--primary);
+}
+.wa-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.wallet-action .wa-flip {
+  justify-self: center;
+  width: 38px;
+  height: 38px;
+  margin-block: -23px;
+  z-index: 1;
+  background: var(--panel);
+  border: 3px solid var(--panel);
+  border-radius: 12px;
+}
+.wa-error {
+  color: var(--danger);
+  margin: 4px 4px 0;
+}
+.wallet-action .wa-submit {
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 560;
+}
+.wallet-action .wa-submit:enabled:hover {
+  opacity: 0.9;
+}
+@media (max-width: 380px) {
+  .wa-field {
+    padding: 12px;
+  }
+  .wa-picker {
+    padding: 6px;
+    font-size: 14px;
+    gap: 4px;
+  }
+}

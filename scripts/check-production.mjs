@@ -46,6 +46,15 @@ try {
     }
     console.log('Snapshot loaded without live requests on /' + path)
   }
+  await page.getByRole('button', { name: 'Continue with email' }).click()
+  await page.locator('.preview-toast > div').waitFor()
+  assert.equal(page.url(), origin + '/login')
+  await page.goto(origin + '/wallet')
+  await page.getByRole('heading', { name: 'Total balance' }).waitFor()
+  await page.getByRole('link', { name: 'Activity', exact: true }).click()
+  await page.reload()
+  await page.locator('.portfolio-entry').first().waitFor()
+  console.log('Demo wallet and activity loaded without live requests')
   assert.deepEqual(unexpected, [])
   const recent = await request('/api/recent')
   assert.equal(recent.status, 200)

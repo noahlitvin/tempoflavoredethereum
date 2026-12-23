@@ -591,6 +591,7 @@ try {
   assert.ok(await switchToPrivy.evaluate((el) => document.activeElement === el))
   const toast = page.locator('.preview-toast > div')
   assert.equal(await toast.count(), 0)
+  assert.equal(await page.locator('a[href^="/wallet"]').count(), 0)
   const form = page.locator('.login-form')
   const before = await form.boundingBox()
   for (const method of ['Google', 'email', 'mobile']) {
@@ -952,12 +953,21 @@ try {
   await page.locator('.wallet-list[data-more=false]').waitFor()
   assert.equal(await page.locator('.wallet-row').count(), 1)
   assert.equal(await page.locator('.wallet-list').evaluate((el) => el.clientHeight), fixedHeight)
-  await button('Rabby Wallet').click()
-  assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
-  assert.equal(page.url(), url + '/login')
+  // Record requests even if the app handles provider errors or reloads the page.
+  const walletRequests = []
+  await page.exposeFunction('recordWalletRequest', ({ method } = {}) => {
+    walletRequests.push(method)
+    return []
+  })
+  async function checkLoginPreview(name) {
+    await button(name).click()
+    assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
+    assert.equal(page.url(), url + '/login')
+    assert.deepEqual(walletRequests, [], name + ' contacted a wallet')
+  }
+  await checkLoginPreview('Rabby Wallet')
   await filter.fill('wallet connect')
-  await button('WalletConnect').click()
-  assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
+  await checkLoginPreview('WalletConnect')
   for (const [kind, wallet] of [
     ['Browser Wallet', 'Ambire'],
     ['Mobile Wallet', 'WalletConnect'],
@@ -967,11 +977,16 @@ try {
   }
   await filter.fill('hardware')
   assert.deepEqual(await page.locator('.wallet-row bdi').allTextContents(), ['Ledger', 'Trezor'])
-  await button('Ledger').click()
-  assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
+  await checkLoginPreview('Ledger')
   await filter.fill('passkey')
-  await button('Porto').click()
-  assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
+  await checkLoginPreview('Porto')
+  await open('/login')
+  for (const method of ['Google', 'email', 'mobile']) {
+    await checkLoginPreview('Continue with ' + method)
+  }
+  await switchToTurnkey.click()
+  await page.getByRole('group', { name: 'Turnkey' }).waitFor()
+  await checkLoginPreview('Continue with email')
   await open('/address/' + usdc)
   await rows.first().waitFor()
   await page.getByText('Balance', { exact: true }).waitFor()
@@ -1042,6 +1057,13 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await open('/login')
   await page.locator('.wallet-row img').first().waitFor()
+  await page.evaluate(() => {
+    window.ethereum = { request: window.recordWalletRequest }
+    window.dispatchEvent(new Event('ethereum#initialized'))
+  })
+  await checkLoginPreview('Browser wallet')
+  await open('/login')
+  await page.locator('.wallet-row img').first().waitFor()
   const providers = await page.locator('.wallet-row').evaluateAll((rows) =>
     rows
       .filter((row) => ['MetaMask', 'Rabby Wallet'].includes(row.getAttribute('aria-label')))
@@ -1059,11 +1081,7 @@ try {
           new CustomEvent('eip6963:announceProvider', {
             detail: {
               info,
-              provider: {
-                request: () => {
-                  throw new Error('Unexpected wallet request')
-                },
-              },
+              provider: { request: window.recordWalletRequest },
             },
           }),
         )
@@ -1074,14 +1092,54 @@ try {
   await page.locator('.wallet-detected').nth(1).waitFor()
   assert.equal(await page.locator('.wallet-row').count(), 12)
   await save('login-detected')
-  await button('Rabby Wallet').click()
-  assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
-  assert.equal(page.url(), url + '/login')
   await page.setViewportSize({ width: 320, height: 568 })
   await page.locator('.wallet-row').first().locator('.wallet-detected').waitFor()
   assert.equal(await page.locator('.wallet-row bdi').nth(2).innerText(), 'Ambire')
   assert.ok(await page.locator('.wallet-list').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await checkLoginPreview('Rabby Wallet')
+
+  // The standalone demo is available only by direct URL.
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await open('/wallet')
+  await page.getByRole('heading', { name: 'Total balance', exact: true }).waitFor()
+  await save('wallet')
   await page.setViewportSize({ width: 390, height: 844 })
+  await save('wallet-mobile')
+  const walletBalance = page.locator('.wallet-overview h1')
+  const originalBalance = await walletBalance.innerText()
+  for (const action of ['Send', 'Receive', 'Swap']) {
+    await page.locator('.wallet-holdings button').first().click()
+    await page.getByRole('dialog').getByRole('button', { name: action, exact: true }).click()
+    if (action === 'Send') {
+      await page.locator('#wa-recipient').fill('alice.eth')
+      await page.locator('#wa-amount').fill('1000000')
+      assert.ok(await button('Review').isDisabled())
+    }
+    await page.locator('#wa-amount').fill('0.1')
+    await button('Review').click()
+    await button('Simulate ' + action.toLowerCase()).click()
+    await page.locator('.wallet-action').waitFor({ state: 'detached' })
+    if (action === 'Send') assert.notEqual(await walletBalance.innerText(), originalBalance)
+    else assert.equal(await walletBalance.innerText(), originalBalance)
+  }
+  await open('/')
+  await button('Explorer').waitFor()
+  assert.equal(await page.locator('a[href^="/wallet"]').count(), 0)
+  await open('/wallet')
+  await page.locator('.portfolio-entry').first().waitFor()
+  assert.match(await page.locator('.portfolio-entry').first().innerText(), /0\.1 ETH/)
+  await page.locator('.portfolio-activity a').click()
+  await button('Sent').click()
+  await page.locator('.portfolio-entry').first().click()
+  await page.getByRole('dialog', { name: 'Sent ETH' }).getByText('alice.eth').waitFor()
+  await button('Close').click()
+  await button('Open menu').click()
+  await link('Log out').click()
+  await filter.waitFor()
+  await open('/wallet')
+  await page.locator('.portfolio-entry').first().waitFor()
+  assert.match(await page.locator('.portfolio-entry').first().innerText(), /0\.42 ETH/)
+  assert.deepEqual(walletRequests, [])
   await open('/')
   await page
     .getByRole('heading', {

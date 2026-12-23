@@ -1,0 +1,83 @@
+.access-card {
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  font-size: 14px;
+}
+.access-row,
+.access-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.access-row {
+  padding: 20px 22px;
+  flex-wrap: wrap;
+}
+.access-row + .access-row {
+  border-top: 1px solid var(--border);
+}
+.access-row strong {
+  font-weight: 520;
+}
+.access-status,
+.access-row label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.access-status,
+.access-actions,
+.access-row > button {
+  margin-left: auto;
+}
+.access-limit {
+  font: 14px var(--mono);
+  overflow-wrap: anywhere;
+}
+.access-row button,
+.access-row input {
+  background: var(--surface-hover);
+  border: 1px solid #ffffff0d;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.access-row button:hover:enabled {
+  filter: brightness(1.2);
+}
+.access-row .access-save {
+  background: var(--text);
+  color: var(--bg);
+}
+.access-row .access-revoke,
+.access-row small {
+  color: var(--danger);
+}
+.access-row label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.access-row input {
+  min-width: 0;
+  color: var(--text);
+  background: var(--panel);
+  font: 16px var(--mono);
+}
+@media (max-width: 560px) {
+  .access-row {
+    padding: 16px;
+  }
+  .access-actions,
+  .access-row label,
+  .access-row > button {
+    width: 100%;
+  }
+  .access-actions {
+    margin-top: 6px;
+  }
+  .access-actions button {
+    flex: 1;
+  }
+}

@@ -4,12 +4,14 @@ import { Atrium } from './Atrium'
 import Login from './Login'
 import { Tokens, Protocols } from './Directory'
 import Token from './Token'
-import { useLayoutEffect, ViewTransition } from 'react'
+import { lazy, Suspense, useLayoutEffect, ViewTransition } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Shell from './Shell'
 import { Activity, Blocks, Block, Tx } from './Chain'
 import AddressPage from './Address'
 import Search from './Search'
+
+const WalletApp = lazy(() => import('./wallet/WalletApp'))
 
 // Only a new pathname swaps the page. Keep polling, pagination and filters local.
 export default function App() {
@@ -27,6 +29,9 @@ export default function App() {
     const title = segment === 'login' ? 'Log in' : segment
     document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
+  if (/^\/wallet(\/(balances|activity|collectibles|keys))?\/?$/.test(pathname)) {
+    return <Suspense fallback={null}><WalletApp /></Suspense>
+  }
   return (
     <>
       {!login && <Shell />}
