@@ -15,3 +15,7 @@ export const initialImplementations: Record<Target, Implementation> = {
   treasury: { name: 'Safe', extensions: [] },
   meridian: { name: 'Kernel', extensions: [] },
 }
+
+export function implementationName(name: Implementation['name']) {
+  return name === 'Default' ? 'Default Account' : name
+}

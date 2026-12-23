@@ -6,7 +6,8 @@ import { useSlidingHighlight } from '../useSlidingHighlight'
 import { openDialog } from '../openDialog'
 import { shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
-import { choices, type Implementation, type Target } from './implementations'
+import PolicyCompatibility from './PolicyCompatibility'
+import { choices, implementationName, type Implementation, type Target } from './implementations'
 import { Selector } from './WalletChart'
 import './implementation.css'
 
@@ -16,10 +17,6 @@ const icons = {
   Safe: <img src="/brand/safe.png" alt="" />,
   'MetaMask DeleGator': <img src="/brand/wallets/metamask.png" alt="" />,
   Ambire: <img src="/brand/wallets/ambire.png" alt="" />,
-}
-
-function displayName(name: Implementation['name']) {
-  return name === 'Default' ? 'Default Account' : name
 }
 
 function ImplementationTabs({ name, base, choose }: {
@@ -41,8 +38,8 @@ function ImplementationTabs({ name, base, choose }: {
         const active = item === name
         return (
           <button key={item} ref={active ? selected : null} className={active ? 'active' : undefined}
-            aria-pressed={active} aria-label={displayName(item)} onClick={() => choose(item)}>
-            {icons[item]}<span>{displayName(item)}<small>{summaries[item]}</small></span>
+            aria-pressed={active} aria-label={implementationName(item)} onClick={() => choose(item)}>
+            {icons[item]}<span>{implementationName(item)}<small>{summaries[item]}</small></span>
           </button>
         )
       })}
@@ -118,6 +115,7 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close?: (
 
   const actions = changed ? (
     <div className="implementation-apply">
+      {demo.assignments[target].customId && <PolicyCompatibility target={target} implementation={draft} />}
       <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Preview only. Signing rules and funds stay unchanged.</p>
       <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close?.() }}>Apply preview</button>
     </div>
@@ -170,7 +168,7 @@ export default function AccountImplementation({ demo, account = demo.account, co
   const label = (
     <>
       {icons[name]}
-      <span>{displayName(name)}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
+      <span>{implementationName(name)}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
       <ChevronRight size={toolbar ? 14 : 16} />
     </>
   )
@@ -182,7 +180,7 @@ export default function AccountImplementation({ demo, account = demo.account, co
   if (toolbar) return link
   return (
     <div className="implementation-row">
-      <dt>Account implementation{!compact && <small>How this address approves transactions</small>}</dt>
+      <dt>Account implementation</dt>
       <dd>
         {!compact ? link : <>
           <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -197,7 +195,7 @@ export default function AccountImplementation({ demo, account = demo.account, co
               </header>
               <div className="implementation-account">
                 {icons[name]}
-                <div>{account.name}<small>{displayName(name)} · Demo</small></div>
+                <div>{account.name}<small>{implementationName(name)} · Demo</small></div>
               </div>
               <Editor demo={demo} target={current} close={() => dialog.current?.close()} />
             </div>}

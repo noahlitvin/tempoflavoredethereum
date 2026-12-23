@@ -323,7 +323,7 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
         </div>
         <dl className="portfolio-panel wallet-details">
           <div>
-            <dt>Wallet address<small>Demo account</small></dt>
+            <dt>Wallet address</dt>
             <dd><code>{demo.account.address}</code><Copy value={demo.account.address} /></dd>
           </div>
           <AccountImplementation demo={demo} />

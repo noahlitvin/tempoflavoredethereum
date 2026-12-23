@@ -55,25 +55,26 @@ dl.wallet-details > div {
   flex: none;
 }
 .security-account { container: security-account / inline-size }
+.security-account .wallet-details > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.security-account dt { color: var(--muted); font-size: 13px; font-weight: 450 }
+.security-account dd { color: var(--text); max-width: 100%; min-height: 30px }
 .security-account code, .security-account .implementation-open { font-size: 15px }
+.security-account .implementation-open { padding-block: 4px }
 @container security-account (min-width: 640px) {
   .security-account .wallet-details {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     padding: 0;
   }
-  .security-account .wallet-details > div { padding: 18px 22px }
+  .security-account .wallet-details > div { padding: 15px clamp(16px, 2cqi, 22px) }
   .security-account .implementation-row { border-inline-start: 1px solid var(--border) }
-}
-@container security-account (640px <= width < 1020px) {
-  .security-account .wallet-details > div {
-    flex-direction: column;
-    align-items: start;
-    padding: 16px;
-    gap: 6px;
-  }
   .security-account code { font-size: min(1.85cqi, 15px) }
-  .security-account .implementation-open { padding-block: 4px }
 }
 .wallet-settings [aria-label="Appearance"] button[aria-pressed=true] {
   color: var(--text);

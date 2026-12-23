@@ -3,7 +3,8 @@ import { Check, ChevronDown, ChevronRight, Fingerprint, Hash, ShieldCheck, Users
 import { Link, useMatch } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Demo } from './AccountMark'
-import type { Target } from './implementations'
+import { implementationName, type Implementation, type Target } from './implementations'
+import PolicyCompatibility from './PolicyCompatibility'
 import { policyChains, personalPresets, validPolicyId, type Assignment, type Preset } from './address-policies'
 import { accountInfo } from './accounts'
 import Draft from './Draft'
@@ -51,17 +52,20 @@ function PolicyPicker({ demo, treasury, choice, choose, choosing, showOptions }:
   )
 }
 
-export function PolicyId({ raw, setRaw, preset }: { raw: string; setRaw: (raw: string) => void; preset?: Preset }) {
+export function PolicyId({ raw, setRaw, preset, target, implementation }: {
+  raw: string; setRaw: (raw: string) => void; preset: Preset; target: Target; implementation: Implementation
+}) {
   const title = useId()
   const valid = validPolicyId(raw.trim())
   return <>
     <label className="wa-field">
       Policy ID
       <input value={raw} onChange={event => setRaw(event.target.value)} autoComplete="off" spellCheck={false}
-        placeholder="0x…" aria-invalid={!!raw && !valid} aria-describedby={title + '-hint'} />
+        placeholder="0x…" aria-invalid={!!raw && !valid} aria-describedby={title + '-warning ' + title + '-hint'} />
     </label>
     {raw && !valid && <div role="alert" className="wa-error">Use 0x followed by exactly 64 hexadecimal digits.</div>}
-    <p id={title + '-hint'}>Use a demo ID only. Never enter a private key. This tab saves the ID locally and can’t verify its rules. {preset ?? 'Existing'} approvals still apply.</p>
+    <PolicyCompatibility id={title + '-warning'} implementation={implementation} target={target} />
+    <p id={title + '-hint'}>Use a demo ID only. Never enter a private key. This preview checks only the ID format and keeps the {preset} rules.</p>
   </>
 }
 
@@ -92,11 +96,11 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
         </header>
         <div className="implementation-account">
           <AccountMark id={id} />
-          <div>{address.name}<small>{shortAccount(address.address)} · {demo.implementations[target].name} · {policyChains[target]}</small></div>
+          <div>{address.name}<small>{shortAccount(address.address)} · {implementationName(demo.implementations[target].name)} · {policyChains[target]}</small></div>
         </div>
         <PolicyPicker demo={demo} treasury={id === 'treasury'} choice={choice} choose={choose}
           choosing={choosing} showOptions={showOptions} />
-        {!choosing && custom && <PolicyId raw={raw} setRaw={setRaw} preset={saved.preset} />}
+        {!choosing && custom && <PolicyId raw={raw} setRaw={setRaw} preset={saved.preset} target={target} implementation={demo.implementations[target]} />}
         {!choosing && !custom && <p>{id === 'treasury'
           ? 'Changing this shared policy requires approval from the Safe owners.'
           : changed && choice !== saved.preset

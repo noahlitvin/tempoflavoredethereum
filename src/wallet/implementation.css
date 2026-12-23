@@ -144,3 +144,21 @@
   color: var(--bg);
 }
 .key-accounts .implementation-apply button:enabled:hover { opacity: .9 }
+
+.policy-compatibility {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid #ffbd553d;
+  border-radius: 12px;
+  background: #ffb3470f;
+  color: #ebd4af;
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.policy-compatibility svg { flex: none; color: #ffc069; margin-top: 1px }
+.policy-compatibility strong { display: block; color: #ffcb84; font-weight: 550; margin-bottom: 3px }
+.implementation-apply .policy-compatibility { flex-basis: 100% }
+.implementation-body .implementation-apply .policy-compatibility { margin-bottom: 12px }

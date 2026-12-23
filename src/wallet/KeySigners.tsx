@@ -172,7 +172,7 @@ function AccountPolicy({ demo, selection: { target, choice, choose } }: PolicyPr
         <div className="key-policy-grid">
           <div>
             {custom ? <div className="implementation security-policy-id">
-              <PolicyId raw={raw} setRaw={setRaw} />
+              <PolicyId raw={raw} setRaw={setRaw} preset={saved.preset} target={target} implementation={demo.implementations[target]} />
             </div> : (
               <section>
                 <div className="policy-label">
