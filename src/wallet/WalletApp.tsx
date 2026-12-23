@@ -3,7 +3,6 @@ import { Navigate, useLocation } from 'react-router-dom'
 import WalletSidebar from './WalletSidebar'
 import Wallet from './Wallet'
 import { protocolBySlug } from './WalletProtocols'
-import ProtocolChat from './ProtocolChat'
 import DeviceAuthorization from './DeviceAuthorization'
 import { useDemoWallet } from './useDemoWallet'
 
@@ -33,9 +32,7 @@ export default function WalletApp() {
       <a href="#explorer-content" className="eth-skip">Skip to main content</a>
       <WalletSidebar demo={demo} logout={logout} staged={demo.staged.length} />
       <ViewTransition key={(view === 'protocols' ? view : pathname) + demo.scope + (demo.simulation?.start ?? '')} enter="page-fade" exit="page-fade" update="none">
-        {view === 'protocols'
-          ? <ProtocolChat protocol={protocol} demo={demo} />
-          : <Wallet demo={demo} view={detail || view || 'home'} />}
+        <Wallet demo={demo} view={view === 'protocols' ? view : detail || view || 'home'} protocol={protocol} />
       </ViewTransition>
     </div>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { preload } from 'react-dom'
-import { FilePenLine, Globe } from 'lucide-react'
+import { FilePenLine } from 'lucide-react'
 import { EasMark } from './ServiceMarks'
 import DemoRoute from './DemoRoute'
 
@@ -190,7 +190,7 @@ export default function CollectiblesSlide({ playing }: { playing: boolean }) {
               {names.map(([suffix, service]) => (
                 <div key={suffix}>
                   <dt>
-                    <Globe aria-hidden="true" size={16} />
+                    <img width="18" height="18" alt="" src={suffix === 'eth' ? '/brand/collections/ens.webp' : '/brand/gwei.svg'} />
                     tempoflavoredethereum.{suffix}
                   </dt>
                   <dd>{service}</dd>

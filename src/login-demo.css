@@ -517,8 +517,9 @@
   font-weight: 510;
   letter-spacing: -0.02em;
 }
-.domain-names svg {
-  color: var(--primary);
+.domain-names img {
+  filter: var(--domain-filter, none);
+  border-radius: 5px;
 }
 .domain-names dd {
   color: var(--muted);

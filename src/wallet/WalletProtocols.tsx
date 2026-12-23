@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpLeft, ArrowUpRight, ChevronRight, Globe, Ship, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight, Ship, X } from 'lucide-react'
 import { CowMark, EasMark, LlamaMark } from '../ServiceMarks'
 import { protocolSkills } from './protocol-skills'
 import { protocolSites } from './protocol-sites'
@@ -26,7 +26,7 @@ export const groups: Record<string, Protocol[]> = {
     { name: 'Tornado Cash', icon: 'tornado-cash', summary: 'Learn how pooled deposits work.' },
   ],
   Derivatives: [
-    { name: 'Meridian', icon: 'meridian', summary: 'Explore perpetuals and event contracts.' },
+    { name: 'Meridian', icon: 'meridian', summary: 'Trade perps with high leverage limits and build event contract combos.' },
     { name: 'Derive', icon: 'derive', summary: 'Compare options across strike prices.' },
   ],
   'Collectibles & attestations': [
@@ -35,7 +35,7 @@ export const groups: Record<string, Protocol[]> = {
   ],
   Domains: [
     { name: 'ENS', icon: 'collections/ens.webp', summary: 'Manage Ethereum Name Service domains.' },
-    { name: 'Gwei Name Service', icon: <Globe />, summary: 'Explore .gwei names.' },
+    { name: 'Gwei Name Service', icon: 'gwei', summary: 'Explore .gwei names.' },
   ],
 }
 
@@ -96,7 +96,7 @@ export default function WalletProtocols({ protocol, ask, launch, close }: Props)
                       {protocolSkills[item.name].examples.map(example => (
                         <button key={example.question} onClick={() => ask(example.question)}
                           data-tooltip={example.question}>
-                          <ArrowUpLeft size={14} />{example.label}
+                          <ArrowRight size={14} />{example.label}
                         </button>
                       ))}
                       {protocolSites[item.name] && (

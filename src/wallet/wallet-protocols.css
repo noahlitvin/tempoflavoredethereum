@@ -141,8 +141,8 @@
   object-fit: contain;
   filter: brightness(0) invert(1);
 }
-.wallet-protocol-mark img[src*="/collections/"] {
-  filter: none;
+.wallet-protocol-mark img:is([src$="/gwei.svg"], [src$="/ens.webp"]) {
+  filter: var(--domain-filter, none);
   border-radius: 10px;
   width: 100%;
   height: 100%;

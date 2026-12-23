@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Layers, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
@@ -53,7 +53,11 @@ function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
   return `This preview uses sample replies. Try “${examples[0].label}” or “${examples[1].label}” to explore ${protocol.name}.`
 }
 
-export default function ProtocolChat({ protocol, demo }: { protocol?: Protocol; demo: ReturnType<typeof useDemoWallet> }) {
+export default function ProtocolChat({ protocol, demo, overview }: {
+  protocol?: Protocol
+  demo: ReturnType<typeof useDemoWallet>
+  overview: ReactNode
+}) {
   const [params, setParams] = useSearchParams()
   const setup = params.get('setup') === '1'
   function showSetup(open: boolean) {
@@ -113,9 +117,60 @@ export default function ProtocolChat({ protocol, demo }: { protocol?: Protocol; 
   }
 
   return (
-    <main id="explorer-content" className={'protocol-chat' + (empty ? ' chat-empty' : '')}>
+    <div className={'protocol-chat' + (empty ? ' chat-empty' : '')}>
       <div className="chat-workspace">
+        {!appOpen && (!compact || browse) && (
+          <aside className="protocol-browser">
+            <WalletProtocols protocol={protocol} ask={send}
+              close={compact ? () => setBrowse(false) : undefined} launch={() => openDialog(external.current)} />
+          </aside>
+        )}
+        {site && <dialog className="chat-warning" ref={external} aria-labelledby="external-heading"
+          onClick={event => { if (event.target === event.currentTarget) external.current?.close() }}>
+          <div>
+            <h2 id="external-heading">Leaving Terminal</h2>
+            <p>You’re opening <strong>{new URL(site).hostname}</strong> in a new tab. {demo.simulation && 'Your simulation won’t carry over. '}Check the address before connecting a wallet. Transactions there can use real funds.</p>
+            <footer>
+              <button onClick={() => external.current?.close()}>Cancel</button>
+              <a href={site} target="_blank" rel="noopener noreferrer"
+                onClick={() => external.current?.close()}>Continue <ArrowUpRight size={15} /></a>
+            </footer>
+          </div>
+        </dialog>}
+        {llama && (
+          <>
+            <dialog className="chat-warning" ref={warning} aria-labelledby="llama-heading"
+              onClick={event => { if (event.target === event.currentTarget) warning.current?.close() }}>
+              <div>
+                <h2 id="llama-heading">Open LlamaSwap?</h2>
+                <p>This loads <strong>swap.defillama.com</strong> inside Terminal. It uses its own wallet connection and can submit <strong>real transactions</strong>. Review each request in your wallet before signing.</p>
+                <footer>
+                  <button onClick={() => warning.current?.close()}>Cancel</button>
+                  <button onClick={() => { warning.current?.close(); setAppOpen(true) }}>Load app</button>
+                </footer>
+              </div>
+            </dialog>
+            {appOpen && <LlamaSwapPanel close={() => setAppOpen(false)} />}
+          </>
+        )}
+        {protocol?.name === 'CoW Swap' && appOpen && (
+          <aside className="chat-app" aria-label="CoW Swap app" hidden={!appOpen}>
+            <header>
+              <ProtocolIcon icon={protocol.icon} />
+              <strong>CoW Swap</strong>
+              <button aria-label="Close app" onClick={() => setAppOpen(false)}><X size={17} /></button>
+            </header>
+            <SwapPreview demo={demo} onAsk={question => {
+              send(question)
+              if (compact) setAppOpen(false)
+            }} />
+            <button className="chat-external" onClick={() => openDialog(external.current)}>
+              Open swap.cow.fi <ArrowUpRight size={14} />
+            </button>
+          </aside>
+        )}
         <div className="chat-thread" hidden={compact && (browse || appOpen)}>
+          {overview}
           <header className="chat-toolbar">
             <div className="chat-tools">
               <button popoverTarget="chat-models" className="chat-model">
@@ -221,56 +276,6 @@ export default function ProtocolChat({ protocol, demo }: { protocol?: Protocol; 
             </div>
           </div>
         </div>
-        {!appOpen && (!compact || browse) && (
-          <aside className="protocol-browser">
-            <WalletProtocols protocol={protocol} ask={send}
-              close={compact ? () => setBrowse(false) : undefined} launch={() => openDialog(external.current)} />
-          </aside>
-        )}
-        {site && <dialog className="chat-warning" ref={external} aria-labelledby="external-heading"
-          onClick={event => { if (event.target === event.currentTarget) external.current?.close() }}>
-          <div>
-            <h2 id="external-heading">Leaving Terminal</h2>
-            <p>You’re opening <strong>{new URL(site).hostname}</strong> in a new tab. {demo.simulation && 'Your simulation won’t carry over. '}Check the address before connecting a wallet. Transactions there can use real funds.</p>
-            <footer>
-              <button onClick={() => external.current?.close()}>Cancel</button>
-              <a href={site} target="_blank" rel="noopener noreferrer"
-                onClick={() => external.current?.close()}>Continue <ArrowUpRight size={15} /></a>
-            </footer>
-          </div>
-        </dialog>}
-        {llama && (
-          <>
-            <dialog className="chat-warning" ref={warning} aria-labelledby="llama-heading"
-              onClick={event => { if (event.target === event.currentTarget) warning.current?.close() }}>
-              <div>
-                <h2 id="llama-heading">Open LlamaSwap?</h2>
-                <p>This loads <strong>swap.defillama.com</strong> inside Terminal. It uses its own wallet connection and can submit <strong>real transactions</strong>. Review each request in your wallet before signing.</p>
-                <footer>
-                  <button onClick={() => warning.current?.close()}>Cancel</button>
-                  <button onClick={() => { warning.current?.close(); setAppOpen(true) }}>Load app</button>
-                </footer>
-              </div>
-            </dialog>
-            {appOpen && <LlamaSwapPanel close={() => setAppOpen(false)} />}
-          </>
-        )}
-        {protocol?.name === 'CoW Swap' && appOpen && (
-          <aside className="chat-app" aria-label="CoW Swap app" hidden={!appOpen}>
-            <header>
-              <ProtocolIcon icon={protocol.icon} />
-              <strong>CoW Swap</strong>
-              <button aria-label="Close app" onClick={() => setAppOpen(false)}><X size={17} /></button>
-            </header>
-            <SwapPreview demo={demo} onAsk={question => {
-              send(question)
-              if (compact) setAppOpen(false)
-            }} />
-            <button className="chat-external" onClick={() => openDialog(external.current)}>
-              Open swap.cow.fi <ArrowUpRight size={14} />
-            </button>
-          </aside>
-        )}
       </div>
       {!demo.simulation && setup && <ChatSetup demo={demo} onClose={() => showSetup(false)} onReady={() => {
         showSetup(false)
@@ -281,6 +286,6 @@ export default function ProtocolChat({ protocol, demo }: { protocol?: Protocol; 
         <small>System prompt</small>
         <p>{prompt}</p>
       </section>}
-    </main>
+    </div>
   )
 }

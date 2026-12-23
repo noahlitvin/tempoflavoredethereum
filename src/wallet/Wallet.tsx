@@ -6,6 +6,8 @@ import { openDialog } from '../openDialog'
 import { units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
+import ProtocolChat from './ProtocolChat'
+import type { Protocol } from './WalletProtocols'
 import WalletSettings from './WalletSettings'
 import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
@@ -97,7 +99,7 @@ function Change({ value }: { value: number }) {
   </span>
 }
 
-export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
+export default function Wallet({ demo, view, protocol }: { demo: Demo; view: string; protocol?: Protocol }) {
   const [selected, select] = useState<Asset>()
   const [action, setAction] = useState<{ kind: Action; symbol?: string; network?: Asset['network'] }>()
   const [receiving, setReceiving] = useState<Pick<Asset, 'symbol' | 'network'>>()
@@ -152,28 +154,32 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
     start: (kind: 'Send' | 'Swap', symbol: string, network?: Asset['network']) => setAction({ kind, symbol, network }),
   }
 
-  return (
-    <main id="explorer-content" className="portfolio">
-      <header className="wallet-overview">
-        <div className="wallet-page-title">
-          <h1>{title}</h1>
-          {personal && view === 'keys' && !firstApp && available.length > 0 && (
-            <button className="wallet-primary" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
-              <Plus />New key
-            </button>
-          )}
-        </div>
-        <Copy value={accountAddress} label={shorten(accountAddress)} />
-        {!meridian && (
-          <>
-            <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
-            <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
-            {simulation
-              ? <button className="wallet-primary" onClick={() => setAction({ kind: 'Receive' })}><Plus />Add test funds</button>
-              : <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>}
-          </>
+  const overview = (
+    <header className="wallet-overview">
+      <div className="wallet-page-title">
+        <h1>{title}</h1>
+        {personal && view === 'keys' && !firstApp && available.length > 0 && (
+          <button className="wallet-primary" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
+            <Plus />New key
+          </button>
         )}
-      </header>
+      </div>
+      <Copy value={accountAddress} label={shorten(accountAddress)} />
+      {!meridian && (
+        <>
+          <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
+          <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
+          {simulation
+            ? <button className="wallet-primary" onClick={() => setAction({ kind: 'Receive' })}><Plus />Add test funds</button>
+            : <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>}
+        </>
+      )}
+    </header>
+  )
+
+  return (
+    <main id="explorer-content" className={view === 'protocols' ? undefined : 'portfolio'}>
+      {view === 'protocols' ? <ProtocolChat protocol={protocol} demo={demo} overview={overview} /> : overview}
       {simulation && view === 'activity' && <p className="simulation-note">Recent mainnet transfers for supported tokens. Simulated changes are labeled separately.</p>}
       {view === 'activity' && (
         <>

@@ -446,3 +446,8 @@ body:has(.home) .eth-header nav a:hover {
   color: #121316;
   background: transparent;
 }
+
+/* Invert the ENS mark on dark surfaces without changing the NFT artwork. */
+:is(.wallet-protocol-mark, .domain-names) img[src$="/collections/ens.webp"] {
+  --domain-filter: invert(1);
+}
