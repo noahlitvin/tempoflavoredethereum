@@ -21,6 +21,7 @@ export type Transfer = {
   network?: Asset['network']
   account?: AccountId
   fee?: PaidFee
+  privateApproval?: boolean
 } & (
   | { kind: 'Send'; symbol: string; amount: number; recipient: string; app?: string }
   | { kind: 'Swap'; symbol: string; amount: number; toSymbol: string; toAmount: number; app?: string }

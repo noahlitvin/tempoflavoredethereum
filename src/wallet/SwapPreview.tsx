@@ -50,7 +50,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
     kind: 'Swap', app: 'CoW Swap', symbol: sell, amount, account: demo.accountId,
     toSymbol: buy, toAmount: Number(received.toFixed(8)),
   }
-  const safe = demo.accountId === 'treasury'
+  const needsApproval = demo.needsTwo(tx)
 
   function submit() {
     if (valid && funded && !pending && demo.confirm(tx, source)) setSubmitted(true)
@@ -94,7 +94,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
       </div>
       {review && funded && !submitted && !pending && <FeeReview demo={demo} tx={tx} source={source} change={change} />}
       {review && <p role="status">
-        {submitted && safe ? 'Sent for approval.' : submitted ? 'Swap completed in your demo account.'
+        {submitted && needsApproval ? 'Sent for approval.' : submitted ? 'Swap completed in your demo account.'
           : pending ? 'This swap is already awaiting your signature.'
           : !funded ? 'Insufficient ' + sell + ' balance.'
           : demo.account.name + ' · Ethereum Mainnet · Demo only'}
@@ -103,9 +103,9 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
         <button type="button" disabled={!valid} onClick={() => { setReview(!review); setSubmitted(false) }}>
           {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
         </button>
-        {review && (submitted && !safe ? <Link to="/terminal/activity">View history</Link>
+        {review && (submitted && !needsApproval ? <Link to="/terminal/activity">View history</Link>
           : pending ? <Link to="/terminal/activity?proposed=1">View proposal</Link>
-          : <button type="button" disabled={!funded || !demo.payerFor(tx, source)} onClick={submit}>{safe ? 'Propose swap' : 'Simulate swap'}</button>)}
+          : <button type="button" disabled={!funded || !demo.payerFor(tx, source)} onClick={submit}>{needsApproval ? 'Propose swap' : 'Simulate swap'}</button>)}
       </div>
       {!submitted && <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid
         ? 'How would a CoW Swap auction handle my swap of ' + units(amount) + ' ' + sell + ' for ' + buy + '?'

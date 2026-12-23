@@ -161,9 +161,13 @@
   }
 }
 
-.wallet-fee-note {
-  color: var(--muted);
+.wallet-settings .wallet-fee-note {
   margin: -8px 0 16px;
-  font-size: 13px;
   line-height: 1.55;
+}
+.fee-privacy-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }

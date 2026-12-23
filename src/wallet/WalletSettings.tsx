@@ -4,6 +4,7 @@ import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
 import { feeNames, type FeePolicy } from './accounts'
 import type { Demo } from './AccountMark'
+import Draft from './Draft'
 import { accountName, usd, type FeeSource } from './wallet-data'
 import './wallet-settings.css'
 
@@ -38,11 +39,11 @@ function readNode() {
 
 type Props = { demo: Demo; showUnverified: boolean; onChange: (show: boolean) => void }
 
-const permissions: [Exclude<keyof FeePolicy, 'limit'>, string, string][] = [
+const permissions: [Exclude<keyof FeePolicy, 'limit' | 'privacy'>, string, string][] = [
   ['mainnet', 'Ethereum Mainnet', 'Use ETH held on Ethereum'],
   ['base', 'Base', 'Pay with USDC on Base through a paymaster'],
   ['treasury', 'Treasury Safe', 'Cover fees for approved Safe transactions'],
-  ['agents', 'Session keys', 'Allow fees for automated transfers within key limits'],
+  ['agents', 'Session keys', 'Automated transfers use the shared fee account and may link accounts.'],
 ]
 
 function FeeSettings({ demo }: { demo: Demo }) {
@@ -50,11 +51,26 @@ function FeeSettings({ demo }: { demo: Demo }) {
     <>
       <section>
         <h2>Network fees</h2>
-        <p className="wallet-fee-note">Automatic tries app sponsorship, the fee account, then the sender’s ETH or USDC. You can change the payer at review.</p>
+        <p className="wallet-fee-note">Automatic tries app sponsorship, eligible fee coverage, then the sender’s ETH or USDC. You can change the payer at review.</p>
         <dl className="portfolio-panel">
+          {(demo.scope === 'all' || demo.scope === 'personal') && (
+            <div>
+              <dt>
+                <span className="fee-privacy-title">Privacy-aware fees <Draft topic="fees" /></span>
+                <small>With a private policy, Automatic skips the shared fee account.</small>
+              </dt>
+              <dd>
+                <button className="wallet-switch" role="switch" aria-checked={demo.policy.privacy}
+                  aria-label="Privacy-aware fees" onClick={() => demo.setPolicy({ privacy: !demo.policy.privacy })} />
+              </dd>
+            </div>
+          )}
           {demo.accounts.filter(a => a.id !== 'meridian' && (demo.scope === 'all' || demo.scope === a.id)).map(a => (
             <div key={a.id}>
-              <dt>{a.name}</dt>
+              <dt>{a.name}
+                {demo.isPrivate(a.id) && demo.defaultPayer(a.id) === 'reserve' &&
+                  <small>Using the shared payer can link this account to others.</small>}
+              </dt>
               <dd>
                 <select aria-label={a.name + ' default payer'} value={demo.defaultPayer(a.id)}
                   onChange={event => demo.setDefaultPayer(a.id, event.target.value as FeeSource)}>

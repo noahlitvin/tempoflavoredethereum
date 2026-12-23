@@ -1,3 +1,4 @@
+import { privateTotal } from './useDemoWallet'
 import { owner } from './accounts'
 import { useMemo, useState, type PointerEvent } from 'react'
 import { useSlidingHighlight } from '../useSlidingHighlight'
@@ -24,7 +25,7 @@ function series(entries: Entry[], total: number, range: Range, all: boolean) {
   } else if (range === '6M') start.setMonth(start.getMonth() - 6)
   else start.setDate(start.getDate() - (range === '7D' ? 6 : 29))
 
-  let next = 0, cash = all ? 125 : 0, assets = 0, incoming = 0, outgoing = 0
+  let next = 0, cash = all ? 125 + privateTotal : 0, assets = 0, incoming = 0, outgoing = 0
   function change(symbol: string, amount: number) {
     if (symbol === 'USDC') cash += amount
     else assets += amount * price(symbol)

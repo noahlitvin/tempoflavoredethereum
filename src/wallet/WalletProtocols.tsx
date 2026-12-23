@@ -1,6 +1,6 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Globe, Search, Ship } from 'lucide-react'
+import { ChevronRight, Globe, Ship } from 'lucide-react'
 import { CowMark, EasMark, LlamaMark } from '../ServiceMarks'
 import './wallet-protocols.css'
 
@@ -56,37 +56,14 @@ export function ProtocolIcon({ icon }: Pick<Protocol, 'icon'>) {
 }
 
 export default function WalletProtocols() {
-  const [category, setCategory] = useState('All')
-  const [query, setQuery] = useState('')
-  const term = query.trim().toLowerCase()
-  const visible = Object.entries(groups).flatMap(([label, protocols]) => {
-    if (category !== 'All' && category !== label) return []
-    const matches = protocols.filter(protocol => [label, protocol.name, protocol.summary].some(text => text.toLowerCase().includes(term)))
-    return matches.length ? [{ label, matches }] : []
-  })
-
   return (
     <div className="wallet-protocols">
-      <div className="wallet-protocol-tools">
-        <div role="group" aria-label="Protocol category">
-          {['All', ...Object.keys(groups)].map(label => (
-            <button key={label} type="button" aria-pressed={category === label} onClick={() => setCategory(label)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <label>
-          <Search size={16} />
-          <input type="search" placeholder="Search protocols" aria-label="Search protocols"
-            value={query} onChange={event => setQuery(event.target.value)} />
-        </label>
-      </div>
       <div className="wallet-protocol-directory">
-        {visible.map(({ label, matches }) => (
+        {Object.entries(groups).map(([label, protocols]) => (
           <section key={label} className="portfolio-panel">
             <h2>{label}</h2>
             <div>
-              {matches.map(protocol => (
+              {protocols.map(protocol => (
                 <Link key={protocol.name} to={'/terminal/protocols/' + protocolSlug(protocol)}>
                   <ProtocolIcon icon={protocol.icon} />
                   {protocol.name}
@@ -96,12 +73,6 @@ export default function WalletProtocols() {
             </div>
           </section>
         ))}
-        {!visible.length && (
-          <div className="portfolio-panel wallet-protocol-empty" role="status">
-            No matching protocols
-            <button type="button" onClick={() => { setCategory('All'); setQuery('') }}>Clear filters</button>
-          </div>
-        )}
       </div>
     </div>
   )

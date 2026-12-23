@@ -39,11 +39,15 @@ function Review({ tx, demo, close, announce }: {
   const error = demo.stagedError(tx.id, source)
   const approvals = tx.approvals ?? []
   const safe = owner(tx) === 'treasury'
-  const approving = safe && approvals.length < 2
-  const action = !safe ? 'Sign' : !approving ? 'Execute' : approvals.includes('You') ? 'Simulate Alice' : 'Approve'
+  const two = demo.needsTwo(tx)
+  const approving = two && approvals.length < 2
+  const [choice, choose] = useState('')
+  const signers = [...demo.access.signers.keys()].filter(name => !approvals.includes(name))
+  const signer = signers.includes(choice) ? choice : signers[0]
+  const action = !two ? 'Sign' : !approving ? 'Execute' : safe && approvals.includes('You') ? 'Simulate Alice' : 'Approve'
 
   function decide(sign: boolean) {
-    const done = sign ? demo.signStaged(tx.id, source) : demo.rejectStaged(tx.id)
+    const done = sign ? demo.signStaged(tx.id, source, signer) : demo.rejectStaged(tx.id)
     if (done && sign && approving) return
     close()
     announce(!done ? 'Request unavailable' : sign ? 'Executed in demo account' : 'Request rejected')
@@ -71,10 +75,21 @@ function Review({ tx, demo, close, announce }: {
             <dt>Owners</dt><dd>{['You', 'Alice', 'Bob'].map(name => (approvals.includes(name) ? '✓ ' : '') + name).join(' · ')}</dd>
           </>}
         </dl>
-        <FeeReview demo={demo} tx={tx} source={source} change={approvals.length ? undefined : change} />
+        {two && !safe && (
+          <section className="private-approvals" aria-label="Private approvals">
+            <div>Approvals <span>{approvals.length} of 2</span></div>
+            {approvals.map(name => <div key={name}><strong>{name}</strong>Approved</div>)}
+            {approving && <label>Sign with
+              <select value={signer} onChange={event => choose(event.target.value)}>
+                {signers.map(name => <option key={name}>{name}</option>)}
+              </select>
+            </label>}
+          </section>
+        )}
+        <FeeReview demo={demo} tx={tx} source={approvals.length ? tx.source! : source} change={approvals.length ? undefined : change} />
         {error
           ? <div role="alert" className="wa-error">{error}</div>
-          : <small>{safe ? 'Approvals lock the fee payer. Execution updates demo balances.' : 'Signing updates only your demo balance and history.'}</small>}
+          : <small>{two ? 'Approvals lock the fee payer. Execution updates demo balances.' : 'Signing updates only your demo balance and history.'}</small>}
         <footer>
           <button type="button" className="btn" onClick={() => decide(false)}>Reject</button>
           <button type="submit" className="btn wa-submit" disabled={!!error}><PenLine size={15} />{action}</button>
@@ -101,9 +116,9 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
       {demo.staged.map(tx => (
         <button className="staged-request" key={tx.id} aria-haspopup="dialog" onClick={() => select(tx.id)}>
           <span className="wallet-tx-description">
-            <i>{owner(tx) === 'treasury' ? <ShieldCheck /> : tx.kind === 'Swap' ? <CowMark /> : <Bot />}</i>
+            <i>{owner(tx) === 'treasury' ? <ShieldCheck /> : tx.app === 'CoW Swap' ? <CowMark /> : tx.app === 'You' ? <PenLine /> : <Bot />}</i>
             <span>{owner(tx) === 'treasury' ? 'Treasury Safe' : tx.app}
-              <small>{owner(tx) === 'treasury' ? (tx.approvals?.length ?? 0) + ' of 2 approvals' : accountInfo[owner(tx)].name} · {tx.network ?? 'Ethereum'}</small>
+              <small>{demo.needsTwo(tx) ? (tx.approvals?.length ?? 0) + ' of 2 approvals' : accountInfo[owner(tx)].name} · {tx.network ?? 'Ethereum'}</small>
             </span>
           </span>
           <span className="staged-description">

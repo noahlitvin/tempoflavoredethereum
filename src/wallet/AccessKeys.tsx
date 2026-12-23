@@ -90,6 +90,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
               {error || 'Network fee · ' + demo.sessionFee(name)}
               {error && !demo.policy.agents && <> <Link to="/terminal/settings">Fee settings</Link></>}
             </small>
+            {!error && demo.privatePolicy && <small>A shared fee payer can link your accounts.</small>}
           </div>
           <div className="access-actions">
             <button onClick={() => setMode('view')}>Cancel</button>
@@ -135,6 +136,7 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
   const personal = demo.scope === 'all' || demo.scope === 'personal'
   if (!history) return (
     <>
+      <KeySigners demo={demo} />
       {personal && access.active.size > 0 && (
         <section className="key-section">
           <h2>App keys <span>Personal</span></h2>
@@ -148,7 +150,6 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
           </div>
         </section>
       )}
-      <KeySigners demo={demo} />
     </>
   )
   const changes = [...access.changes, ...access.signerChanges].sort((a, b) => b.time - a.time)

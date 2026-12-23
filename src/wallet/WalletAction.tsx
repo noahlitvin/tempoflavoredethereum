@@ -149,7 +149,7 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
           </button>
         </header>
         <div className="wa-network">Network
-          {review ? (network ?? 'Ethereum Mainnet') :
+          {review ? <span>{network ?? 'Ethereum Mainnet'}</span> :
             <select aria-label="Network" value={network ?? 'Ethereum'} onChange={event => {
               setNetwork(event.target.value === 'Base' ? 'Base' : undefined)
               setSymbol('ETH')
@@ -221,7 +221,7 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
         {review && !receive && <FeeReview demo={demo} tx={tx} source={source} change={setSource} />}
         {error && <div className="wa-error" role="alert">{error}</div>}
         <button className="btn wa-submit" type="submit" disabled={!ready}>
-          {review && !receive && demo.accountId === 'treasury' ? 'Propose' : review ? `Simulate ${action.toLowerCase()}` : 'Review'}
+          {review && demo.needsTwo(tx) ? 'Propose' : review ? `Simulate ${action.toLowerCase()}` : 'Review'}
         </button>
       </form>
     </dialog>

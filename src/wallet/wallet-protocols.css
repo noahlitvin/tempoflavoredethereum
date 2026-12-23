@@ -3,72 +3,6 @@
   margin-bottom: 24px;
   font-size: 14px;
 }
-.wallet-protocol-tools,
-.wallet-protocol-tools > div,
-.wallet-protocol-tools label,
-.wallet-protocol-directory a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.wallet-protocol-tools {
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-.wallet-protocol-tools > div,
-.wallet-protocol-tools label {
-  min-width: 0;
-  height: 40px;
-  background: var(--panel);
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  color: var(--muted);
-}
-.wallet-protocol-tools > div {
-  gap: 2px;
-  padding: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.wallet-protocol-tools button,
-.wallet-protocol-directory a,
-.wallet-protocol-empty button {
-  background: transparent;
-  border: none;
-  color: inherit;
-  letter-spacing: -.01em;
-  border-radius: 8px;
-}
-.wallet-protocol-tools button {
-  white-space: nowrap;
-  padding-inline: 12px;
-  height: 100%;
-  outline-offset: -2px;
-  font-size: 13px;
-}
-.wallet-protocol-tools button:hover,
-.wallet-protocol-tools button[aria-pressed="true"] {
-  color: var(--text);
-}
-.wallet-protocol-tools button[aria-pressed="true"] {
-  background: var(--surface-hover);
-}
-.wallet-protocol-tools label {
-  padding-inline: 12px;
-  gap: 8px;
-  flex: 0 0 210px;
-}
-.wallet-protocol-tools input {
-  color: var(--text);
-  min-width: 0;
-  flex: 1;
-  border: 0;
-  background: transparent;
-  outline: none;
-}
-.wallet-protocol-tools label:focus-within {
-  border-color: var(--primary);
-}
 .wallet-protocol-directory {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -82,6 +16,12 @@
   padding: 0 4px 10px;
 }
 .wallet-protocol-directory a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: -.01em;
+  border-radius: 8px;
+  color: inherit;
   text-decoration: none;
   width: 100%;
   min-height: 48px;
@@ -119,43 +59,9 @@
   width: 100%;
   height: 100%;
 }
-.wallet-protocol-directory > :only-child {
-  grid-column: 1 / -1;
-}
-.wallet-protocol-directory > :only-child > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  column-gap: 24px;
-}
-.wallet-protocol-empty {
-  color: var(--muted);
-  text-align: center;
-}
-.wallet-protocol-empty button {
-  display: block;
-  width: fit-content;
-  margin: 6px auto 0;
-  padding: 6px 12px;
-  color: var(--text);
-  min-height: 32px;
-}
 @container (max-width: 845px) {
   .wallet-protocol-directory {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .wallet-protocol-tools {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-  .wallet-protocol-tools label {
-    flex-basis: auto;
-  }
-  .wallet-protocol-tools input {
-    font-size: 16px;
-  }
-  .wallet-protocol-tools > div {
-    align-self: start;
-    max-width: 100%;
   }
 }
 @container (max-width: 530px) {
@@ -164,8 +70,5 @@
   }
   .wallet-protocol-directory .portfolio-panel {
     padding: 14px;
-  }
-  .wallet-protocol-tools {
-    margin-bottom: 16px;
   }
 }

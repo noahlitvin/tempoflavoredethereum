@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { Copy } from '../shared'
 import AccountMark, { shortAccount, type Account, type Demo } from './AccountMark'
+import Draft from './Draft'
 import { accountName, units, usd } from './wallet-data'
 import './subaccounts.css'
 
@@ -15,6 +16,25 @@ const meridianAvailable = 85
 
 type Props = { demo: Demo; hidden: boolean; toggle?: () => void }
 
+function AccountPolicy({ account: { id }, demo }: { account: Account; demo: Demo }) {
+  const selectable = id === 'meridian'
+  const shared = demo.isPrivate(id)
+  return (
+    <div className="wallet-account-policy">
+      <dt>Policy {(selectable || shared) && <Draft topic="policy" />}</dt>
+      <dd>
+        {selectable && demo.privatePolicy ? (
+          <select aria-label="Meridian Predict policy" value={demo.linked ? 'personal' : 'independent'}
+            onChange={event => demo.setLinked(event.target.value === 'personal')}>
+            <option value="personal">Personal · Private</option>
+            <option value="independent">Independent</option>
+          </select>
+        ) : id === 'treasury' ? 'Treasury · Shared' : shared ? 'Personal · Private' : 'Independent'}
+      </dd>
+    </div>
+  )
+}
+
 function Details({ account, hidden, demo }: Props & { account: Account }) {
   const { address, id, assets } = account
   const balance = (amount: number, symbol: string) => hidden ? '••••••' : units(amount) + ' ' + symbol
@@ -26,6 +46,7 @@ function Details({ account, hidden, demo }: Props & { account: Account }) {
         <dd><code>{shortAccount(address)}</code><Copy value={address} /></dd>
       </div>
       <div><dt>{id === 'treasury' ? 'Owners' : 'Owner'}</dt><dd>{owner}</dd></div>
+      <AccountPolicy account={account} demo={demo} />
       {id === 'treasury' && <div><dt>Approval threshold</dt><dd>2 of 3</dd></div>}
       {id === 'fees' && <>
         <div>
@@ -47,7 +68,8 @@ function Details({ account, hidden, demo }: Props & { account: Account }) {
 }
 
 export default function Subaccounts({ hidden, demo, toggle }: Props) {
-  const selected = demo.accounts.find(account => account.id === demo.scope)
+  const all = demo.scope === 'all'
+  const selected = demo.accounts.find(account => account.id === demo.scope && account.id !== 'personal')
   function summary(account: Account) {
     return (
       <>
@@ -62,15 +84,17 @@ export default function Subaccounts({ hidden, demo, toggle }: Props) {
       <details key={account.id}>
         <summary>{summary(account)}<ChevronRight size={16} /></summary>
         <Details account={account} hidden={hidden} demo={demo} />
-        <button aria-label={'View ' + account.name} onClick={() => demo.selectAccount(account.id)}>
-          View account <ArrowRight size={14} />
-        </button>
+        {demo.scope !== account.id && (
+          <button aria-label={'View ' + account.name} onClick={() => demo.selectAccount(account.id)}>
+            View account <ArrowRight size={14} />
+          </button>
+        )}
       </details>
     )
   }
 
   if (selected) return (
-    <section className="portfolio-panel wallet-subaccounts">
+    <section className="portfolio-panel wallet-subaccounts wallet-account-group">
       <header>
         <h2>Account details</h2>
         {toggle && <button onClick={toggle} aria-label={hidden ? 'Show balance' : 'Hide balance'}>
@@ -84,12 +108,12 @@ export default function Subaccounts({ hidden, demo, toggle }: Props) {
   )
 
   return (
-    <section className="portfolio-panel wallet-subaccounts">
+    <section className="portfolio-panel wallet-subaccounts wallet-account-group">
       <header>
-        <h2>All accounts</h2>
-        <span>{hidden ? '••••••' : usd(demo.combinedTotal)}</span>
+        <div><h2>{all ? 'All accounts' : 'Personal accounts'}</h2><small>Includes private balances</small></div>
+        <span>{hidden ? '••••••' : usd(all ? demo.combinedTotal : demo.personalTotal)}</span>
       </header>
-      {demo.accounts.filter(({ id }) => id === 'personal' || id === 'treasury').map(row)}
+      {demo.accounts.filter(({ id }) => id === 'personal' || (all && id === 'treasury')).map(row)}
       <h2>Subaccounts</h2>
       {demo.accounts.filter(({ id }) => id === 'fees' || id === 'meridian').map(row)}
     </section>

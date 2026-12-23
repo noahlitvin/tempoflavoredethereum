@@ -36,25 +36,24 @@ export function holdings(id: AccountId, activity: Entry[]): Asset[] {
   })
 }
 
-export type FeePolicy = { limit: number; agents: boolean; treasury: boolean; mainnet: boolean; base: boolean }
-export const defaultPolicy: FeePolicy = { limit: 2, agents: false, treasury: false, mainnet: true, base: true }
+export type FeePolicy = { limit: number; agents: boolean; treasury: boolean; mainnet: boolean; base: boolean; privacy: boolean }
+export const defaultPolicy: FeePolicy = { limit: 2, agents: false, treasury: false, mainnet: true, base: true, privacy: true }
 export const feeNames = {
   automatic: 'Automatic', reserve: 'Fee account', eth: 'Own ETH', usdc: 'Own USDC', sponsor: 'App sponsor',
 }
-export type FeeOption = PaidFee & { source: Exclude<FeeSource, 'automatic'> }
+export type FeeOption = PaidFee & { source: Exclude<FeeSource, 'automatic'>; manualOnly?: boolean }
 export type Account = { id: AccountId; name: string; address: string; assets: Asset[]; total: number }
 export const feeLabel = (fee: PaidFee) => fee.payer === 'sponsor' ? 'Sponsored' :
   usd(fee.cost) + ' via ' + accountInfo[fee.payer].name
 
 // Illustrative fees only. A payer needs funds on the same network as the operation.
-export function feeOptions(tx: Transfer, accounts: Account[], policy: FeePolicy, spent: number, automated = false) {
+export function feeOptions(tx: Transfer, accounts: Account[], policy: FeePolicy, spent: number, automated = false, privateAccount = false) {
   const result: FeeOption[] = []
   const id = owner(tx)
   if (tx.kind === 'Receive' || id === 'meridian') return result
   if (tx.app === 'CoW Swap' || tx.app === 'Venice') {
     result.push({ source: 'sponsor', payer: 'sponsor', symbol: 'ETH', cost: 0, amount: 0 })
   }
-  // Automated keys can only use explicitly authorized fee coverage.
   const baseCost = tx.network ? 0.01 : tx.kind === 'Swap' ? 0.12 : 0.04
   function add(source: FeeOption['source'], payer: AccountId, symbol: PaidFee['symbol']) {
     const cost = symbol === 'USDC' ? Math.ceil(baseCost * 110) / 100 : baseCost
@@ -64,7 +63,8 @@ export function feeOptions(tx: Transfer, accounts: Account[], policy: FeePolicy,
     const principal = id === payer && tx.symbol === symbol ? tx.amount : 0
     if (available + 1e-10 < principal + amount) return
     if (source === 'reserve' && spent + cost > policy.limit + 1e-10) return
-    result.push({ source, payer, symbol, cost, amount })
+    const manualOnly = source === 'reserve' && privateAccount && policy.privacy
+    result.push({ source, payer, symbol, cost, amount, manualOnly })
   }
   if (id !== 'fees' && (tx.network ? policy.base : policy.mainnet) &&
       (!automated || policy.agents) && (id !== 'treasury' || policy.treasury)) {
@@ -75,4 +75,9 @@ export function feeOptions(tx: Transfer, accounts: Account[], policy: FeePolicy,
     add('usdc', id, 'USDC')
   }
   return result
+}
+
+// If the shared payer is the only option, stop and let the user decide.
+export function chooseFee(options: FeeOption[], source: FeeSource) {
+  return options.find(option => source === 'automatic' ? !option.manualOnly : option.source === source)
 }

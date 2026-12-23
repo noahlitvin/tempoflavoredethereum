@@ -12,10 +12,24 @@
   gap: 8px;
   justify-content: space-between;
 }
-.fee-review span { color: var(--text); text-align: right }
+.fee-review .fee-value { color: var(--text); text-align: right }
 .fee-review small { line-height: 1.45; font-size: 12px; margin: 0 }
+.fee-review .fee-visibility {
+  display: grid;
+  justify-content: start;
+  border-top: 1px solid var(--border);
+  margin-top: 3px;
+  padding-top: 12px;
+  gap: 5px;
+}
+.fee-visibility > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fee-review .fee-warning { color: #efc890 }
 .wa-network { color: var(--muted); margin: 0 4px 6px }
-.fee-review select, .wa-network select, .wallet-settings select {
+.private-approvals select, .fee-review select, .wa-network select, .wallet-settings select {
   color: var(--text);
   background: var(--surface-hover);
   border: none;
@@ -30,3 +44,21 @@
   .wallet-settings dl > div:has(select) { flex-wrap: wrap }
   .fee-review { font-size: 12px }
 }
+
+.fee-visibility small + div { margin-top: 6px }
+.private-approvals {
+  background: linear-gradient(110deg, #9882ff10, #ffffff04);
+  border: 1px solid #aca0f62a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+.private-approvals :is(div, label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  gap: 8px;
+}
+.private-approvals :is(strong, span, select) { color: var(--text); font-weight: 490; overflow-wrap: anywhere }

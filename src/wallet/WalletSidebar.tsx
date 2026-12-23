@@ -47,18 +47,26 @@ function AccountSwitcher({ demo }: { demo: Demo }) {
         <ChevronDown size={15} />
       </button>
       <div id="wallet-account-list" role="group" aria-label="Accounts" popover="auto" ref={list}>
+        {(['Personal account', 'Subaccounts', 'Shared accounts'] as const).map(group => (
+          <div key={group} role="group" aria-label={group}>
+            <div className="account-group-label">{group}</div>
+            {demo.accounts.filter(({ id }) => group === 'Shared accounts' ? id === 'treasury'
+              : group === 'Personal account' ? id === 'personal' : id === 'fees' || id === 'meridian'
+            ).map(({ id, name, address }) => (
+              <button key={id} onClick={() => choose(id)} aria-pressed={id === demo.scope} aria-label={name}>
+                <AccountMark id={id} />
+                <span>{name}<small>{id === 'personal' ? accountName : shortAccount(address)}
+                  {id === 'treasury' && ' · Co-signer'}</small></span>
+                {id === demo.scope && <Check size={16} />}
+              </button>
+            ))}
+          </div>
+        ))}
         <button aria-pressed={!selected} onClick={() => choose('all')}>
           <AccountMark id="all" />
           All accounts
           {!selected && <Check size={16} />}
         </button>
-        {demo.accounts.map(({ id, name, address }) => (
-          <button key={id} onClick={() => choose(id)} aria-pressed={id === demo.scope} aria-label={name}>
-            <AccountMark id={id} />
-            <span>{name}<small>{shortAccount(address)}</small></span>
-            {id === demo.scope && <Check size={16} />}
-          </button>
-        ))}
       </div>
     </>
   )
@@ -68,6 +76,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
   const mobile = useMedia('(max-width: 940px)')
   const drawer = useRef<HTMLDialogElement>(null)
   const [showTip, setShowTip] = useState(true)
+  const switchWallet = <Link to="/login"><Wallet size={16} />Switch wallet</Link>
   const logOutLink = <Link to="/login" onClick={logout}><LogOut size={16} />Log out</Link>
 
   const sidebar = (
@@ -101,19 +110,21 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
       )}
       {mobile ? (
         <div className="wallet-mobile-account">
-          <span>{accountName} · Demo account</span>
+          <span>{accountName} · Demo passkey</span>
+          {switchWallet}
           {logOutLink}
         </div>
       ) : (
         <>
           <button className="wallet-profile-trigger" popoverTarget="wallet-profile" aria-label="Account menu">
             <UserRound size={32} strokeWidth={1.5} />
-            <span>Ethereum Wallet<small>{accountName}</small></span>
+            <span>{accountName}<small>Demo passkey</small></span>
             <ChevronsUpDown size={16} strokeWidth={1.5} />
           </button>
           <div popover="auto" id="wallet-profile">
-            <strong>Ethereum Wallet</strong>
-            <span>{accountName} · Demo account</span>
+            <strong>{accountName}</strong>
+            <span>MacBook · Demo passkey</span>
+            {switchWallet}
             <Link to="/"><Compass size={16} />Explorer</Link>
             {logOutLink}
           </div>

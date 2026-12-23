@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plus, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import type { useDemoWallet } from './useDemoWallet'
@@ -9,10 +9,12 @@ import './wallet-action.css'
 import './funding.css'
 
 export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDemoWallet> }) {
+  const navigate = useNavigate()
   const dialog = useRef<HTMLDialogElement>(null)
   const [raw, setRaw] = useState('')
   const amount = Number(raw)
   const valid = /^\d{1,6}(\.\d{1,2})?$/.test(raw) && amount > 0
+  const propose = demo.privatePolicy && amount >= demo.threshold
   const insufficient = demo.baseUSDC < 0.01 || (valid && amount > demo.baseUSDC)
 
   return (
@@ -28,7 +30,10 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
         onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
         <form onSubmit={e => {
           e.preventDefault()
-          if (valid && !insufficient && demo.topUp(amount)) dialog.current?.close()
+          if (valid && !insufficient && demo.topUp(amount)) {
+            dialog.current?.close()
+            if (propose) navigate('/terminal/activity?proposed=1')
+          }
         }}>
           <header>
             <h2 id="credits-title">Venice credits</h2>
@@ -60,7 +65,7 @@ export default function VeniceCredits({ demo }: { demo: ReturnType<typeof useDem
             </p>
           )}
           <p className="fund-note">Simulated replies are free.</p>
-          <button className="btn wa-submit" disabled={!valid || insufficient}>Simulate top-up</button>
+          <button className="btn wa-submit" disabled={!valid || insufficient}>{propose ? 'Propose top-up' : 'Simulate top-up'}</button>
         </form>
       </dialog>
     </>

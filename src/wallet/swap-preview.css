@@ -49,7 +49,7 @@
 }
 .swap-preview-coin img { object-fit: contain }
 .stage-swap, .swap-preview-actions a { text-decoration: none }
-.swap-preview button, .swap-preview-actions a {
+.swap-preview > button, .swap-preview-actions button, .swap-preview-actions a {
   display: flex;
   justify-content: center;
   align-items: center;

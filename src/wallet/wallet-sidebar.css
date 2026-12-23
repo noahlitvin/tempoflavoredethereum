@@ -272,7 +272,7 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
 #wallet-account-list button { height: auto; min-height: 48px; padding: 8px 10px }
 #wallet-account-list button[aria-pressed=true] { background: #353535 }
 #wallet-account-list button:hover { background: #303030 }
-#wallet-account-list button > svg:last-child { margin-left: auto }
+#wallet-account-list button > svg:last-child:not(.account-mark) { margin-left: auto }
 #wallet-account-list small {
   display: block;
   color: var(--muted);
@@ -298,4 +298,18 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
 }
 @media (max-width: 380px) {
   .wallet-mobile-bar .wallet-account-switch .account-mark { display: none }
+}
+
+#wallet-account-list .account-group-label {
+  font-size: 11px;
+  font-weight: 530;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 10px 10px 5px;
+}
+#wallet-account-list > button { margin-top: 6px }
+#wallet-account-list > div:last-of-type {
+  border-bottom: 1px solid #ffffff17;
+  padding-bottom: 6px;
 }

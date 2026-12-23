@@ -1,3 +1,4 @@
+import Draft from './Draft'
 import { owner, accountInfo, feeLabel } from './accounts'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -103,6 +104,7 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
         </header>
         <dl>
           {tx.kind !== 'Receive' && tx.app && <><dt>Prepared by</dt><dd>{tx.app}</dd></>}
+          {tx.privateApproval && <><dt>Authorization</dt><dd>Private proof <Draft topic="approval" /></dd></>}
           <dt>Account</dt><dd>{accountInfo[owner(tx)].name}</dd>
           {tx.fee && <><dt>Network fee</dt><dd>{feeLabel(tx.fee)}</dd></>}
           <dt>Amount</dt><dd>{units(tx.amount)} {tx.symbol}</dd>

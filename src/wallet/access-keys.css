@@ -252,35 +252,69 @@
 }
 .key-accounts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 355px), 1fr));
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  container-type: inline-size;
 }
-.portfolio-panel.key-signers { padding: 19px 22px 12px }
-.key-signers header, .key-signer {
+.portfolio-panel.key-signers { padding: 19px 22px }
+.key-signers header, .key-signer, .policy-label, .key-owners, .key-owners > span {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.key-signers header { margin-bottom: 8px }
-.key-signers header h2 { flex: 1; font-weight: 510 }
+.key-signers header h2 { font-size: 15px; font-weight: 510 }
 .key-signers header small { font-weight: 400; letter-spacing: -.012em }
-.key-signers header button {
+.key-signers .wallet-switch { margin-left: auto; flex: none }
+.key-signers .policy-summary { margin: 8px 0 0; line-height: 18px }
+.key-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4cqi;
+  margin-top: 18px;
+}
+.key-policy-grid > div:only-child { grid-column: 1 / -1 }
+.key-policy-grid section + section { margin-top: 13px }
+.policy-label { min-height: 30px; justify-content: space-between }
+.policy-label h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted) }
+.policy-label button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   border: 0;
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   background: var(--surface-hover);
-  font-size: 13px;
+  font-size: 12px;
 }
-.key-signers header button:hover { background: #383838 }
-.key-signer { min-height: 45px; padding: 5px 0 }
+.policy-label button:hover { background: #383838 }
+.key-signer { min-height: 43px; padding: 5px 0 }
 .key-signer + .key-signer { border-top: 1px solid var(--border) }
-.key-signer > svg { color: var(--muted); margin-inline: 7px; flex: none; stroke-width: 1.55 }
+.key-signer > svg:not(.account-mark), .key-owners svg { color: var(--muted); flex: none; stroke-width: 1.55 }
+.key-signer > svg:not(.account-mark) { margin-inline: 4px }
+.wallet-frame .key-signer .account-mark { width: 24px; height: 24px; padding: 5px; border-radius: 7px }
 .key-signer span { overflow-wrap: anywhere }
-.key-signer small { margin-left: auto; text-align: right }
-.key-signer button { margin: 0 -7px 0 -6px }
+.key-signer > small { margin-left: auto; text-align: right }
+.key-signer span small { margin-top: 3px }
+.key-signer .access-icon { margin: 0 -7px 0 -6px }
+.key-signer .access-stage { margin: 0 0 0 auto }
+.key-shared { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
+.key-owners { gap: 20px }
+.key-owners > span { gap: 6px; font-size: 13px }
+.key-private-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.key-policy-editor header .icon { margin-left: auto }
+@container (max-width: 350px) {
+  .key-private-toggle span { display: none }
+}
+.key-policy-editor form > small { margin: 0 4px 4px; line-height: 18px }
+.key-policy-editor .btn:disabled { opacity: .45; cursor: default }
 .key-signers .key-signer-form {
   border-top: 1px solid var(--border);
   padding: 14px 0 2px;
@@ -309,8 +343,11 @@
 .key-signer-form input { border-color: #424242; background: var(--surface) }
 .access-row button:disabled { opacity: .5; cursor: default }
 .access-row > div { overflow-wrap: anywhere }
-@media (max-width: 480px) {
-  .key-accounts { gap: 14px }
-  .portfolio-panel.key-signers { padding: 14px 14px 7px }
+@container (max-width: 640px) {
+  .key-policy-grid { grid-template-columns: minmax(0, 1fr); gap: 13px }
+  .portfolio-panel.key-signers { padding: 14px }
   .key-signers header, .key-signer { gap: 8px }
+  .key-shared { align-items: flex-start; flex-direction: column }
+  .key-owners { gap: 16px }
+  .key-signer:has(.access-stage) { flex-wrap: wrap }
 }

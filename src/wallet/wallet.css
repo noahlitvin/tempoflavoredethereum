@@ -272,7 +272,7 @@
   .wallet-overview > .copy { height: 32px }
   .wallet-app-tabs { margin-bottom: 16px }
 }
-.wallet-pending, .wallet-account-list button {
+.wallet-pending, .wallet-account-list button:not(.draft-mark) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -288,7 +288,7 @@
   font-variant-numeric: tabular-nums;
 }
 .wallet-account-list { margin: 16px -12px -10px }
-.wallet-account-list span, .wallet-pending svg { margin-right: auto }
+.wallet-account-list button > span, .wallet-pending svg { margin-right: auto }
 .wallet-account-list small { margin-top: 4px }
 .wallet-account-list svg:last-child, .wallet-pending svg { color: var(--muted) }
 .wallet-pending {
@@ -306,7 +306,16 @@
   padding: 3px 7px;
   font-size: 12px;
 }
-.wallet-account-list button:hover, .wallet-pending:hover { background: var(--surface-hover) }
+.wallet-account-list button:not(.draft-mark):hover, .wallet-pending:hover { background: var(--surface-hover) }
 @media (max-width: 420px) {
-  .wallet-account-list button { font-size: 13px; gap: 8px }
+  .wallet-account-list button:not(.draft-mark) { font-size: 13px; gap: 8px }
 }
+
+.overview-notes { position: relative }
+.wallet-account-list .overview-notes > .draft-info { position: absolute; top: calc(50% + 3px); left: 108px }
+.wallet-account-list .overview-notes .account-mark { background: #302b40 }
+.wallet-account-list .draft-mark svg:last-child { color: inherit }
+@media (max-width: 420px) {
+  .wallet-account-list .overview-notes > .draft-info { left: 100px }
+}
+.wallet-frame .overview-notes .draft-mark::before { inset: -1px -2px }

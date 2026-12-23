@@ -1121,7 +1121,7 @@ try {
     await button('Review').click()
     await button('Simulate ' + action.toLowerCase()).click()
     await page.locator('.wallet-action[open]').waitFor({ state: 'detached' })
-    // Automatic uses the fee account for the send and swap. Receiving is free.
+    // Privacy-aware fees use the sender’s ETH for the send and swap. Receiving is free.
     const expectedCost = action === 'Send' ? 321.689 + 0.04 : action === 'Swap' ? 0.16 : 0.04
     assert.ok(Math.abs(originalBalance - await balance() - expectedCost) < 0.011)
   }
