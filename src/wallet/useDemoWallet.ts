@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, type Entry, type Transfer } from './wallet-data'
 
-type Session = { activity: Entry[] }
+type Session = { activity: Entry[]; showUnverified?: boolean }
 const storageKey = 'ethereum.demo-wallet.v1'
 
 function loadSession(): Session | null {
@@ -44,6 +44,8 @@ export function useDemoWallet() {
   const total = assets.reduce((sum, asset) => sum + asset.price * asset.amount, 0) + credits
 
   return {
+    showUnverified: session?.showUnverified === true,
+    setShowUnverified: (showUnverified: boolean) => update({ activity, showUnverified }),
     access,
     credits,
     total,
@@ -54,6 +56,7 @@ export function useDemoWallet() {
       update(null)
     },
     confirm: (tx: Transfer) => update({
+      ...session,
       activity: [{ ...tx, time: Date.now() }, ...activity],
     }),
   }

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ArrowUpRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowRightLeft, ArrowUpRight, CircleHelp, Eye, EyeOff } from 'lucide-react'
 import { usd, type Asset } from './wallet-data'
 import './holdings.css'
 
@@ -13,11 +13,12 @@ type Props = {
   hidden: boolean
   toggle: () => void
   home?: boolean
+  showUnverified?: boolean
   inspect: (asset: Asset) => void
   start: (kind: 'Send' | 'Swap', symbol: string) => void
 }
 
-export default function Holdings({ assets, credits, total, hidden, toggle, home, inspect, start }: Props) {
+export default function Holdings({ assets, credits, total, hidden, toggle, home, showUnverified, inspect, start }: Props) {
   const balances = assets.filter(a => a.amount > 0)
   const allocation = balances.map(a => ({ symbol: a.symbol, share: a.price * a.amount / total }))
   if (credits) allocation.push({ symbol: 'MACH', share: credits / total })
@@ -44,7 +45,14 @@ export default function Holdings({ assets, credits, total, hidden, toggle, home,
           )}
         </div>
       ))}
-      {!balances.length && !home && <p className="wallet-empty">No tokens yet</p>}
+      {!home && showUnverified && (
+        <div className="wallet-unverified">
+          <CircleHelp aria-hidden="true" />
+          <div>Atlas Points<small>Unverified</small></div>
+          <span>{hidden ? '••••' : '250 ATLP'}</span>
+        </div>
+      )}
+      {!balances.length && !home && !showUnverified && <p className="wallet-empty">No tokens yet</p>}
     </div>
   )
 

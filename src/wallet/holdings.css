@@ -14,7 +14,7 @@
   width: 30px;
   height: 30px;
 }
-.wallet-coins button:first-child {
+.wallet-coins button:first-child, .wallet-coins .wallet-unverified {
   flex: 1;
   min-width: 0;
   height: 44px;
@@ -26,9 +26,15 @@
 }
 .wallet-coins button:first-child:hover { color: var(--primary-hover) }
 .wallet-coins button:not(:first-child):hover { background: var(--surface-hover) }
-.wallet-coins button span { margin-left: auto; text-align: right; overflow-wrap: anywhere }
+.wallet-coins span { margin-left: auto; text-align: right; overflow-wrap: anywhere }
 .wallet-coins button svg { width: 15px; height: 15px; stroke-width: 1.5 }
-.wallet-coins img {
+.wallet-unverified svg {
+  padding: 6px;
+  color: var(--muted);
+  background: var(--surface);
+  stroke-width: 1.5;
+}
+.wallet-coins img, .wallet-unverified svg {
   width: 30px;
   height: 30px;
   object-fit: contain;
@@ -37,13 +43,16 @@
 .wallet-coins img[src="/brand/eth.svg"] { padding: 4px; background: #2b2e44 }
 .wallet-cash h2 { margin: 3px 0 12px }
 .wallet-cash .wallet-coins button:first-child { margin-right: 52px }
+.wallet-unverified { margin-right: 128px }
 .wallet-credits { justify-content: space-between; margin-top: 16px }
 .wallet-shares, .wallet-shares span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
 .wallet-shares { margin-top: 12px; gap: 8px 16px; font-size: 12px }
 .wallet-shares i { width: 8px; height: 8px; border-radius: 2px }
 @media(max-width: 580px) {
   .wallet-cash .wallet-coins button:first-child { margin-right: 0 }
-  .wallet-coins img { width: 24px; height: 24px }
+  .wallet-unverified { margin-right: 66px }
+  .wallet-unverified svg { padding: 4px }
+  .wallet-coins img, .wallet-unverified svg { width: 24px; height: 24px }
   .wallet-coins > div { gap: 3px }
-  .wallet-coins button:first-child { font-size: 13px; gap: 6px }
+  .wallet-coins button:first-child, .wallet-coins .wallet-unverified { font-size: 13px; gap: 6px }
 }

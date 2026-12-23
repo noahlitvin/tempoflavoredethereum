@@ -131,7 +131,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
       </header>
       {view === 'activity' && <WalletActivity entries={demo.activity} />}
       {view === 'collectibles' && <Collectibles />}
-      {view === 'settings' && <WalletSettings />}
+      {view === 'settings' && <WalletSettings showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
       {view === 'apps' && <WalletApps />}
       {view === 'agents' && (
         <>
@@ -145,7 +145,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
       )}
       {view === 'assets' && (
         <>
-          <Holdings {...holdingsProps} />
+          <Holdings {...holdingsProps} showUnverified={demo.showUnverified} />
           <Collectibles compact />
         </>
       )}

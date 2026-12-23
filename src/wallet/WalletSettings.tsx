@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
 import { accountAddress, accountName } from './wallet-data'
 import './wallet-settings.css'
@@ -32,7 +34,10 @@ function readNode() {
   return defaultNode
 }
 
-export default function WalletSettings() {
+type Props = { showUnverified: boolean; onChange: (show: boolean) => void }
+
+export default function WalletSettings({ showUnverified, onChange }: Props) {
+  const { preview, toast } = usePreviewToast()
   const [saved, setSaved] = useState(readNode)
   const [draft, setDraft] = useState(saved)
   const [status, setStatus] = useState('')
@@ -59,53 +64,80 @@ export default function WalletSettings() {
 
   return (
     <div className="wallet-settings">
-      <section className="portfolio-panel">
-        <h2>Personal account</h2>
-        <dl>
+      <section>
+        <h2>Account</h2>
+        <dl className="portfolio-panel">
           <div>
-            <dt>ENS name</dt>
-            <dd>{accountName}<Copy value={accountName} /></dd>
+            <dt>Email<small>Signs in with an emailed code</small></dt>
+            <dd>Not available</dd>
           </div>
           <div>
-            <dt>Address</dt>
+            <dt>Wallet address<small>Same address on every network</small></dt>
             <dd><code>{accountAddress}</code><Copy value={accountAddress} /></dd>
           </div>
           <div>
-            <dt>Network</dt>
-            <dd><img src="/brand/eth.svg" alt="" width="12" height="18" />Ethereum Mainnet</dd>
+            <dt>Security emails<small>Sent when a signer or connection changes</small></dt>
+            <dd>Not available</dd>
           </div>
         </dl>
       </section>
-      <form className="portfolio-panel" noValidate onSubmit={event => {
-        event.preventDefault()
-        save(draft.trim())
-      }}>
-        <h2><label htmlFor="wallet-node">Node RPC URL</label></h2>
-        <p id="wallet-node-hint">Demo only. This tab remembers your preference without connecting to the node.</p>
-        <input
-          id="wallet-node"
-          type="url"
-          autoComplete="off"
-          spellCheck={false}
-          autoCapitalize="none"
-          value={draft}
-          placeholder={defaultNode}
-          aria-invalid={!!error}
-          aria-describedby={error ? 'wallet-node-error' : 'wallet-node-hint'}
-          onChange={event => {
-            setDraft(event.target.value)
-            setStatus('')
-            setError('')
-          }}
-        />
-        {error && <p id="wallet-node-error" role="alert">{error}</p>}
-        <div className="wallet-node-actions">
-          <span role="status">{status}</span>
-          <button type="button" disabled={saved === defaultNode && draft === defaultNode}
-            onClick={() => save(defaultNode)}>Use default</button>
-          <button type="submit" disabled={draft.trim() === saved}>Save</button>
-        </div>
-      </form>
+      <section>
+        <h2>Preferences</h2>
+        <dl className="portfolio-panel">
+          <div>
+            <dt>Appearance<small>Applies to this browser</small></dt>
+            <dd>
+              <div className="wallet-chart-options" role="group" aria-label="Appearance">
+                {['System', 'Dark', 'Light'].map(mode => (
+                  <button key={mode} aria-pressed={mode === 'System'} onClick={preview}>{mode}</button>
+                ))}
+              </div>
+            </dd>
+          </div>
+          <div>
+            <dt id="unverified-label">Show unverified assets<small>Tokens outside the default list</small></dt>
+            <dd>
+              <button className="wallet-switch" role="switch" aria-checked={showUnverified}
+                aria-labelledby="unverified-label" onClick={() => onChange(!showUnverified)} />
+            </dd>
+          </div>
+        </dl>
+      </section>
+      {toast}
+      <details className="wallet-node">
+        <summary>Ethereum Mainnet<ChevronRight size={16} /></summary>
+        <div className="wallet-ens">ENS name <span>{accountName}</span><Copy value={accountName} /></div>
+        <form className="portfolio-panel" noValidate onSubmit={event => {
+          event.preventDefault()
+          save(draft.trim())
+        }}>
+          <h2><label htmlFor="wallet-node">Node RPC URL</label></h2>
+          <p id="wallet-node-hint">Demo only. This tab remembers your preference without connecting to the node.</p>
+          <input
+            id="wallet-node"
+            type="url"
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="none"
+            value={draft}
+            placeholder={defaultNode}
+            aria-invalid={!!error}
+            aria-describedby={error ? 'wallet-node-error' : 'wallet-node-hint'}
+            onChange={event => {
+              setDraft(event.target.value)
+              setStatus('')
+              setError('')
+            }}
+          />
+          {error && <p id="wallet-node-error" role="alert">{error}</p>}
+          <div className="wallet-node-actions">
+            <span role="status">{status}</span>
+            <button type="button" disabled={saved === defaultNode && draft === defaultNode}
+              onClick={() => save(defaultNode)}>Use default</button>
+            <button type="submit" disabled={draft.trim() === saved}>Save</button>
+          </div>
+        </form>
+      </details>
     </div>
   )
 }
