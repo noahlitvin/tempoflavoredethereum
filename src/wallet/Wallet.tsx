@@ -135,7 +135,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
   useEffect(() => {
     if (!simulation && (fundBase || fundChat) && !personal) demo.selectAccount('personal')
   }, [fundBase, fundChat, personal, simulation])
-  const staged = params.has('proposed') || params.has('staged')
+  const staged = params.has('proposed') || params.has('staged') || (!params.has('history') && demo.staged.length > 0)
   const restoreExample = view === 'activity' && params.get('proposed') === 'demo'
   useEffect(() => {
     if (!restoreExample) return
@@ -184,7 +184,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
               Proposed
               {demo.staged.length > 0 && <span className="staged-count demo-glow" aria-hidden="true">{demo.staged.length}</span>}
             </button>
-            <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
+            <button aria-pressed={!staged} onClick={() => setParams({ history: '1' }, { replace: true })}>History</button>
           </div>
           {staged
             ? <StagedActivity demo={demo} announce={announce} />

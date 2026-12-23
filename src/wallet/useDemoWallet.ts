@@ -24,6 +24,8 @@ export type StagedTransfer = Exclude<Transfer, { kind: 'Receive' }> & {
   source?: FeeSource
 }
 
+type Change = { name: string; detail: string; time: number }
+
 type Session = {
   implementations: Record<Target, Implementation>
   showBaseImplementation: boolean
@@ -38,7 +40,8 @@ type Session = {
   threshold: number
   guardians: string[]
   grants: Sponsorship[]
-  policyChanges: { name: string; detail: string; time: number }[]
+  policyChanges: Change[]
+  sponsorshipChanges: Change[]
   preferences: Partial<Record<AccountId, FeePreferences>>
 }
 const storageKey = 'ethereum.demo-wallet.v1'
@@ -100,6 +103,9 @@ function loadSession(sampleTime?: number): Session {
       kind: 'Send', amount: 1250, symbol: 'USDC', recipient: 'studio.eth', approvals: ['Alice'], source: 'usdc',
     })
   }
+  // Older sessions stored sponsorships alongside policy changes.
+  const history = saved?.policyChanges ?? []
+  const sponsorship = (change: Change) => change.detail.startsWith('Sponsorship ')
   return {
     activity, staged, showUnverified: saved?.showUnverified === true,
     scope: saved?.scope ?? 'personal', credits: saved?.credits ?? 0,
@@ -108,7 +114,8 @@ function loadSession(sampleTime?: number): Session {
     protectNotes: saved?.protectNotes ?? saved?.privatePolicy ?? true,
     threshold: saved?.threshold ?? 500, guardians: saved?.guardians ?? ['alice.eth', 'bob.eth', 'charlie.eth'],
     grants: saved?.grants ?? initialGrants,
-    policyChanges: saved?.policyChanges ?? [],
+    policyChanges: history.filter(change => !sponsorship(change) && change.name !== 'Private balances'),
+    sponsorshipChanges: saved?.sponsorshipChanges ?? history.filter(sponsorship),
     preferences: saved?.preferences ?? {},
     implementations: { ...initialImplementations, ...saved?.implementations },
     showBaseImplementation: saved?.showBaseImplementation ?? false,
@@ -123,7 +130,7 @@ export function useDemoWallet() {
   // and proposals belong to the simulated session.
   const session: Session = simulation ? {
     ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
-    assignments: restorePolicies(undefined, false), protectNotes: false, preferences: {}, grants: [], policyChanges: [],
+    assignments: restorePolicies(undefined, false), protectNotes: false, preferences: {}, grants: [], policyChanges: [], sponsorshipChanges: [],
   } : login
   function setSession(next: Session) {
     if (!simulation) return setLogin(next)
@@ -185,7 +192,7 @@ export function useDemoWallet() {
     const others = grants.filter(g => g.address !== address)
     setSession({
       ...session, grants: grant ? [grant, ...others] : others,
-      policyChanges: [{ name, detail, time: Date.now() }, ...session.policyChanges],
+      sponsorshipChanges: [{ name, detail, time: Date.now() }, ...session.sponsorshipChanges],
     })
   }
 
@@ -229,9 +236,12 @@ export function useDemoWallet() {
     const previous = assignments[target]
     const changed = previous.preset !== value.preset
     if (!changed && previous.customId === value.customId) return
+    const label = ({ preset, customId }: Assignment) => customId
+      ? 'Custom ' + customId.slice(0, 6) + '…' + customId.slice(-4)
+      : preset
     const event = {
       name: policyName(target), time: Date.now(),
-      detail: value.customId ? 'Custom policy preview · ' + value.preset + ' rules retained' : 'Policy set to ' + value.preset,
+      detail: label(previous) + ' → ' + label(value),
     }
     setSession({
       ...session, assignments: { ...assignments, [target]: value },
@@ -240,16 +250,14 @@ export function useDemoWallet() {
     })
   }
 
-  function updatePolicy(update: Partial<Pick<Session, 'protectNotes' | 'threshold' | 'guardians'>>) {
+  function updatePolicy(update: Partial<Pick<Session, 'threshold' | 'guardians'>>) {
     const next = { ...session, ...update }
     const changes: Session['policyChanges'] = []
     const record = (name: string, detail: string) => changes.push({ name, detail, time: Date.now() })
-    if (next.threshold !== threshold) record('Approval rules', 'Two signers from ' + usd(next.threshold).replace(/\.00$/, ''))
+    if (next.threshold !== threshold) record('Default Policy · Two-signature threshold', usd(threshold) + ' → ' + usd(next.threshold))
     if (next.guardians.length !== guardians.length || next.guardians.some((name, i) => name !== guardians[i]))
-      record('Recovery', 'Guardians updated')
-    // Fee changes do not invalidate existing signatures.
+      record('Default Policy · Recovery', guardians.join(', ') + ' → ' + next.guardians.join(', '))
     if (changes.length) next.staged = queue.map(tx => assignments[policyTarget(tx)].preset === 'Default Policy' ? { ...tx, approvals: [] } : tx)
-    if (next.protectNotes !== protectNotes) record('Private balances', next.protectNotes ? 'Default Policy' : 'Independent')
     if (changes.length) setSession({ ...next, policyChanges: [...changes, ...session.policyChanges] })
   }
 
@@ -467,7 +475,7 @@ export function useDemoWallet() {
   return {
     assignments, assignPolicy, protectNotes, threshold, guardians, privateTotal, privateNotes, personalTotal,
     isPrivate, needsTwo, baseNeedsTwo,
-    setProtectNotes: (protectNotes: boolean) => updatePolicy({ protectNotes }),
+    setProtectNotes: (protectNotes: boolean) => setSession({ ...session, protectNotes }),
     setThreshold: (threshold: number) => updatePolicy({ threshold }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
     scope, accountId, accounts, combinedTotal, account, total: account.total, assets: account.assets,
@@ -479,7 +487,7 @@ export function useDemoWallet() {
     }),
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,
-    policyChanges: session.policyChanges,
+    policyChanges: session.policyChanges, sponsorshipChanges: session.sponsorshipChanges,
     sponsorships, sponsoredFees, trySponsorship,
     saveSponsorship: (grant: Sponsorship) => changeSponsorship(grant.address, grant),
     removeSponsorship: (address: string) => changeSponsorship(address),

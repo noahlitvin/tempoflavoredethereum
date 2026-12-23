@@ -259,7 +259,7 @@
 
 #account-policy { scroll-margin-top: 16px }
 @media (max-width: 400px) {
-  #account-policy .wallet-chart-options button { padding-inline: 7px }
+  .key-heading .wallet-chart-options button { padding-inline: 7px }
 }
 #account-policy:focus { outline: none }
 .key-heading {
@@ -305,7 +305,11 @@
   background: var(--surface-hover);
   font-size: 12px;
 }
-.policy-label > button:hover, .key-heading .new-key:hover { background: #383838 }
+.policy-label > button:hover { background: #383838 }
+.key-heading .new-key { color: #111; background: #f5f5f5; min-height: 32px; font-weight: 510 }
+.key-heading .new-key:hover { background: #ddd }
+.portfolio-panel.access-empty { text-align: center; color: var(--muted); padding: 32px 12px; margin: 0 }
+.sponsorship-log { font-size: 15px; font-weight: 500; margin: 24px 0 12px }
 .key-signer { min-height: 43px; padding: 5px 0 }
 .key-signer + .key-signer { border-top: 1px solid var(--border) }
 .key-signer > svg:not(.account-mark), .key-owners svg { color: var(--muted); flex: none; stroke-width: 1.55 }

@@ -82,13 +82,30 @@
   transition: transform .14s;
 }
 .protocol-row a[aria-expanded=true] > svg { transform: rotate(90deg) }
+.protocol-expansion {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: clip;
+  opacity: 1;
+}
+.protocol-expansion[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .protocol-row { transition: background-color .16s, box-shadow .16s }
+  .protocol-expansion { transition: grid-template-rows .18s cubic-bezier(.25,.8,.35,1), opacity .14s }
+}
 .protocol-details {
   display: grid;
+  min-height: 0;
+  align-content: start;
   gap: 8px;
-  padding: 4px 14px 14px;
+  padding-inline: 14px;
 }
+.protocol-details > :last-child { margin-bottom: 14px }
 .protocol-details p {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 13px;
   line-height: 19px;

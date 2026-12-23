@@ -121,12 +121,6 @@ function Assignments({ demo, choice, customId, target }: {
             aria-label={'Assign to ' + accountInfo[id].name} onClick={() => setConfirm(true)}>Assign</button>
         )}
       </div>
-      {target === 'personal' && choice === 'Default Policy' && <div className="key-signer">
-        <LockKeyhole size={16} />
-        <span>Private balances<small>{demo.privateNotes.length} notes</small></span>
-        <button className="wallet-switch" role="switch" aria-label="Protect private balances with Default Policy"
-          aria-checked={demo.protectNotes} onClick={() => demo.setProtectNotes(!demo.protectNotes)} />
-      </div>}
       {confirm && <PolicyDialog demo={demo} target={target} close={() => setConfirm(false)}
         initial={custom ? { preset: current.preset, customId } : { preset: choice }} />}
     </section>
@@ -203,7 +197,18 @@ function AccountPolicy({ demo, selection: { target, choice, choose } }: PolicyPr
               </div>
             </section>}
           </div>
-          <Assignments demo={demo} target={target} choice={choice} customId={raw.trim().toLowerCase()} />
+          <div>
+            <Assignments demo={demo} target={target} choice={choice} customId={raw.trim().toLowerCase()} />
+            {target === 'personal' && standard && <section>
+              <div className="policy-label"><h3>Private notes</h3></div>
+              <div className="key-signer">
+                <LockKeyhole size={16} />
+                <span>Use Default Policy for spending<small>{demo.privateNotes.length} USDC notes on Ethereum</small></span>
+                <button className="wallet-switch" role="switch" aria-label="Protect private balances with Default Policy"
+                  aria-checked={demo.protectNotes} onClick={() => demo.setProtectNotes(!demo.protectNotes)} />
+              </div>
+            </section>}
+          </div>
         </div>
       </section>
       {editing && <EditPolicy mode={editing} demo={demo} close={() => edit(undefined)} />}

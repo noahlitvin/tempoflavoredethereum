@@ -69,7 +69,7 @@ function KeyPicker({ demo, connect, close }: { demo: Demo; connect?: () => void;
   )
 }
 
-export default function NewKey({ demo }: { demo: Demo }) {
+export default function NewKey({ demo, onOpen }: { demo: Demo; onOpen: () => void }) {
   const [picker, setPicker] = useState(false)
   const [params, setParams] = useSearchParams()
   const connecting = params.has('connect')
@@ -85,7 +85,7 @@ export default function NewKey({ demo }: { demo: Demo }) {
   }
 
   return <>
-    <button className="new-key" aria-haspopup="dialog" onClick={() => setPicker(true)}>
+    <button className="new-key" aria-haspopup="dialog" onClick={() => { onOpen(); setPicker(true) }}>
       <Plus size={14} />New key
     </button>
     {connecting && available.length > 0

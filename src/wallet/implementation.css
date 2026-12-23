@@ -73,15 +73,12 @@
 .implementation-options button > span { flex: 1; min-width: 0 }
 .implementation-options small { margin-top: 3px; line-height: 1.4 }
 .implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
-.implementation-extensions summary { padding-block: 5px }
-.implementation-extensions small { margin-left: auto }
 .implementation-extensions label {
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
   min-height: 36px;
-  padding-left: 21px;
 }
 .implementation-extensions input { accent-color: var(--text); width: 16px; height: 16px }
 .implementation-apply button { width: 100%; border: none }
@@ -118,3 +115,33 @@
 @media (prefers-reduced-motion: reduce) {
   .wallet-target:focus::after { outline: 2px solid var(--primary) }
 }
+
+.security-account a.implementation-open { text-decoration: none }
+#account-implementation .security-picker button { white-space: nowrap; flex-basis: auto }
+#account-implementation .security-picker button:disabled { opacity: .6; cursor: default }
+#account-implementation .security-picker :is(img, svg) { width: 19px; height: 19px; flex: none }
+.implementation-configuration { display: grid; align-content: start; gap: 12px }
+.key-accounts .implementation-configuration { font-size: 13px }
+.key-accounts .implementation-configuration > div.wa-field { padding: 0; background: none; border: none; gap: 0 }
+.key-accounts .implementation-configuration .wa-row { min-height: 43px }
+.key-accounts .implementation-configuration .wa-row + .wa-row { border-top: 1px solid var(--border) }
+.key-accounts .implementation-apply {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 14px;
+  gap: 12px;
+  font-size: 13px;
+}
+.key-accounts .implementation-apply button {
+  width: auto;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-weight: 510;
+  background: var(--text);
+  color: var(--bg);
+}
+.key-accounts .implementation-apply button:enabled:hover { opacity: .9 }

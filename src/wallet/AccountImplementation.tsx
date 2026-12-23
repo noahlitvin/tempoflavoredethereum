@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
-import { Link, useMatch } from 'react-router-dom'
+import { ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useActiveTab } from '../DetailTabs'
+import { useSlidingHighlight } from '../useSlidingHighlight'
 import { openDialog } from '../openDialog'
-import AccountMark, { shortAccount, type Account, type Demo } from './AccountMark'
+import { shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
 import { choices, type Implementation, type Target } from './implementations'
 import { Selector } from './WalletChart'
@@ -14,6 +16,39 @@ const icons = {
   Safe: <img src="/brand/safe.png" alt="" />,
   'MetaMask DeleGator': <img src="/brand/wallets/metamask.png" alt="" />,
   Ambire: <img src="/brand/wallets/ambire.png" alt="" />,
+}
+
+function displayName(name: Implementation['name']) {
+  return name === 'Default' ? 'Default Account' : name
+}
+
+function ImplementationTabs({ name, base, choose }: {
+  name: Implementation['name']; base: boolean; choose: (name: Implementation['name']) => void
+}) {
+  const rail = useSlidingHighlight<HTMLDivElement>(name)
+  const selected = useActiveTab(name)
+  const summaries = {
+    Default: base ? 'Original key' : 'One configured key',
+    Kernel: 'Modular account',
+    Safe: 'Owner approvals',
+    'MetaMask DeleGator': base ? 'Permissions' : 'Base only',
+    Ambire: base ? 'Smart account' : 'Base only',
+    Custom: 'Contract address',
+  }
+  return (
+    <div ref={rail} className="security-picker sliding-highlight" role="group" aria-label="Choose implementation">
+      {choices.map(item => {
+        const active = item === name
+        const disabled = !base && (item === 'MetaMask DeleGator' || item === 'Ambire')
+        return (
+          <button key={item} ref={active ? selected : null} className={active ? 'active' : undefined}
+            disabled={disabled} aria-pressed={active} aria-label={displayName(item)} onClick={() => choose(item)}>
+            {icons[item]}<span>{displayName(item)}<small>{summaries[item]}</small></span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) {
@@ -37,81 +72,87 @@ function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) 
   </>
 }
 
-function Editor({ demo, target, close }: { demo: Demo; target: Target; close: () => void }) {
+function Editor({ demo, target, close }: { demo: Demo; target: Target; close?: () => void }) {
   const saved = demo.implementations[target]
   const [draft, update] = useState(saved)
-  const security = useMatch('/terminal/security')
-  const [choosing, choose] = useState(false)
   const { name, extensions, address = '' } = draft
   const base = target === 'base'
   const personal = target === 'personal' || base
-  const descriptions = {
-    Default: base ? 'Clear delegation and use the original key.' : 'Use one configured key with Ethereum’s default code.',
-    Kernel: 'A modular smart account by ZeroDev.',
-    Safe: 'Set an approval threshold for one or more owners.',
-    'MetaMask DeleGator': base ? 'Delegate actions with specific permissions.' : 'Requires the original key. Try Base.',
-    Ambire: base ? 'Use Ambire’s smart account with the original key.' : 'Requires the original key. Try Base.',
-    Custom: 'Enter an implementation contract address.',
-  }
   const available = name === 'Kernel' ? ['Session keys', 'Passkeys', 'Social recovery']
     : name === 'Safe' ? ['Spending limits', 'Recurring payments', 'Social recovery'] : []
   const valid = name !== 'Custom' || (/^0x[0-9a-f]{40}$/i.test(address) && !/^0x0{40}$/i.test(address))
   const changed = saved.name !== name || saved.address !== draft.address ||
     extensions.length !== saved.extensions.length || extensions.some(item => !saved.extensions.includes(item))
 
-  function option(item: Implementation['name']) {
-    const disabled = !base && (item === 'MetaMask DeleGator' || item === 'Ambire')
-    return (
-      <div className="implementation-option" key={item}>
-        <button disabled={disabled} aria-pressed={name === item} onClick={() => {
-          if (item !== name) update(item === saved.name ? saved : { name: item, extensions: [] })
-          choose(false)
-        }}>
-          {icons[item]}<span>{item}<small>{descriptions[item]}</small></span>
-          {name === item && <Check size={15} />}
-        </button>
-        {!base && item === 'Default' && <Draft topic="defaultAccount" />}
-      </div>
-    )
-  }
+  const configuration = (
+    <div className="implementation-configuration">
+      {personal ? <>
+        {name === 'Custom' && <label className="wa-field">
+          Implementation address
+          <input autoComplete="off" spellCheck={false} placeholder="0x…" value={address}
+            onChange={e => update({ ...draft, address: e.target.value.trim() })} />
+          {address && !valid && <small>Enter a nonzero address with 40 hexadecimal digits after 0x.</small>}
+        </label>}
+        <Delegation key={name} base={base} isDefault={name === 'Default'} />
+      </> : <p>{target === 'treasury'
+        ? 'This shared Safe requires two of its three owners to approve changes.'
+        : 'Meridian Predict uses ZeroDev Kernel on Robinhood Chain.'} Preview extensions for this deployed account.</p>}
+    </div>
+  )
 
-  return <>
-    {personal ? <>
-      <div className="implementation-options">
-        <button aria-label="Change implementation" aria-expanded={choosing} onClick={() => choose(!choosing)}>
-          {choosing ? <span>Choose implementation</span> : <>
-            {icons[name]}<span>{name}{name !== 'Custom' && <small>{descriptions[name]}</small>}</span>
-          </>}
-          <ChevronDown size={16} />
-        </button>
-        {choosing && choices.map(option)}
-      </div>
-      {!choosing && name === 'Custom' && <label className="wa-field">
-        Implementation address
-        <input autoComplete="off" spellCheck={false} placeholder="0x…" value={address}
-          onChange={e => update({ ...draft, address: e.target.value.trim() })} />
-        {address && !valid && <small>Enter a nonzero address with 40 hexadecimal digits after 0x.</small>}
-      </label>}
-      {!choosing && <Delegation key={name} base={base} isDefault={name === 'Default'} />}
-    </> : <p>{target === 'treasury'
-      ? 'This shared Safe requires two of its three owners to approve changes.'
-      : 'Meridian Predict uses ZeroDev Kernel on Robinhood Chain.'} Preview extensions for this deployed account.</p>}
-    {!choosing && available.length > 0 && <details className="implementation-extensions" key={name}>
-      <summary>
-        <ChevronRight size={15} />Extensions
+  const extensionsPanel = available.length > 0 && (
+    <section className="implementation-extensions" aria-label="Extensions">
+      <div className="policy-label">
+        <h3>Extensions</h3>
         {extensions.length > 0 && <small>{extensions.length} enabled</small>}
-      </summary>
+      </div>
       {available.map(item => <label key={item}>{item}
         <input type="checkbox" checked={extensions.includes(item)} onChange={e => update({
           ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
         })} />
       </label>)}
-    </details>}
-    {!choosing && (changed ? <div className="implementation-apply">
+    </section>
+  )
+
+  const actions = changed ? (
+    <div className="implementation-apply">
       <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Preview only. Signing rules and funds stay unchanged.</p>
-      <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close() }}>Apply preview</button>
-    </div> : !security && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>)}
-  </>
+      <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close?.() }}>Apply preview</button>
+    </div>
+  ) : close && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>
+
+  if (close) return <>{configuration}{extensionsPanel}{actions}</>
+
+  return (
+    <div className="key-accounts implementation">
+      {personal && <ImplementationTabs name={name} base={base} choose={item => {
+        if (item !== name) update(item === saved.name ? saved : { name: item, extensions: [] })
+      }} />}
+      <section className="portfolio-panel key-signers">
+        <div className={extensionsPanel ? 'key-policy-grid' : undefined}>
+          {configuration}
+          {extensionsPanel}
+        </div>
+        {actions}
+      </section>
+    </div>
+  )
+}
+
+export function ImplementationSection({ demo }: { demo: Demo }) {
+  const personal = demo.account.id === 'personal'
+  const [network, select] = useState<'Ethereum' | 'Base'>(demo.showBaseImplementation ? 'Base' : 'Ethereum')
+  const target = personal && network === 'Base' ? 'base' : demo.account.id
+  return (
+    <section id="account-implementation" className="key-section" tabIndex={-1} aria-labelledby="implementation-heading">
+      <div className="key-heading">
+        <h2 id="implementation-heading">Account implementation</h2>
+        {personal ? <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />
+          : <small>{demo.implementations[target].name} · {target === 'treasury' ? 'Ethereum' : 'Robinhood Chain'}</small>}
+      </div>
+      <Editor key={target} demo={demo} target={target} />
+    </section>
+  )
 }
 
 type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean }
@@ -122,47 +163,44 @@ export default function AccountImplementation({ demo, account = demo.account, co
   const personal = account.id === 'personal'
   const current = personal && demo.showBaseImplementation ? 'base' : account.id
   const { name, address } = demo.implementations[current]
-  const [network, select] = useState<'Ethereum' | 'Base'>('Ethereum')
   const [open, setOpen] = useState(false)
   useEffect(() => { if (open) openDialog(dialog.current) }, [open])
-  const target = personal && network === 'Base' ? 'base' : account.id
   const label = (
     <>
       {icons[name]}
-      <span>{name}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
+      <span>{displayName(name)}{!toolbar && address && ' ' + shortAccount(address)}{current === 'base' && ' · Base'}</span>
       <ChevronRight size={toolbar ? 14 : 16} />
     </>
   )
-  if (toolbar) return (
+  const link = (
     <Link className="implementation-open" aria-description="Account implementation" to="/terminal/security#account-implementation">
       {label}
     </Link>
   )
+  if (toolbar) return link
   return (
     <div className="implementation-row">
       <dt>Account implementation{!compact && <small>How this address approves transactions</small>}</dt>
       <dd>
-        <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => {
-          select(current === 'base' ? 'Base' : 'Ethereum')
-          setOpen(true)
-        }}>
-          {label}
-        </button>
-        <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
-          onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
-          {open && <div className="implementation-body">
-            <header>
-              <h2 id={title}>Account implementation</h2>
-              <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
-            </header>
-            <div className="implementation-account">
-              {personal ? <AccountMark id={account.id} /> : icons[name]}
-              <div>{account.name}<small>{demo.implementations[target].name} · Demo</small></div>
-            </div>
-            {personal && <Selector name="Implementation network" options={['Ethereum', 'Base']} value={network} select={select} />}
-            <Editor key={target} demo={demo} target={target} close={() => dialog.current?.close()} />
-          </div>}
-        </dialog>
+        {!compact ? link : <>
+          <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            {label}
+          </button>
+          <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
+            onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
+            {open && <div className="implementation-body">
+              <header>
+                <h2 id={title}>Account implementation</h2>
+                <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
+              </header>
+              <div className="implementation-account">
+                {icons[name]}
+                <div>{account.name}<small>{displayName(name)} · Demo</small></div>
+              </div>
+              <Editor demo={demo} target={current} close={() => dialog.current?.close()} />
+            </div>}
+          </dialog>
+        </>}
       </dd>
     </div>
   )

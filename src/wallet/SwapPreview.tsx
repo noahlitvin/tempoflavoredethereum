@@ -103,7 +103,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
         <button type="button" disabled={!valid} onClick={() => { setReview(!review); setSubmitted(false) }}>
           {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
         </button>
-        {review && (submitted && !needsApproval ? <Link to="/terminal/activity">View history</Link>
+        {review && (submitted && !needsApproval ? <Link to="/terminal/activity?history=1">View history</Link>
           : pending ? <Link to="/terminal/activity?proposed=1">View proposal</Link>
           : <button type="button" disabled={!funded || !demo.payerFor(tx, source)} onClick={submit}>{needsApproval ? 'Propose swap' : 'Simulate swap'}</button>)}
       </div>

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
+import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, KeyRound, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
-import { builtInSigners, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
+import { builtInSigners, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
 import { accountName, usd } from './wallet-data'
 import NewKey from './NewKey'
@@ -12,7 +12,8 @@ import { Selector } from './WalletChart'
 import CurrentPolicy, { PolicyNetwork, usePolicySelection } from './KeySigners'
 import Sponsorships from './Sponsorships'
 import TokenIcon from './TokenIcon'
-import AccountImplementation from './AccountImplementation'
+import { expiredKeys } from './expired-keys'
+import AccountImplementation, { ImplementationSection } from './AccountImplementation'
 import { useWalletAnchor } from './useWalletAnchor'
 import './access-keys.css'
 
@@ -22,15 +23,6 @@ const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 const balance = (amount: number) => Number.isInteger(amount) ? '$' + price.format(amount) : dollars.format(amount)
 
 const chatName = 'Terminal Chat'
-type ChatChange = Demo['chat']['history'][number] & { name: string; browser: true }
-
-function describeChange(change: AgentAccess['changes'][number] | AgentAccess['signerChanges'][number] | ChatChange) {
-  if ('browser' in change) return change.action + ' · This browser · Venice inference only'
-  if ('type' in change) return change.action + ' · ' + change.type
-  if (change.action === 'Revoked') return change.action
-  const limits = change.name === sampleApp ? '2 limits' : price.format(change.limit) + ' USDC per day'
-  return change.action + ' · ' + (change.mode === 'propose' ? 'Propose only' : limits)
-}
 
 type SummaryProps = {
   name: string
@@ -226,7 +218,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           <div className="access-actions">
             <button onClick={() => setMode('view')}>Cancel</button>
             <button className="access-save" disabled={!!error} onClick={() => {
-              if (demo.runSession(name)) navigate('/terminal/activity')
+              if (demo.runSession(name)) navigate('/terminal/activity?history=1')
             }}>Run demo</button>
           </div>
         </div>
@@ -260,44 +252,50 @@ function Permission({ name, demo, connection }: PermissionProps) {
 
 function Keys({ demo }: { demo: Demo }) {
   const { access } = demo
+  const [view, setView] = useState<'Active' | 'Expired'>('Active')
   const connections = [...access.active].reverse()
   return (
     <section className="key-section" aria-labelledby="keys-heading">
       <div className="key-heading">
-        <h2 id="keys-heading">Keys</h2>
-        <NewKey demo={demo} />
-      </div>
-      <div className="portfolio-panel access-list">
-        <div className="access-grid access-head" aria-hidden="true">
-          <span>Key</span><span>Type</span><span>Scope</span><span>Permissions</span>
+        <div className="policy-heading">
+          <h2 id="keys-heading">Keys</h2>
+          <Selector name="Key views" options={['Active', 'Expired']} value={view} select={setView} />
         </div>
-        {[...access.signers.values()].map(signer => (
-          <SignerPermission key={signer.name} signer={signer} demo={demo} />
-        ))}
-        {demo.chat.active && <ChatPermission demo={demo} />}
-        {connections.map(([name, connection]) => (
-          <Permission key={name} name={name} connection={connection} demo={demo} />
-        ))}
+        <NewKey demo={demo} onOpen={() => setView('Active')} />
       </div>
-      {!connections.length && !demo.chat.active && <AgentServices />}
+      {view === 'Expired'
+        ? <ChangeLog changes={expiredKeys(demo)} name="Expired keys" empty="No expired keys" icon={KeyRound} />
+        : <>
+          <div className="portfolio-panel access-list">
+            <div className="access-grid access-head" aria-hidden="true">
+              <span>Key</span><span>Type</span><span>Scope</span><span>Permissions</span>
+            </div>
+            {[...access.signers.values()].map(signer => (
+              <SignerPermission key={signer.name} signer={signer} demo={demo} />
+            ))}
+            {demo.chat.active && <ChatPermission demo={demo} />}
+            {connections.map(([name, connection]) => (
+              <Permission key={name} name={name} connection={connection} demo={demo} />
+            ))}
+          </div>
+          {!connections.length && !demo.chat.active && <AgentServices />}
+        </>}
     </section>
   )
 }
 
-function PolicyHistory({ demo }: { demo: Demo }) {
-  const { access } = demo
-  const chatChanges: ChatChange[] = demo.chat.history.map(change => ({ ...change, name: chatName, browser: true }))
-  const changes = [...access.changes, ...access.signerChanges, ...chatChanges, ...demo.policyChanges]
-    .sort((a, b) => b.time - a.time)
-  if (!changes.length) return <p className="portfolio-panel wallet-empty">No policy changes yet</p>
+function ChangeLog({ changes, name, empty, icon: Icon }: {
+  changes: Demo['policyChanges']; name: string; empty: string; icon: LucideIcon
+}) {
+  if (!changes.length) return <p className="portfolio-panel access-empty">{empty}</p>
   return (
-    <ol className="portfolio-panel access-card" aria-label="Policy and key history">
+    <ol className="portfolio-panel access-card" aria-label={name}>
       {changes.map((change, index) => (
         <li className="access-row" key={index}>
-          {'detail' in change ? <ShieldCheck size={19} /> : 'type' in change ? <Fingerprint size={19} /> : 'browser' in change ? <AppWindow size={19} /> : <Bot size={19} />}
+          <Icon size={19} />
           <div>
             <strong>{change.name}</strong>
-            <small>{'detail' in change ? change.detail : describeChange(change)}</small>
+            <small>{change.detail}</small>
           </div>
           <time className="access-status" dateTime={new Date(change.time).toISOString()}>
             {new Date(change.time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
@@ -323,7 +321,7 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
         <div className="key-heading">
           <h2 id="security-account-heading">{demo.account.name}</h2>
         </div>
-        <dl className="portfolio-panel wallet-details" id="account-implementation" tabIndex={-1}>
+        <dl className="portfolio-panel wallet-details">
           <div>
             <dt>Wallet address<small>Demo account</small></dt>
             <dd><code>{demo.account.address}</code><Copy value={demo.account.address} /></dd>
@@ -332,6 +330,7 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
         </dl>
       </section>
       <Keys demo={demo} />
+      <ImplementationSection demo={demo} />
       <section id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
         <div className="key-heading">
           <div className="policy-heading">
@@ -342,8 +341,14 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
           {view === 'Active' && <PolicyNetwork {...selection} />}
         </div>
         {view === 'Active' && <CurrentPolicy demo={demo} selection={selection} />}
-        {view === 'Sponsorships' && <Sponsorships demo={demo} />}
-        {view === 'History' && <PolicyHistory demo={demo} />}
+        {view === 'Sponsorships' && <>
+          <Sponsorships demo={demo} />
+          {demo.sponsorshipChanges.length > 0 && <>
+            <h3 className="sponsorship-log">Sponsorship history</h3>
+            <ChangeLog changes={demo.sponsorshipChanges} name="Sponsorship history" empty="" icon={ShieldCheck} />
+          </>}
+        </>}
+        {view === 'History' && <ChangeLog changes={demo.policyChanges} name="Policy history" empty="No past policies" icon={ShieldCheck} />}
       </section>
     </>
   )

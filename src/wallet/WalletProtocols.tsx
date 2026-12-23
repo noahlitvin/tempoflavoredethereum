@@ -68,7 +68,12 @@ type Props = {
 export default function WalletProtocols({ protocol, ask, launch, widget, close }: Props) {
   const activeRow = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    activeRow.current?.scrollIntoView({ block: 'nearest' })
+    const row = activeRow.current
+    if (!row) return
+    // Keep the actions in view as the panel opens near the bottom of the list.
+    const observer = new ResizeObserver(() => row.scrollIntoView({ block: 'nearest' }))
+    observer.observe(row)
+    return () => observer.disconnect()
   }, [protocol])
 
   return (
@@ -83,15 +88,16 @@ export default function WalletProtocols({ protocol, ask, launch, widget, close }
             <h2>{label}</h2>
             {protocols.map(item => {
               const selected = item.name === protocol?.name
+              const id = 'protocol-' + protocolSlug(item)
               return (
                 <div key={item.name} ref={selected ? activeRow : undefined} className="protocol-row">
                   <Link to={selected ? '/terminal/protocols' : '/terminal/protocols/' + protocolSlug(item)}
-                    aria-expanded={selected}>
+                    aria-expanded={selected} aria-controls={id}>
                     <ProtocolIcon icon={item.icon} />
                     {item.name}
                     <ChevronRight size={15} />
                   </Link>
-                  {selected && (
+                  <div id={id} className="protocol-expansion" inert={!selected} aria-hidden={!selected}>
                     <div className="protocol-details">
                       <p>{protocolDescriptions[item.name]}</p>
                       <div className="protocol-suggestions">
@@ -107,13 +113,13 @@ export default function WalletProtocols({ protocol, ask, launch, widget, close }
                           <button className="protocol-launch" onClick={launch} aria-haspopup="dialog">
                             Open app<ArrowUpRight size={14} />
                           </button>
-                          {widget && <button className="protocol-widget" onClick={widget} aria-haspopup="dialog">
+                          {item.name === 'CoW Swap' && <button className="protocol-widget" onClick={widget} aria-haspopup="dialog">
                             <PanelsTopLeft size={14} />Widget
                           </button>}
                         </div>
                       )}
                     </div>
-                  )}
+                  </div>
                 </div>
               )
             })}
