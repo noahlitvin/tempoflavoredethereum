@@ -172,8 +172,15 @@
 .wallet-overview > button svg { width: 16px; height: 16px; stroke-width: 1.55 }
 .wallet-overview > .copy { width: auto; padding-inline: 12px; gap: 6px }
 .wallet-overview > .copy svg { width: 14px; height: 14px }
-.wallet-overview > .wallet-add { color: #111; background: #f4f4f4; anchor-name: --wallet-add }
-.wallet-overview > .wallet-add:hover { background: #ddd }
+.wallet-overview > .wallet-add { anchor-name: --wallet-add }
+.wallet-overview > button:last-child { color: #111; background: #f4f4f4 }
+.wallet-overview > button:last-child:hover { background: #ddd }
+@media (min-width: 631px) and (max-width: 1060px) {
+  .wallet-overview:has(.wallet-connect) > button { padding-inline: 9px; gap: 5px }
+}
+@media (max-width: 630px) {
+  .wallet-overview:has(.wallet-connect) .wallet-connect { grid-column: 1 / -1 }
+}
 .portfolio-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7.1fr);
@@ -244,14 +251,14 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
-.wallet-agent-tabs {
+.wallet-app-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
   border-bottom: 1px solid #515151;
   margin-bottom: 32px;
 }
-.wallet-agent-tabs button {
+.wallet-app-tabs button {
   padding: 10px 8px;
   background: none;
   color: var(--muted);
@@ -259,8 +266,8 @@
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
 }
-.wallet-agent-tabs button:hover { color: var(--text) }
-.wallet-agent-tabs button[aria-pressed=true] {
+.wallet-app-tabs button:hover { color: var(--text) }
+.wallet-app-tabs button[aria-pressed=true] {
   color: var(--text);
   font-weight: 510;
   border-color: currentColor;
@@ -291,5 +298,5 @@
   .wallet-overview > .copy { grid-area: 1 / 2 / 2 / 4; justify-self: end }
   .wallet-overview > button { font-size: 13px; padding-inline: 6px; height: 36px; gap: 5px }
   .wallet-overview > .copy { height: 32px }
-  .wallet-agent-tabs { margin-bottom: 16px }
+  .wallet-app-tabs { margin-bottom: 16px }
 }

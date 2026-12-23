@@ -1,0 +1,40 @@
+.wallet-subaccounts summary,
+.wallet-subaccounts dl > div,
+.wallet-subaccounts dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wallet-subaccounts summary {
+  cursor: pointer;
+  list-style: none;
+  margin-top: 16px;
+  padding-block: 4px;
+}
+.wallet-subaccounts summary::-webkit-details-marker { display: none }
+.wallet-subaccounts summary img {
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.wallet-subaccounts summary > span:first-of-type { margin-right: auto }
+.wallet-subaccounts summary small { margin-top: 2px }
+.wallet-subaccounts summary svg { flex: none; color: var(--muted) }
+.wallet-subaccounts summary:hover svg { color: var(--text) }
+.wallet-subaccounts details[open] summary svg { transform: rotate(90deg) }
+.wallet-subaccounts dl {
+  margin: 12px 0 0 40px;
+  padding: 10px 26px 0 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.wallet-subaccounts dl > div { justify-content: space-between; min-height: 32px }
+.wallet-subaccounts dt { color: var(--muted) }
+.wallet-subaccounts dd { margin: 0; gap: 5px }
+.wallet-subaccounts code { font: 12px var(--mono) }
+.wallet-subaccounts .copy { margin-right: -7px }
+@media (max-width: 580px) {
+  .wallet-subaccounts summary { font-size: 13px; gap: 6px }
+  .wallet-subaccounts summary img { width: 24px; height: 24px; padding: 4px }
+  .wallet-subaccounts dl { margin-left: 0; padding-right: 0; font-size: 12px }
+}

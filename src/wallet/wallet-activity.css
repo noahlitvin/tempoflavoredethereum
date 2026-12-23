@@ -11,8 +11,9 @@
 .wallet-activity-tools {
   display: flex;
   justify-content: end;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .wallet-activity-tools button, .portfolio-activity th button, .wallet-tx-description {
   display: inline-flex;
@@ -59,11 +60,55 @@
 .portfolio-activity th { font-weight: 400 }
 .portfolio-activity th button:hover { color: var(--text) }
 .portfolio-activity th button svg { width: 12px; height: 12px }
-.portfolio-activity th:first-child { width: 11% }
-.portfolio-activity th:nth-child(2) { width: 51% }
+.portfolio-activity th:first-child { width: 10.75% }
+.portfolio-activity th:nth-child(2) { width: 51.65% }
 .portfolio-activity th:nth-child(3) { width: 20% }
-.portfolio-entry { cursor: pointer }
-.portfolio-entry time { color: var(--muted); font-size: 13px }
+.portfolio-entry, .wallet-channel { cursor: pointer }
+.portfolio-activity time { color: var(--muted) }
+.wallet-app-event .wallet-tx-description { cursor: help; vertical-align: middle }
+.wallet-channel .wallet-tx-description > svg { width: 12px; height: 12px; margin-left: -8px }
+.wallet-channel-step td:nth-child(3) { color: var(--muted) }
+.wallet-channel-step td:nth-child(2) {
+  position: relative;
+  padding-left: 44px;
+}
+.wallet-channel-step td:nth-child(2)::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: -50%;
+  width: 20px;
+  height: 100%;
+  border-left: 1px solid #393939;
+  border-bottom: 1px solid #393939;
+}
+.wallet-channel-step:not(:has(+ .wallet-channel-step)) td:nth-child(2)::before { border-bottom-left-radius: 4px }
+.wallet-channel + .wallet-channel-step td:nth-child(2)::before { top: -12px; height: calc(50% + 12px) }
+.portfolio-activity .wallet-channel,
+.portfolio-activity .wallet-channel-step {
+  background: #252525;
+}
+@media (min-width: 741px) {
+  .portfolio-activity tbody tr:not(.wallet-channel, .wallet-channel-step) + tr:not(.wallet-channel) td {
+    border-top: 1px solid #303030;
+  }
+  .portfolio-activity .wallet-channel td:first-child,
+  .portfolio-activity .wallet-channel-step td:first-child {
+    box-shadow: -12px 0 #252525;
+  }
+  .portfolio-activity .wallet-channel td:last-child,
+  .portfolio-activity .wallet-channel-step td:last-child {
+    box-shadow: 12px 0 #252525;
+  }
+  .wallet-channel td:first-child { border-top-left-radius: 12px }
+  .wallet-channel td:last-child { border-top-right-radius: 12px }
+  :is(.wallet-channel, .wallet-channel-step):not(:has(+ .wallet-channel-step)) td:first-child {
+    border-bottom-left-radius: 12px;
+  }
+  :is(.wallet-channel, .wallet-channel-step):not(:has(+ .wallet-channel-step)) td:last-child {
+    border-bottom-right-radius: 12px;
+  }
+}
 .portfolio-entry:hover { background: var(--surface) }
 .wallet-tx-description { gap: 12px }
 .wallet-tx-description i, .wallet-tx-empty > svg {
@@ -104,7 +149,7 @@
   .portfolio-activity thead tr { display: flex }
   .portfolio-activity th:first-child { width: auto; height: auto }
   .portfolio-activity th:not(:first-child) { display: none }
-  .portfolio-activity .portfolio-entry {
+  .portfolio-activity tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 8px;
@@ -113,14 +158,39 @@
     align-items: center;
     font-size: 13px;
   }
-  .portfolio-activity .portfolio-entry td { padding: 0; height: auto }
-  .portfolio-entry td:first-child { grid-area: 2 / 2; text-align: right }
-  .portfolio-entry time, .wallet-tx-party { font-size: 12px }
-  .portfolio-entry td:nth-child(2) { grid-area: 1 / 1 }
-  .portfolio-entry td:nth-child(3) { grid-area: 2 / 1; padding-left: 36px }
-  .portfolio-entry td:last-child { grid-area: 1 / 2; max-width: 36vw; overflow-wrap: anywhere }
+  .portfolio-activity tbody tr td { padding: 0; height: auto }
+  .portfolio-activity tbody td:first-child { grid-area: 2 / 2; text-align: right }
+  .portfolio-activity time, .wallet-tx-party { font-size: 12px }
+  .portfolio-activity tbody td:nth-child(2) { grid-area: 1 / 1 }
+  .portfolio-activity tbody td:nth-child(3) { grid-area: 2 / 1; padding-left: 36px }
+  .portfolio-activity tbody td:last-child { grid-area: 1 / 2; max-width: 36vw; overflow-wrap: anywhere }
   .wallet-tx-description { text-align: left; gap: 8px }
   .wallet-tx-description i { width: 28px; height: 28px; flex: none }
   .wallet-tx-party .copy { height: 22px; width: 22px }
   .wallet-tx-party > span { white-space: nowrap }
+  .wallet-activity-tools { gap: 6px; margin-bottom: 4px }
+  .wallet-activity-tools > button { font-size: 13px; padding-inline: 9px; gap: 4px }
+  .portfolio-activity tbody :is(.wallet-channel, .wallet-channel-step) {
+    padding-inline: 8px;
+    margin-inline: -8px;
+    border: 0;
+  }
+  .wallet-channel { border-radius: 10px 10px 0 0 }
+  .wallet-channel .wallet-tx-description > svg { margin-left: -4px }
+  .wallet-channel:not(:has(+ .wallet-channel-step)) { border-radius: 10px }
+  .wallet-channel-step:not(:has(+ .wallet-channel-step)) { border-radius: 0 0 10px 10px }
+  .portfolio-activity tbody .wallet-channel-step td:nth-child(2) { padding-left: 36px }
+  .wallet-channel-step td:nth-child(2)::before {
+    left: 14px;
+    width: 16px;
+    top: -34px;
+    height: 44px;
+  }
+  .wallet-channel + .wallet-channel-step td:nth-child(2)::before { top: -46px; height: 56px }
+  .portfolio-activity tbody .wallet-channel-step td:nth-child(n+3) { display: none }
+  .portfolio-activity tbody .wallet-channel-step td:first-child { grid-area: 1 / 2 }
+}
+@media (max-width: 370px) {
+  .wallet-activity-tools > button { padding-inline: 6px; font-size: 12px }
+  .wallet-activity-tools > button svg { display: none }
 }

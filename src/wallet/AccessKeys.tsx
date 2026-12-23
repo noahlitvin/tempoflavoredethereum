@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Bot, Plus } from 'lucide-react'
-import ConnectApp from './ConnectApp'
-import { agents, type AgentAccess } from './useAgentAccess'
+import { Bot, Pencil, Unlink } from 'lucide-react'
+import { Copy } from '../shared'
+import { appKey, durationDays, sampleApp, type AgentAccess } from './useAgentAccess'
 import './access-keys.css'
 
 type Save = AgentAccess['save']
@@ -10,27 +10,57 @@ function daily(limit: number) {
   return limit.toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDC per day'
 }
 
-function Permission({ name, limit, save }: { name: string; limit: number; save: Save }) {
+const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+
+type PermissionProps = { name: string; limit: number; time: number; save: Save }
+
+function Permission({ name, limit, time, save }: PermissionProps) {
+  const [expanded, expand] = useState(true)
+  const sample = name === sampleApp
+  const key = appKey(name, time)
+  const expires = time + durationDays * 86_400_000
+  const limits = sample
+    ? [{ token: 'USDC', spent: 0.36, cap: limit }, { token: 'USDS', spent: 0, cap: 100 }]
+    : [{ token: 'USDC', spent: 0, cap: limit }]
+  const spent = limits.reduce((total, item) => total + item.spent, 0)
   const [mode, setMode] = useState<'view' | 'edit' | 'revoke'>('view')
   const [draft, setDraft] = useState('')
   const valid = /^\d*\.?\d{0,6}$/.test(draft) && Number(draft) > 0 && Number(draft) * 1e6 <= Number.MAX_SAFE_INTEGER
 
   return (
-    <section className="portfolio-panel access-card" aria-label={name + ' permissions'}>
-      <div className="access-row">
-        <Bot size={19} />
-        <strong>{name}</strong>
-        <span className="access-status">Demo connection</span>
+    <section className="access-app" aria-label={name + ' permissions'}>
+      <div className={'access-summary' + (expanded ? ' expanded' : '')}>
+        <button className="access-grid" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          <span className="access-name"><span aria-hidden="true">{name[0]}</span>{name}</span>
+          <span className="access-site">{sample ? 'Authorized outside this wallet' : 'Demo connection'}</span>
+          <span className="access-spent"><small>Spent </small>${spent.toFixed(2)}</span>
+          <span>{limits.length === 1 ? '1 limit' : limits.length + ' limits'}</span>
+        </button>
+        <button className="access-icon" aria-label="Revoke" data-tooltip="Revoke access"
+          onClick={() => setMode('revoke')}><Unlink /></button>
       </div>
-      {mode === 'view' && (
-        <div className="access-row">
-          <img width="22" height="22" src="/brand/tokens/USDC.png" alt="" />
-          <span className="access-limit">{daily(limit)}</span>
-          <div className="access-actions">
-            <button onClick={() => { setDraft(String(limit)); setMode('edit') }}>Edit limit</button>
-            <button onClick={() => setMode('revoke')}>Revoke</button>
+      {expanded && (
+        <>
+          <div className="access-grid access-key">
+            <span>Key <code>{key.slice(0, 6)}…{key.slice(-4)}</code><Copy value={key} /></span>
+            <span>Expires {date.format(expires)}</span>
+            <span className="access-count">{limits.length === 1 ? '1 asset' : limits.length + ' assets'}</span>
           </div>
-        </div>
+          {limits.map(({ token, spent, cap }) => (
+            <div className="access-grid access-token" key={token}>
+              <span><img src={'/brand/tokens/' + token + '.png'} width={20} height={20} alt="" />{token}</span>
+              <div className="access-meter" data-tooltip={'Daily limit in ' + token} tabIndex={0}>
+                <div>${price.format(cap - spent)} <span>of ${price.format(cap)}</span></div>
+                <div><div style={{ width: (1 - spent / cap) * 100 + '%' }} /></div>
+              </div>
+              {!sample && (
+                <button className="access-icon" aria-label="Edit limit" data-tooltip="Edit daily limit"
+                  onClick={() => { setDraft(String(limit)); setMode('edit') }}><Pencil /></button>
+              )}
+            </div>
+          ))}
+        </>
       )}
       {mode === 'edit' && (
         <form className="access-row" onSubmit={event => {
@@ -53,7 +83,7 @@ function Permission({ name, limit, save }: { name: string; limit: number; save: 
       )}
       {mode === 'revoke' && (
         <div className="access-row">
-          Revoke {name}’s permission to spend USDC?
+          Revoke {name}’s access to this wallet?
           <div className="access-actions">
             <button onClick={() => setMode('view')}>Cancel</button>
             <button className="access-revoke" onClick={() => save(name, 'Revoked', limit)}>Revoke access</button>
@@ -64,36 +94,27 @@ function Permission({ name, limit, save }: { name: string; limit: number; save: 
   )
 }
 
-function Connections({ active, save }: AgentAccess) {
-  const [adding, setAdding] = useState(false)
-  const available = agents.filter(agent => !active.has(agent.name))
-  if (!active.size || adding) return (
-    <ConnectApp available={available} cancel={active.size ? () => setAdding(false) : undefined} />
-  )
-  return (
-    <div className="access-list">
-      {[...active].map(([name, limit]) => <Permission key={name} name={name} limit={limit} save={save} />)}
-      {available.length > 0 && (
-        <button className="access-another" onClick={() => setAdding(true)}>
-          <Plus size={15} />Connect another agent
-        </button>
-      )}
+export default function AccessKeys({ history, access }: { history: boolean; access: AgentAccess }) {
+  if (!history) return (
+    <div className="portfolio-panel access-list">
+      <div className="access-grid access-head" aria-hidden="true">
+        <span>App</span><span>Site</span><span>Spent</span><span>Limit left</span><span>Actions</span>
+      </div>
+      {[...access.active].toReversed().map(([name, connection]) => (
+        <Permission key={name} name={name} {...connection} save={access.save} />
+      ))}
     </div>
   )
-}
-
-export default function AccessKeys({ history, access }: { history: boolean; access: AgentAccess }) {
-  if (!history) return <Connections {...access} />
   const { changes } = access
-  if (!changes.length) return <p className="wallet-empty">No agent activity yet</p>
+  if (!changes.length) return <p className="wallet-empty">No app activity yet</p>
   return (
-    <ol className="portfolio-panel access-card" aria-label="Agent history">
+    <ol className="portfolio-panel access-card" aria-label="App history">
       {changes.toReversed().map(({ name, action, limit, time }, index) => (
         <li className="access-row" key={index}>
           <Bot size={19} />
           <div>
             <strong>{name}</strong>
-            <small>{action}{action !== 'Revoked' && ' · ' + daily(limit)}</small>
+            <small>{action}{action !== 'Revoked' && (name === sampleApp ? ' · 2 limits' : ' · ' + daily(limit))}</small>
           </div>
           <time className="access-status" dateTime={new Date(time).toISOString()}>
             {new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}

@@ -45,9 +45,9 @@ At desktop widths of 1024px and above, the right side cycles through six example
 Visit `/wallet` directly to view the [desktop](docs/screenshots/wallet.png) or [mobile](docs/screenshots/wallet-mobile.png) dashboard. The explorer and login screen have no links to it. The separate module in `src/wallet/` uses a fictional account. The layout follows supplied Tempo Wallet screenshots and [an earlier public walkthrough](https://headlessdomains.com/blog/how-to-use-mpp/).
 
 - **Home** shows sample holdings, simulated daily valuations and transfers. Use Spend or Balance and the time ranges to explore the chart.
-- **Activity** filters, sorts and exports simulated transfers. **Assets** breaks down holdings and opens token actions and sample collectibles.
-- **Apps** offers a searchable directory of design previews.
-- In **Agents**, choose an agent and select **Try demo** to preview device authorization. Approval adds a simulated connection with a 25 USDC daily limit. You can edit the limit, revoke access and review the history in the same tab. The demo code never grants access to a wallet or a device.
+- **Activity** filters, sorts and exports simulated transfers. **Assets** shows tokens, a fictional Meridian Predict smart account on Robinhood Chain and sample collectibles. The smart account balance is separate from the main wallet balance.
+- **Protocols** at `/wallet/protocols` offers a searchable directory of design previews.
+- In **Apps** at `/wallet/apps`, inspect the sample Ethereum CLI permissions or select **Connect app**, choose an app and select **Try demo** to preview device authorization. Approval adds a simulated connection with a 25 USDC daily limit. You can edit the limit, revoke access and review the history in the same tab. The demo code never grants access to a wallet or a device.
 - **Settings** can show a sample unverified token on Assets. Expand Ethereum Mainnet for the ENS name and node preference. The wallet saves preferences in this tab and never calls the endpoint. The appearance control is a visual preview.
 - **Add funds** is simulated. The QR pattern is decorative and all credits and deposits are fictional. Never send funds to the example account. Log out to clear demo balances, settings and connections.
 

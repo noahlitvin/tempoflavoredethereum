@@ -11,7 +11,7 @@ export default function WalletApp() {
   const view = pathname.split('/')[2] || 'home'
   if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.total} />
   if (view === 'balances') return <Navigate replace to="/wallet/assets" />
-  if (view === 'keys') return <Navigate replace to="/wallet/agents" />
+  if (view === 'keys' || view === 'agents') return <Navigate replace to="/wallet/apps" />
   if (view === 'collectibles') return <Navigate replace to="/wallet/assets/collectibles" />
 
   function logout() {

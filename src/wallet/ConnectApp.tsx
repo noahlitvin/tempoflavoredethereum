@@ -36,10 +36,10 @@ export default function ConnectApp({ available, cancel }: Props) {
   return (
     <section className="portfolio-panel connect-app" aria-labelledby="connect-title">
       <div>
-        <h2 id="connect-title">{cancel ? 'Connect another agent' : 'Connect your first agent'}</h2>
-        <p>Pick an agent to try a spending limit with demo data. Your wallet stays disconnected.</p>
+        <h2 id="connect-title">{cancel ? 'Connect another app' : 'Connect your first app'}</h2>
+        <p>Pick an app to try a spending limit with demo data. Your wallet stays disconnected.</p>
         <div className="connect-console">
-          <div className="connect-tabs" role="group" aria-label="Agent">
+          <div className="connect-tabs" role="group" aria-label="App">
             {available.map(agent => (
               <button
                 key={agent.name}

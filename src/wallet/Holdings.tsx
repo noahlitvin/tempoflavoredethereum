@@ -94,8 +94,8 @@ export default function Holdings({ assets, credits, total, hidden, toggle, home,
         )}
       </section>
       {!home && (
-        <section className="portfolio-panel wallet-cash">
-          <h2>Cash</h2>
+        <section className="portfolio-panel wallet-tokens">
+          <h2>Tokens</h2>
           {rows}
           {credits > 0 && <div className="wallet-credits">MACH credits <span>{money(credits)}</span></div>}
         </section>

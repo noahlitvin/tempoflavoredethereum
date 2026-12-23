@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Bot, ChevronsUpDown, Clock, Compass, House, LayoutGridCircles, LogOut, Menu, Settings, UserRound, Wallet, X } from 'lucide-react'
+import { Layers, ChevronsUpDown, Clock, Compass, House, LayoutGridCircles, LogOut, Menu, Settings, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
@@ -10,16 +10,15 @@ const pages = [
   { label: 'Home', icon: House, path: '/wallet' },
   { label: 'Activity', icon: Clock, path: '/wallet/activity' },
   { label: 'Assets', icon: Wallet, path: '/wallet/assets' },
+  { label: 'Protocols', icon: Layers, path: '/wallet/protocols' },
   { label: 'Apps', icon: LayoutGridCircles, path: '/wallet/apps' },
-  { label: 'Agents', icon: Bot, path: '/wallet/agents' },
   { label: 'Settings', icon: Settings, path: '/wallet/settings' },
 ]
 
-function Wordmark() {
+function WalletLogo() {
   return (
-    <Link to="/" className="wallet-wordmark" aria-label="Ethereum explorer home">
+    <Link to="/" className="wallet-logo" aria-label="Ethereum explorer home">
       <img src="/brand/eth.svg" width="17" height="27" alt="" />
-      Ethereum
     </Link>
   )
 }
@@ -33,7 +32,7 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
   const sidebar = (
     <aside className="wallet-sidebar">
       <header>
-        <Wordmark />
+        <WalletLogo />
         {mobile && (
           <button aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={20} /></button>
         )}
@@ -51,7 +50,7 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
           <strong>Let your agent pay</strong>
           <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
           <p>Connect Claude, Codex or Cursor to pay within limits you approve.</p>
-          <Link to="/wallet/agents">Connect app</Link>
+          <Link to="/wallet/apps?connect=1">Connect app</Link>
         </div>
       )}
       {mobile ? (
@@ -81,7 +80,7 @@ export default function WalletSidebar({ logout }: { logout: () => void }) {
   return (
     <>
       <header className="wallet-mobile-bar">
-        <Wordmark />
+        <WalletLogo />
         <button aria-label="Open menu" onClick={() => openDialog(drawer.current)}><Menu size={21} /></button>
       </header>
       <dialog className="wallet-menu-dialog" aria-label="Wallet navigation" ref={drawer}

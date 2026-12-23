@@ -1,23 +1,59 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Check, ChevronDown, ChevronUp,
-  ReceiptText, SlidersHorizontal, Upload, X,
+  ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Bot, Check, ChevronDown, ChevronUp,
+  ReceiptText, ShieldCheck, ShieldOff, SlidersHorizontal, Upload, X,
 } from 'lucide-react'
 import { exportPage } from '../csv'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
 import { tokens, units, type Entry } from './wallet-data'
+import { appKey, sampleApp, type AgentAccess } from './useAgentAccess'
 import './wallet-activity.css'
 
-const labels = { All: 'All', Send: 'Sent', Receive: 'Received', Swap: 'Swapped' }
+const labels = { All: 'All', Send: 'Sent', Receive: 'Received', Swap: 'Swapped', App: 'Apps' }
 const icons = { Send: ArrowUpRight, Receive: ArrowDownLeft, Swap: ArrowRightLeft }
 type Filter = keyof typeof labels
+type Changes = AgentAccess['changes']
+type AppEvent = {
+  kind: 'App'
+  name: string
+  key: string
+  time: number
+  description: string
+  children?: AppEvent[]
+}
+type Activity = Entry | AppEvent
+
+const appLabels = { Connected: 'Authorized app', Revoked: 'Revoked app', 'Limit changed': 'Changed app limit' }
+
+function appActivity(changes: Changes): AppEvent[] {
+  const events: AppEvent[] = []
+  const keys = new Map<string, string>()
+  for (const { time, name, action } of changes) {
+    if (action === 'Connected') keys.set(name, appKey(name, time))
+    const key = keys.get(name)
+    if (!key) continue
+    const event: AppEvent = { kind: 'App', name, time, key, description: appLabels[action] }
+    events.push(event)
+    if (name === sampleApp && action === 'Connected') {
+      const funded = time + 4 * 60_000
+      events.push({
+        ...event, time: funded, description: '2 activities',
+        children: [
+          { ...event, time: funded, description: 'Channel funded' },
+          { ...event, description: 'Channel opened' },
+        ],
+      })
+    }
+  }
+  return events
+}
 
 function timeLabel(time: number) {
   const minutes = Math.floor((Date.now() - time) / 60000)
   if (minutes < 1) return 'Just now'
-  if (minutes < 60) return minutes + 'm ago'
+  if (minutes < 60) return minutes + ' min ago'
   if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago'
   return new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
@@ -27,8 +63,15 @@ function party(tx: Entry) {
   return tx.kind === 'Send' ? tx.recipient : tx.from ?? 'Demo deposit'
 }
 
-function exportActivity(rows: Entry[]) {
-  exportPage(rows.map(tx => ({
+function exportActivity(rows: Activity[]) {
+  const events = rows.flatMap<Activity>(row => row.kind === 'App' && row.children ? row.children : [row])
+  exportPage(events.map(tx => tx.kind === 'App' ? {
+    'Time (UTC)': new Date(tx.time).toISOString(),
+    Type: tx.description,
+    'From/to': tx.key,
+    App: tx.name,
+    Status: 'Simulated',
+  } : ({
     'Time (UTC)': new Date(tx.time).toISOString(),
     Type: labels[tx.kind],
     'From/to': party(tx),
@@ -88,7 +131,7 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
       </td>
       <td>
         <div className="wallet-tx-amount">
-          {icon ? <img src={icon} alt="" width={16} height={16} /> : <b>M</b>}
+          {icon ? <img src={icon} alt="" width={20} height={20} /> : <b>M</b>}
           <span>{units(tx.amount)} <span>{tx.symbol}</span></span>
         </div>
       </td>
@@ -96,13 +139,63 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
   )
 }
 
-export default function WalletActivity({ entries, home }: { entries: Entry[]; home?: boolean }) {
+function AppRow({ event, collapsed, toggle, ascending }: {
+  event: AppEvent
+  collapsed: boolean
+  toggle: () => void
+  ascending: boolean
+}) {
+  const shortKey = event.key.slice(0, 6) + '…' + event.key.slice(-4)
+  const { children } = event
+  const Icon = event.description === appLabels.Revoked ? ShieldOff : ShieldCheck
+  if (!children) return (
+    <tr className="wallet-app-event">
+      <td><time dateTime={new Date(event.time).toISOString()}>{timeLabel(event.time)}</time></td>
+      <td>
+        <span className="wallet-tx-description" data-tooltip={event.name}>
+          <i><Icon /></i>{event.description}
+        </span>
+      </td>
+      <td><div className="wallet-tx-party"><span>{shortKey}</span><Copy value={event.key} /></div></td>
+      <td>—</td>
+    </tr>
+  )
+  return (
+    <>
+      <tr className="wallet-channel" onClick={toggle}>
+        <td><time dateTime={new Date(event.time).toISOString()}>{timeLabel(event.time)}</time></td>
+        <td>
+          <button className="wallet-tx-description" aria-expanded={!collapsed}>
+            <i><Bot /></i>{event.description}{collapsed ? <ChevronDown /> : <ChevronUp />}
+          </button>
+        </td>
+        <td><div className="wallet-tx-party"><span>Key {shortKey}</span></div></td>
+        <td>—</td>
+      </tr>
+      {!collapsed && (ascending ? children.toReversed() : children).map(child => (
+        <tr key={child.description} className="wallet-channel-step">
+          <td><time dateTime={new Date(child.time).toISOString()}>{timeLabel(child.time)}</time></td>
+          <td>{child.description}</td>
+          <td>—</td>
+          <td>—</td>
+        </tr>
+      ))}
+    </>
+  )
+}
+
+export default function WalletActivity({ entries, home, changes = [] }: {
+  entries: Entry[]
+  home?: boolean
+  changes?: Changes
+}) {
   const [filter, choose] = useState<Filter>('All')
   const [ascending, sort] = useState(false)
   const [detail, inspect] = useState<Entry>()
   const id = useId()
   const popup = useRef<HTMLDivElement>(null)
-  const filtered = entries
+  const [collapsed, collapse] = useState(false)
+  const filtered = [...entries, ...appActivity(changes)]
     .filter(tx => filter === 'All' || tx.kind === filter)
     .sort((a, b) => ascending ? a.time - b.time : b.time - a.time)
   const rows = home ? filtered.slice(0, 5) : filtered
@@ -115,13 +208,13 @@ export default function WalletActivity({ entries, home }: { entries: Entry[]; ho
           const rect = event.currentTarget.getBoundingClientRect()
           if (popup.current) {
             popup.current.style.top = rect.bottom + 6 + 'px'
-            popup.current.style.right = window.innerWidth - rect.right + 'px'
+            popup.current.style.right = Math.min(window.innerWidth - rect.right, window.innerWidth - 172) + 'px'
           }
         }}>
           <SlidersHorizontal />{filter === 'All' ? 'Filter' : labels[filter]}
         </button>
         <div className="wallet-tx-filters" ref={popup} popover="auto" id={id} role="group" aria-label="Activity type">
-          {(Object.keys(labels) as Filter[]).map(kind => (
+          {(Object.keys(labels) as Filter[]).filter(kind => !home || kind !== 'App').map(kind => (
             <button key={kind} aria-pressed={kind === filter} onClick={() => {
               choose(kind)
               popup.current?.hidePopover()
@@ -130,6 +223,9 @@ export default function WalletActivity({ entries, home }: { entries: Entry[]; ho
             </button>
           ))}
         </div>
+        {rows.some(row => row.kind === 'App' && row.children) && (
+          <button onClick={() => collapse(!collapsed)}>{collapsed ? 'Expand all' : 'Collapse all'}</button>
+        )}
         <button disabled={!filtered.length} onClick={() => exportActivity(filtered)}><Upload />Export</button>
       </div>
       {rows.length ? (
@@ -145,7 +241,10 @@ export default function WalletActivity({ entries, home }: { entries: Entry[]; ho
             </tr>
           </thead>
           <tbody>
-            {rows.map((tx, i) => <ActivityRow key={tx.time + '-' + i} tx={tx} open={() => inspect(tx)} />)}
+            {rows.map((tx, i) => tx.kind === 'App'
+              ? <AppRow key={tx.time + '-' + i} event={tx} ascending={ascending}
+                  collapsed={collapsed} toggle={() => collapse(!collapsed)} />
+              : <ActivityRow key={tx.time + '-' + i} tx={tx} open={() => inspect(tx)} />)}
           </tbody>
         </table>
       ) : (

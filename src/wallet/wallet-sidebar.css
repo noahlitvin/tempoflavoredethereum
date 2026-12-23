@@ -24,13 +24,13 @@
   text-decoration: none;
   color: var(--text);
 }
-.wallet-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 540;
-  letter-spacing: -.045em;
+.wallet-logo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -10px;
+  border-radius: 9px;
 }
 .wallet-sidebar button,
 .wallet-mobile-bar button {

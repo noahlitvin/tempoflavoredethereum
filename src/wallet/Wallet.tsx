@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus, Link as LinkIcon } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
 import { accountAddress, units, usd, type Asset, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
 import WalletSettings from './WalletSettings'
-import WalletApps from './WalletApps'
+import WalletProtocols from './WalletProtocols'
 import Funding from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
 import AccessKeys from './AccessKeys'
+import ConnectApp from './ConnectApp'
+import { agents } from './useAgentAccess'
+import Subaccounts from './Subaccounts'
 import Holdings from './Holdings'
 import WalletActivity from './WalletActivity'
 import Receive from './Receive'
@@ -112,7 +115,11 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
   const { credits, total } = demo
   const [hidden, hide] = useState(false)
   const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
-  const [history, showHistory] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const available = agents.filter(agent => !demo.access.active.has(agent.name))
+  const history = params.has('history')
+  const connecting = available.length > 0 && (params.has('connect') || !demo.access.active.size && !history)
+  const showActive = () => setParams({}, { replace: true })
   const holdingsProps = {
     assets, credits, total, hidden,
     toggle: () => hide(!hidden),
@@ -128,24 +135,34 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
         <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
         <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
         <button className="wallet-add" popoverTarget="wallet-funding"><Plus />Add funds</button>
+        {view === 'apps' && !connecting && available.length > 0 && (
+          <button className="wallet-connect" onClick={() => setParams({ connect: '1' }, { replace: true })}>
+            <LinkIcon />Connect app
+          </button>
+        )}
       </header>
-      {view === 'activity' && <WalletActivity entries={demo.activity} />}
+      {view === 'activity' && <WalletActivity entries={demo.activity} changes={demo.access.changes} />}
       {view === 'collectibles' && <Collectibles />}
       {view === 'settings' && <WalletSettings showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
-      {view === 'apps' && <WalletApps />}
-      {view === 'agents' && (
+      {view === 'protocols' && <WalletProtocols />}
+      {view === 'apps' && (
         <>
-          <div className="wallet-agent-tabs" role="group" aria-label="Agent connections">
-            <button aria-pressed={!history} onClick={() => showHistory(false)}>Active</button>
-            <button aria-pressed={history} onClick={() => showHistory(true)}>History</button>
+          <div className="wallet-app-tabs" role="group" aria-label="App connections">
+            <button aria-pressed={!history} onClick={showActive}>Active</button>
+            <button aria-pressed={history} onClick={() => setParams({ history: '1' }, { replace: true })}>History</button>
           </div>
-          <AccessKeys history={history} access={demo.access} />
-          {!history && <AgentServices />}
+          {connecting ? (
+            <>
+              <ConnectApp available={available} cancel={demo.access.active.size ? showActive : undefined} />
+              <AgentServices />
+            </>
+          ) : <AccessKeys history={history} access={demo.access} />}
         </>
       )}
       {view === 'assets' && (
         <>
           <Holdings {...holdingsProps} showUnverified={demo.showUnverified} />
+          <Subaccounts hidden={hidden} />
           <Collectibles compact />
         </>
       )}

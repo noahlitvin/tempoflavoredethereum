@@ -49,7 +49,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
                 </li>
               </ul>
               <div>Expires in <strong>{durationDays} days</strong>
-                <Note text="You can revoke access sooner from Agents. Closing this tab also clears the demo." />
+                <Note text="You can revoke access sooner from Apps. Closing this tab also clears the demo." />
               </div>
             </section>
             <details className="device-account">
@@ -65,7 +65,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
             </button>
           </>
         )}
-        <Link replace to="/wallet/agents">{approved ? 'Back to agents' : 'Cancel'}</Link>
+        <Link replace to="/wallet/apps">{approved ? 'Back to apps' : 'Cancel'}</Link>
       </div>
     </main>
   )
