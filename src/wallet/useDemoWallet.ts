@@ -237,7 +237,7 @@ export function useDemoWallet() {
     const tx = appRequest(app, grant.time)
     if (spentToday(app) + tx.amount > grant.limit) return 'This would exceed the app’s daily limit.'
     if (needsTwo(tx)) return 'This amount requires two signers. Propose the transaction for review.'
-    if (!policy.agents) return 'Enable session key fees in Settings to run this demo.'
+    if (!policy.agents) return 'Turn on Session key fees below to run this demo.'
     return errorFor(tx, undefined, true)
   }
 

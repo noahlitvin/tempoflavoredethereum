@@ -1,3 +1,20 @@
+.activity-view {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  align-items: center;
+}
+.activity-view > .wallet-app-tabs {
+  margin: 0;
+  border-color: transparent;
+}
+.activity-view > .wallet-activity-tools { margin: 0 }
+.activity-view > :is(table, .wallet-tx-empty, .staged-panel, .staged-empty) { grid-column: 1 / -1 }
+@media (max-width: 560px) {
+  .activity-view { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .activity-view > .wallet-activity-tools { justify-content: start }
+}
 .portfolio-activity:not(:has(h2)) {
   min-height: calc(100dvh - 104px);
 }

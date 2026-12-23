@@ -84,6 +84,22 @@
   container-type: inline-size;
   line-height: 20px;
 }
+.key-fees {
+  margin: 12px 12px -6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.key-fees summary, .key-fees > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.key-fees summary { list-style: none; cursor: pointer }
+.key-fees summary::-webkit-details-marker { display: none }
+.key-fees[open] summary svg { transform: rotate(90deg) }
+.key-fees summary span { margin-left: auto; color: var(--muted) }
+.key-fees > div { justify-content: space-between; margin-top: 16px }
+.key-fees .wallet-switch { flex: none }
 .access-grid {
   display: grid;
   align-items: center;

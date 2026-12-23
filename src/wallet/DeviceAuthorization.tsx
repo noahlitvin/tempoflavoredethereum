@@ -51,7 +51,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
                 <li><CircleCheck />View your balance and activity</li>
                 <li><CircleCheck />Propose transactions for your review</li>
                 {mode === 'session'
-                  ? <li><CircleCheck />Pay automatically if session key fees are enabled in Settings</li>
+                  ? <li><CircleCheck />Pay automatically if session key fees are enabled in Keys</li>
                   : <li><CircleCheck />Require your signature for every payment</li>}
               </ul>
               {mode === 'session' && (

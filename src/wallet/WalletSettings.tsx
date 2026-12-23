@@ -4,7 +4,7 @@ import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
 import { feeNames } from './accounts'
 import type { Demo } from './AccountMark'
-import { accountName, usd, type FeeSource } from './wallet-data'
+import { accountName, type FeeSource } from './wallet-data'
 import './wallet-settings.css'
 
 const storageKey = 'ethereum.demo-wallet.rpc.v1'
@@ -39,7 +39,7 @@ function readNode() {
 type Props = { demo: Demo; showUnverified: boolean; onChange: (show: boolean) => void }
 
 function FeeSettings({ demo }: { demo: Demo }) {
-  const { scope, policy } = demo
+  const { scope } = demo
   return (
     <section>
       <h2>Network fees</h2>
@@ -57,26 +57,6 @@ function FeeSettings({ demo }: { demo: Demo }) {
             </dd>
           </div>
         ))}
-        {(scope === 'all' || scope === 'personal') && (
-          <>
-            <div>
-              <dt>Session keys<small>Allow agents to pay network fees from {accountName} for approved actions.</small></dt>
-              <dd>
-                <button className="wallet-switch" role="switch" aria-checked={policy.agents}
-                  aria-label="Session keys" onClick={() => demo.setPolicy({ agents: !policy.agents })} />
-              </dd>
-            </div>
-            <div>
-              <dt>Daily fee limit<small>{usd(demo.feeSpent)} spent by agents today</small></dt>
-              <dd>
-                <select aria-label="Daily fee limit" value={policy.limit}
-                  onChange={event => demo.setPolicy({ limit: Number(event.target.value) })}>
-                  {[0, 0.1, 1, 2, 5, 10].map(n => <option key={n} value={n}>{usd(n)}</option>)}
-                </select>
-              </dd>
-            </div>
-          </>
-        )}
       </dl>
     </section>
   )

@@ -212,9 +212,8 @@ export default function WalletActivity({ entries, home, changes = [] }: {
     .sort((a, b) => ascending ? a.time - b.time : b.time - a.time)
   const rows = home ? filtered.slice(0, 5) : filtered
 
-  return (
-    <section className="portfolio-panel portfolio-activity" aria-label="Wallet activity">
-      {home && <h2><Link to="/terminal/activity">Activity</Link></h2>}
+  const history = (
+    <>
       <div className="wallet-activity-tools">
         <button popoverTarget={id} onClick={event => {
           const rect = event.currentTarget.getBoundingClientRect()
@@ -266,6 +265,13 @@ export default function WalletActivity({ entries, home, changes = [] }: {
         </div>
       )}
       {detail && <ActivityDetail tx={detail} close={() => inspect(undefined)} />}
+    </>
+  )
+  if (!home) return history
+  return (
+    <section className="portfolio-panel portfolio-activity" aria-label="Wallet activity">
+      <h2><Link to="/terminal/activity">Activity</Link></h2>
+      {history}
     </section>
   )
 }

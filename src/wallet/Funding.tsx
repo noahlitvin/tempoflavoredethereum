@@ -67,9 +67,8 @@ const chatPath = '/terminal/protocols/cowswap'
 export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [, setParams] = useSearchParams()
-  const { stage, purchased, canBuy, needsEth } = demo.chat
+  const { stage, canBuy, needsEth } = demo.chat
   const ready = stage === 'ready'
-  const start = !demo.chat.created && !purchased
   const destination = ready ? chatPath : chatPath + '?setup=1'
 
   useEffect(() => {
@@ -78,10 +77,10 @@ export function ChatFunding({ demo, open }: { demo: FundingProps['demo']; open: 
 
   return (
     <>
-      {(start || ready) && (
-        <Link className="wallet-pending chat-entry" to={start ? '/terminal?chat=1' : destination}>
+      {ready && (
+        <Link className="wallet-pending chat-entry" to={chatPath}>
           <MessageCircle aria-hidden="true" size={17} />
-          {start ? 'Try Terminal Chat' : 'Open Terminal Chat'}
+          Open Terminal Chat
           <ChevronRight aria-hidden="true" size={16} />
         </Link>
       )}

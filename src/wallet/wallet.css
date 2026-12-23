@@ -182,6 +182,14 @@
   gap: 24px;
   margin-bottom: 24px;
 }
+.wallet-asset-grid { grid-template-columns: minmax(0, 1fr) }
+@media (min-width: 761px) {
+  .wallet-asset-grid:has(.portfolio-art) { grid-template-columns: minmax(0, 1fr) min(35%, 328px) }
+  .wallet-asset-grid .wallet-holdings { grid-column: 1 / -1 }
+  .wallet-asset-grid .portfolio-art header { margin-top: 3px }
+  .wallet-asset-grid .portfolio-art > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  .wallet-asset-grid .wallet-tokens .wallet-coins button:first-child { margin-right: 8px }
+}
 .portfolio-panel {
   background: var(--panel);
   border: 1px solid var(--border);

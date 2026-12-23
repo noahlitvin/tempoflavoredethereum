@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AppWindow, ArrowRight, Bot, Fingerprint, Pencil, Unlink } from 'lucide-react'
+import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, Pencil, Unlink } from 'lucide-react'
 import { Copy } from '../shared'
 import { appKey, durationDays, sampleApp, validDailyLimit, type AgentAccess, type Connection } from './useAgentAccess'
 import type { Demo } from './AccountMark'
-import { accountName } from './wallet-data'
+import { accountName, usd } from './wallet-data'
 import KeySigners from './KeySigners'
 import TokenIcon from './TokenIcon'
 import './access-keys.css'
@@ -158,7 +158,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
             <div className="access-options">
               <small>{!session ? 'Every proposal needs your signature.' : demo.policy.agents
                 ? <>Automatic payments use {accountName}’s ETH or USDC for fees.</>
-                : <>Enable session key fees in <Link to="/terminal/settings">Settings</Link> for automatic payments.</>}</small>
+                : 'Network fees are off for session keys.'}</small>
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
                 if (!staged) demo.stage(name)
@@ -176,7 +176,6 @@ function Permission({ name, demo, connection }: PermissionProps) {
             Simulate {name} sending 5 USDC to tempoflavoredethereum.eth on Mainnet
             <small>
               {error || 'Network fee · ' + demo.sessionFee(name)}
-              {error && !demo.policy.agents && <> <Link to="/terminal/settings">Fee settings</Link></>}
             </small>
           </div>
           <div className="access-actions">
@@ -214,6 +213,31 @@ function Permission({ name, demo, connection }: PermissionProps) {
   )
 }
 
+function SessionFees({ demo }: { demo: Demo }) {
+  const { agents, limit } = demo.policy
+  return (
+    <details className="key-fees">
+      <summary>
+        <ChevronRight size={15} />Session key fees
+        <span>{agents ? usd(limit) + ' per day' : 'Off'}</span>
+      </summary>
+      <div>
+        <label htmlFor="agent-fees">Allow network fees<small>All session keys share one fee limit for {accountName}.</small></label>
+        <button id="agent-fees" className="wallet-switch" role="switch" aria-checked={agents}
+          onClick={() => demo.setPolicy({ agents: !agents })} />
+      </div>
+      {agents && (
+        <div>
+          <label htmlFor="fee-limit">Daily fee limit<small>{usd(demo.feeSpent)} spent today</small></label>
+          <select id="fee-limit" value={limit} onChange={event => demo.setPolicy({ limit: Number(event.target.value) })}>
+            {[0, 0.1, 1, 2, 5, 10].map(n => <option key={n} value={n}>{usd(n)}</option>)}
+          </select>
+        </div>
+      )}
+    </details>
+  )
+}
+
 export default function AccessKeys({ history, access, demo }: { history: boolean; access: AgentAccess; demo: Demo }) {
   const personal = demo.scope === 'all' || demo.scope === 'personal'
   if (!history) return (
@@ -230,6 +254,7 @@ export default function AccessKeys({ history, access, demo }: { history: boolean
             {[...access.active].toReversed().map(([name, connection]) => (
               <Permission key={name} name={name} connection={connection} demo={demo} />
             ))}
+            {[...access.active.values()].some(key => key.mode === 'session') && <SessionFees demo={demo} />}
           </div>
         </section>
       )}

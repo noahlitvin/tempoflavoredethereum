@@ -118,7 +118,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
       {showTip && !demo.simulation && (demo.scope === 'all' || demo.scope === 'personal') && (
         <div className="wallet-agent-tip">
           <div className="wallet-tip-heading">
-            <strong>Let your agent pay</strong>
+            <strong>Let your agent spend</strong>
             <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
           </div>
           <p>Connect Claude, Codex or Cursor to pay and trade within limits you approve.</p>

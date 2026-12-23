@@ -103,7 +103,7 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
   const [id, select] = useState<string>()
   const selected = demo.staged.find(tx => tx.id === id)
   if (!demo.staged.length) return (
-    <section className="portfolio-panel staged-empty">
+    <section className="staged-empty">
       <PenLine size={22} />
       <h2>{demo.simulation ? 'No proposals to simulate' : 'No transactions to sign'}</h2>
       {demo.simulation ? <p>Propose a swap in <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> to preview it here.</p> : <p>Requests from <Link to="/terminal/keys">connected apps</Link> and <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> will appear here.</p>}
@@ -111,7 +111,7 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
   )
 
   return (
-    <section className="portfolio-panel staged-panel">
+    <section className="staged-panel">
       <h2>Proposed transactions</h2>
       {demo.staged.map(tx => (
         <button className="staged-request" key={tx.id} aria-haspopup="dialog" onClick={() => select(tx.id)}>

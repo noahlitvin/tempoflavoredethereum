@@ -182,7 +182,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       {view === 'protocols' ? <ProtocolChat protocol={protocol} demo={demo} overview={overview} /> : overview}
       {simulation && view === 'activity' && <p className="simulation-note">Recent mainnet transfers for supported tokens. Simulated changes are labeled separately.</p>}
       {view === 'activity' && (
-        <>
+        <section className={'portfolio-panel activity-view' + (staged ? '' : ' portfolio-activity')} aria-label="Wallet activity">
           <div className="wallet-app-tabs" role="group" aria-label="Activity views">
             <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
             <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulations' : ' awaiting signature')}
@@ -194,7 +194,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
           {staged
             ? <StagedActivity demo={demo} announce={announce} />
             : <WalletActivity entries={demo.activity} changes={personal ? demo.access.changes : []} />}
-        </>
+        </section>
       )}
       {view === 'collectibles' && !simulation && (personal ? <Collectibles /> : <Subaccounts demo={demo} hidden={hidden} />)}
       {view === 'settings' && simulation && <SimulationOverview account={simulation} />}
@@ -221,11 +221,15 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       )}
       {view === 'assets' && (
         <>
-          {!meridian && <Holdings {...holdingsProps} personal={personal} showUnverified={personal && demo.showUnverified} />}
+          {!meridian && (
+            <div className="portfolio-grid wallet-asset-grid">
+              <Holdings {...holdingsProps} personal={personal} showUnverified={personal && demo.showUnverified} />
+              {personal && <Collectibles compact />}
+            </div>
+          )}
           {personal && <PrivateBalances demo={demo} hidden={hidden} />}
           {simulation ? !hidden && <SimulationAccess address={simulation.address} view="assets" />
             : <Subaccounts demo={demo} hidden={hidden} toggle={meridian ? holdingsProps.toggle : undefined} />}
-          {personal && <Collectibles compact />}
         </>
       )}
       {view === 'home' && (

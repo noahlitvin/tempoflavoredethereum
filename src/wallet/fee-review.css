@@ -28,7 +28,7 @@
   gap: 8px;
 }
 .wa-network { color: var(--muted); margin: 0 4px 6px }
-.private-approvals select, .fee-review select, .wa-network select, .wallet-settings select {
+.private-approvals select, .fee-review select, .wa-network select, :is(.wallet-settings, .key-fees) select {
   color: var(--text);
   background: var(--surface-hover);
   border: none;
@@ -38,7 +38,7 @@
   font: inherit;
   padding: 7px 9px;
 }
-.wallet-settings select { max-width: 100%; font-size: 13px }
+:is(.wallet-settings, .key-fees) select { max-width: 100%; font-size: 13px }
 @media (max-width: 530px) {
   .fee-review { font-size: 12px }
 }
