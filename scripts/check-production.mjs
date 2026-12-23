@@ -150,7 +150,11 @@ try {
   await kernel.click()
   const options = implementation.getByRole('group', { name: 'Choose implementation' }).getByRole('button')
   assert.equal(await options.count(), 6)
-  assert.ok(await options.filter({ hasText: 'Ambire' }).isDisabled())
+  for (const name of ['Ambire', 'MetaMask DeleGator']) {
+    await implementation.getByRole('button', { name, exact: true }).click()
+    await implementation.getByRole('link', { name: 'EIP-7702' }).waitFor()
+    await implementation.getByText('Active', { exact: true }).waitFor()
+  }
   await options.last().click()
   const contract = implementation.getByLabel('Implementation address')
   await contract.fill('0x123')

@@ -118,7 +118,6 @@
 
 .security-account a.implementation-open { text-decoration: none }
 #account-implementation .security-picker button { white-space: nowrap; flex-basis: auto }
-#account-implementation .security-picker button:disabled { opacity: .6; cursor: default }
 #account-implementation .security-picker :is(img, svg) { width: 19px; height: 19px; flex: none }
 .implementation-configuration { display: grid; align-content: start; gap: 12px }
 .key-accounts .implementation-configuration { font-size: 13px }

@@ -31,18 +31,17 @@ function ImplementationTabs({ name, base, choose }: {
     Default: base ? 'Original key' : 'One configured key',
     Kernel: 'Modular account',
     Safe: 'Owner approvals',
-    'MetaMask DeleGator': base ? 'Permissions' : 'Base only',
-    Ambire: base ? 'Smart account' : 'Base only',
+    'MetaMask DeleGator': 'Permissions',
+    Ambire: 'Smart account',
     Custom: 'Contract address',
   }
   return (
     <div ref={rail} className="security-picker sliding-highlight" role="group" aria-label="Choose implementation">
       {choices.map(item => {
         const active = item === name
-        const disabled = !base && (item === 'MetaMask DeleGator' || item === 'Ambire')
         return (
           <button key={item} ref={active ? selected : null} className={active ? 'active' : undefined}
-            disabled={disabled} aria-pressed={active} aria-label={displayName(item)} onClick={() => choose(item)}>
+            aria-pressed={active} aria-label={displayName(item)} onClick={() => choose(item)}>
             {icons[item]}<span>{displayName(item)}<small>{summaries[item]}</small></span>
           </button>
         )
@@ -51,19 +50,22 @@ function ImplementationTabs({ name, base, choose }: {
   )
 }
 
-function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) {
+function Delegation({ base, name }: { base: boolean; name: Implementation['name'] }) {
+  const isDefault = name === 'Default'
+  const activeKey = base || name === 'MetaMask DeleGator' || name === 'Ambire'
   return <>
     <div className="wa-field">
       <div className="wa-row">Delegation
-        {base ? isDefault ? <span>None</span> : <a href="https://eips.ethereum.org/EIPS/eip-7702" target="_blank" rel="noreferrer">EIP-7702</a>
+        {activeKey ? isDefault ? <span>None</span> : <a href="https://eips.ethereum.org/EIPS/eip-7702" target="_blank" rel="noreferrer">EIP-7702</a>
           : <span>{isDefault ? 'Ethereum Default' : 'Wallet-controlled'} <Draft topic={isDefault ? 'defaultAccount' : 'delegation'} /></span>}
       </div>
-      <div className="wa-row">Original key<span>{base ? 'Active' : 'Permanently retired'}</span></div>
+      <div className="wa-row">Original key<span>{activeKey ? 'Active' : 'Permanently retired'}</span></div>
     </div>
     {isDefault && <p>{base
       ? 'The original key approves transactions directly on Base.'
       : 'One configured key approves transactions through Ethereum’s default code. The original key stays retired.'}</p>}
-    {base && !isDefault && (
+    {!base && activeKey && <p>This EIP-7702 example assumes the original key was never retired.</p>}
+    {activeKey && !isDefault && (
       <details>
         <summary><ChevronRight size={15} />Can I remove the delegation?</summary>
         <p>The original key can spend directly or clear the delegation without the wallet’s permission. This leaves the address and balances in place.</p>
@@ -93,7 +95,7 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close?: (
             onChange={e => update({ ...draft, address: e.target.value.trim() })} />
           {address && !valid && <small>Enter a nonzero address with 40 hexadecimal digits after 0x.</small>}
         </label>}
-        <Delegation key={name} base={base} isDefault={name === 'Default'} />
+        <Delegation key={name} base={base} name={name} />
       </> : <p>{target === 'treasury'
         ? 'This shared Safe requires two of its three owners to approve changes.'
         : 'Meridian Predict uses ZeroDev Kernel on Robinhood Chain.'} Preview extensions for this deployed account.</p>}
