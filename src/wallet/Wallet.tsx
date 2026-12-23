@@ -188,7 +188,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
             <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulations' : ' awaiting signature')}
               onClick={() => setParams({ proposed: '1' }, { replace: true })}>
               Proposed
-              {demo.staged.length > 0 && <span className="staged-count" aria-hidden="true">{demo.staged.length}</span>}
+              {demo.staged.length > 0 && <span className="staged-count demo-glow" aria-hidden="true">{demo.staged.length}</span>}
             </button>
             <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
           </div>
@@ -235,7 +235,7 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
       )}
       {view === 'home' && (
         <>
-          {demo.staged.length > 0 && <Link className="wallet-pending" to="/terminal/activity?proposed=1">
+          {demo.staged.length > 0 && <Link className="wallet-pending demo-glow" to="/terminal/activity?proposed=1">
             <span>{demo.staged.length}</span>{demo.staged.length === 1 ? 'Proposal' : 'Proposals'} awaiting review <ChevronRight size={16} />
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}

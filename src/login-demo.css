@@ -467,15 +467,6 @@
     animation-direction: reverse;
   }
 }
-@keyframes demo-mist {
-  from {
-    transform: translateX(-7%);
-    opacity: 0.65;
-  }
-  to {
-    transform: translateX(7%);
-  }
-}
 @keyframes art-drift {
   to {
     transform: translateX(calc(-100% / 3));

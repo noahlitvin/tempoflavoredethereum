@@ -106,7 +106,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
             aria-description={label === 'Activity' && staged ? staged + (demo.simulation ? ' simulated proposals' : ' awaiting signature') : undefined}>
             <Icon size={20} strokeWidth={1.45} />
             {label}
-            {label === 'Activity' && staged > 0 && <span className="staged-count" aria-hidden="true">{staged}</span>}
+            {label === 'Activity' && staged > 0 && <span className="staged-count demo-glow" aria-hidden="true">{staged}</span>}
           </NavLink>
         ))}
       </nav>

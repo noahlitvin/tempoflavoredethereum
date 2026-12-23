@@ -307,22 +307,25 @@
 .wallet-account-list button > span, .wallet-pending svg { margin-right: auto }
 .wallet-account-list small { margin-top: 4px }
 .wallet-account-list svg:last-child, .wallet-pending svg { color: var(--muted) }
-.wallet-pending {
+.wallet-pending:not(.demo-glow) {
   background: var(--panel);
   border: 1px solid var(--border);
+}
+.wallet-pending {
   padding: 12px 20px;
   text-decoration: none;
   margin-bottom: 18px;
 }
 .wallet-pending svg { margin-left: auto; margin-right: 0 }
 .wallet-pending span {
-  background: #b5b0ff23;
-  color: #cdcaff;
+  background: #ffffff14;
+  box-shadow: inset 0 0 0 1px #ffffff1a;
   border-radius: 7px;
   padding: 3px 7px;
   font-size: 12px;
 }
-.wallet-account-list button:not(.draft-mark):hover, .wallet-pending:hover { background: var(--surface-hover) }
+.wallet-account-list button:not(.draft-mark):hover, .wallet-pending:not(.demo-glow):hover { background: var(--surface-hover) }
+.wallet-pending.demo-glow:hover { background: #1e1f29 }
 @media (max-width: 420px) {
   .wallet-account-list button:not(.draft-mark) { font-size: 13px; gap: 8px }
 }
