@@ -116,7 +116,7 @@ export default function WalletSidebar({ logout, staged, demo }: { logout: () => 
             <strong>Let your agent spend</strong>
             <button aria-label="Dismiss agent tip" onClick={() => setShowTip(false)}><X size={15} /></button>
           </div>
-          <p>Connect Claude, Codex, or Grok to pay and trade within limits you approve.</p>
+          <p>Connect Claude, Codex, or Grok to transact with limits you approve.</p>
           <Link to="/terminal/security?connect=1">Connect agent</Link>
         </div>
       )}
