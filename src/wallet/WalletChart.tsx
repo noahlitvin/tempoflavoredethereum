@@ -72,7 +72,7 @@ export function Selector<T extends string>({ options, value, select, name }: {
 }
 
 export default function WalletChart({ entries, total, hidden, all }: { all: boolean; entries: Entry[]; total: number; hidden: boolean }) {
-  const [metric, setMetric] = useState<Metric>('Balance')
+  const [metric, setMetric] = useState<Metric>('Spend')
   const [range, setRange] = useState<Range>('30D')
   const [hover, setHover] = useState<number | null>(null)
   const { points, incoming, outgoing } = useMemo(() => series(entries, total, range, all), [entries, total, range, all])
