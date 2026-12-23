@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useMatch } from 'react-router-dom'
 import { openDialog } from '../openDialog'
 import AccountMark, { shortAccount, type Account, type Demo } from './AccountMark'
 import Draft from './Draft'
@@ -40,6 +40,7 @@ function Delegation({ base, isDefault }: { base: boolean; isDefault: boolean }) 
 function Editor({ demo, target, close }: { demo: Demo; target: Target; close: () => void }) {
   const saved = demo.implementations[target]
   const [draft, update] = useState(saved)
+  const security = useMatch('/terminal/security')
   const [choosing, choose] = useState(false)
   const { name, extensions, address = '' } = draft
   const base = target === 'base'
@@ -109,13 +110,13 @@ function Editor({ demo, target, close }: { demo: Demo; target: Target; close: ()
     {!choosing && (changed ? <div className="implementation-apply">
       <p>{name === 'Custom' ? 'Contract code and compatibility are unverified. ' : ''}Preview only. Signing rules and funds stay unchanged.</p>
       <button className="wa-submit" disabled={!valid} onClick={() => { demo.setImplementation(target, draft); close() }}>Apply preview</button>
-    </div> : <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>)}
+    </div> : !security && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>)}
   </>
 }
 
-type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean; id?: string }
+type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean }
 
-export default function AccountImplementation({ demo, account = demo.account, compact, toolbar, id }: Props) {
+export default function AccountImplementation({ demo, account = demo.account, compact, toolbar }: Props) {
   const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const personal = account.id === 'personal'
@@ -133,12 +134,12 @@ export default function AccountImplementation({ demo, account = demo.account, co
     </>
   )
   if (toolbar) return (
-    <Link className="implementation-open" aria-description="Account implementation" to="/terminal/settings#account-implementation">
+    <Link className="implementation-open" aria-description="Account implementation" to="/terminal/security#account-implementation">
       {label}
     </Link>
   )
   return (
-    <div className="implementation-row" id={id} tabIndex={id ? -1 : undefined}>
+    <div className="implementation-row">
       <dt>Account implementation{!compact && <small>How this address approves transactions</small>}</dt>
       <dd>
         <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => {

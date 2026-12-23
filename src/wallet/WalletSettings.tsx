@@ -5,8 +5,6 @@ import { usePreviewToast } from '../PreviewToast'
 import { Copy } from '../shared'
 import AccountMark, { type Account, type Demo } from './AccountMark'
 import { accountName } from './wallet-data'
-import AccountImplementation from './AccountImplementation'
-import { useWalletAnchor } from './useWalletAnchor'
 import './wallet-settings.css'
 
 const storageKey = 'ethereum.demo-wallet.rpc.v1'
@@ -45,7 +43,7 @@ function AccountFees({ demo, account: { id, name } }: { demo: Demo; account: Acc
   return (
     <div className="portfolio-panel wallet-account-fees">
       <h3><AccountMark id={id} />{name}</h3>
-      <dl>
+      <dl className="wallet-details">
         <div>
           <dt>Payment method</dt>
           <dd>
@@ -97,8 +95,6 @@ function FeeSettings({ demo }: { demo: Demo }) {
 }
 
 export default function WalletSettings({ demo, showUnverified, onChange }: Props) {
-  useWalletAnchor('account-implementation', 'center')
-  const accountAddress = demo.account.address
   const { preview, toast } = usePreviewToast()
   const [saved, setSaved] = useState(readNode)
   const [draft, setDraft] = useState(saved)
@@ -128,16 +124,11 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
     <div className="wallet-settings">
       <section>
         <h2>{demo.account.name}</h2>
-        <dl className="portfolio-panel">
+        <dl className="portfolio-panel wallet-details">
           <div>
             <dt>Email<small>Signs in with an emailed code</small></dt>
             <dd>Not available</dd>
           </div>
-          <div>
-            <dt>Wallet address<small>Demo account</small></dt>
-            <dd><code>{accountAddress}</code><Copy value={accountAddress} /></dd>
-          </div>
-          <AccountImplementation demo={demo} id="account-implementation" />
           <div>
             <dt>Security emails<small>Sent when a signer or connection changes</small></dt>
             <dd>Not available</dd>
@@ -147,7 +138,7 @@ export default function WalletSettings({ demo, showUnverified, onChange }: Props
       {demo.scope !== 'meridian' && <FeeSettings demo={demo} />}
       <section>
         <h2>Preferences</h2>
-        <dl className="portfolio-panel">
+        <dl className="portfolio-panel wallet-details">
           <div>
             <dt>Appearance<small>Applies to this browser</small></dt>
             <dd>

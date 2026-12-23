@@ -9,9 +9,10 @@ import NewKey from './NewKey'
 import { policyName } from './address-policies'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
-import CurrentPolicy, { PolicyNetwork } from './KeySigners'
+import CurrentPolicy, { PolicyNetwork, usePolicySelection } from './KeySigners'
 import Sponsorships from './Sponsorships'
 import TokenIcon from './TokenIcon'
+import AccountImplementation from './AccountImplementation'
 import { useWalletAnchor } from './useWalletAnchor'
 import './access-keys.css'
 
@@ -310,26 +311,37 @@ function PolicyHistory({ demo }: { demo: Demo }) {
 export default function AccessKeys({ demo }: { demo: Demo }) {
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
-  const [network, setNetwork] = useState<'personal' | 'base' | 'meridian'>(
-    hash === '#treasury-policy' ? 'personal' : demo.accountId === 'meridian' ? 'meridian' : demo.accountId === 'personal' && demo.showBaseImplementation ? 'base' : 'personal',
-  )
+  const selection = usePolicySelection(demo, hash === '#treasury-policy')
   const view = params.has('sponsorships') ? 'Sponsorships' : params.has('history') ? 'History' : 'Active'
+  useWalletAnchor('account-implementation', 'center')
   useWalletAnchor('account-policy', 'start', view !== 'Active')
   useWalletAnchor('treasury-policy', 'center')
 
   return (
     <>
+      <section className="security-account" aria-labelledby="security-account-heading">
+        <div className="key-heading">
+          <h2 id="security-account-heading">{demo.account.name}</h2>
+        </div>
+        <dl className="portfolio-panel wallet-details" id="account-implementation" tabIndex={-1}>
+          <div>
+            <dt>Wallet address<small>Demo account</small></dt>
+            <dd><code>{demo.account.address}</code><Copy value={demo.account.address} /></dd>
+          </div>
+          <AccountImplementation demo={demo} />
+        </dl>
+      </section>
       <Keys demo={demo} />
       <section id="account-policy" tabIndex={-1} className="key-section" aria-labelledby="account-policy-heading">
         <div className="key-heading">
           <div className="policy-heading">
             <h2 id="account-policy-heading">Policies</h2>
-            {view === 'Active' && <PolicyNetwork target={network} select={setNetwork} />}
+            {view === 'Active' && <PolicyNetwork {...selection} />}
           </div>
           <Selector name="Policy views" options={['Active', 'Sponsorships', 'History']} value={view}
             select={next => setParams(next === 'Active' ? {} : { [next.toLowerCase()]: '1' }, { replace: true })} />
         </div>
-        {view === 'Active' && <CurrentPolicy demo={demo} target={network} />}
+        {view === 'Active' && <CurrentPolicy demo={demo} selection={selection} />}
         {view === 'Sponsorships' && <Sponsorships demo={demo} />}
         {view === 'History' && <PolicyHistory demo={demo} />}
       </section>

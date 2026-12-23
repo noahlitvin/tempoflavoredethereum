@@ -12,13 +12,13 @@
   line-height: 24px;
   letter-spacing: -.04em;
 }
-.wallet-settings dl {
+dl.wallet-details {
   margin: 0;
   padding-block: 7px;
   border-radius: 16px;
 }
-.wallet-settings dl > div,
-.wallet-settings dd,
+dl.wallet-details > div,
+.wallet-details dd,
 .wallet-node-actions,
 .wallet-node summary,
 .wallet-ens {
@@ -26,31 +26,31 @@
   align-items: center;
   gap: 10px;
 }
-.wallet-settings dl > div {
+dl.wallet-details > div {
   justify-content: space-between;
   min-height: 64px;
   padding-block: 10px;
 }
-.wallet-settings dt {
+.wallet-details dt {
   line-height: 20px;
   font-weight: 500;
 }
-.wallet-settings dt small {
+.wallet-details dt small {
   font-weight: 400;
   line-height: 16px;
   margin-top: 4px;
 }
-.wallet-settings dd {
+.wallet-details dd {
   margin: 0;
   min-width: 0;
   color: var(--muted);
 }
-.wallet-settings dd:not(:has(code)) { flex: none }
-.wallet-settings code {
+.wallet-details dd:not(:has(code)) { flex: none }
+.wallet-details code {
   font: 14px var(--mono);
   overflow-wrap: anywhere;
 }
-.wallet-settings .copy {
+.wallet-settings .copy, .wallet-details .copy {
   margin: 0 -6px 0 -4px;
   flex: none;
 }
@@ -146,12 +146,12 @@
 @media (max-width: 640px) {
   .wallet-settings { gap: 24px; margin-top: 22px }
   .wallet-settings section > h2 { margin-bottom: 12px }
-  .wallet-settings dl > div { padding-block: 14px }
-  .wallet-settings dl > div:has(code, [aria-label="Appearance"]) {
+  dl.wallet-details > div { padding-block: 14px }
+  dl.wallet-details > div:has(code, [aria-label="Appearance"]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  .wallet-settings dd .copy { margin-left: auto }
+  .wallet-details dd .copy { margin-left: auto }
   .wallet-settings input {
     font-size: 16px;
     padding-inline: 10px;

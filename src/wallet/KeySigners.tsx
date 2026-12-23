@@ -70,14 +70,35 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
 const networks = ['personal', 'base', 'meridian'] as const
 type Network = typeof networks[number]
 
-export function PolicyNetwork({ target, select }: { target: Network; select: (target: Network) => void }) {
+export function usePolicySelection(demo: Demo, treasury: boolean) {
+  const [target, setTarget] = useState<Network>(() => {
+    if (treasury || demo.accountId === 'treasury') return 'personal'
+    if (demo.accountId === 'meridian') return 'meridian'
+    return demo.showBaseImplementation ? 'base' : 'personal'
+  })
+  const [preview, choose] = useState<Choice>()
+  const saved = demo.assignments[target]
+  const assigned: Choice = saved.customId ? 'Custom' : saved.preset === '2 of 3' ? 'Default Policy' : saved.preset
+  function select(network: Network) {
+    setTarget(network)
+    choose(undefined)
+  }
+  return { target, select, choice: preview ?? assigned, choose }
+}
+
+type Selection = ReturnType<typeof usePolicySelection>
+
+export function PolicyNetwork({ target, select, choice }: Selection) {
   return (
-    <label className="policy-network">
-      {policyChains[target]}<ChevronDown size={14} />
-      <select aria-label="Policy network" value={target} onChange={e => select(e.target.value as Network)}>
-        {networks.map(id => <option key={id} value={id}>{policyChains[id]}</option>)}
-      </select>
-    </label>
+    <>
+      <label className="policy-network">
+        {policyChains[target]}<ChevronDown size={14} />
+        <select aria-label="Policy network" value={target} onChange={e => select(e.target.value as Network)}>
+          {networks.map(id => <option key={id} value={id}>{policyChains[id]}</option>)}
+        </select>
+      </label>
+      {usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
+    </>
   )
 }
 
@@ -91,10 +112,7 @@ function Assignments({ demo, choice, customId, target }: {
   const assigned = custom ? current.customId === customId : !current.customId && current.preset === choice
   return (
     <section>
-      <div className="policy-label">
-        <h3>Addresses</h3>
-        {usesPrivatePolicy(choice) && <Draft topic="privatePolicy" />}
-      </div>
+      <div className="policy-label"><h3>Addresses</h3></div>
       <div className="key-signer policy-target">
         <AccountMark id={id} />
         <span>{accountInfo[id].name}<small>{shortAccount(accountInfo[id].address)}</small></span>
@@ -144,10 +162,11 @@ function PolicyTabs({ choice, choose, threshold }: { choice: Choice; choose: (na
   )
 }
 
-function AccountPolicy({ demo, target }: { demo: Demo; target: Network }) {
+type PolicyProps = { demo: Demo; selection: Selection }
+
+function AccountPolicy({ demo, selection: { target, choice, choose } }: PolicyProps) {
   const [editing, edit] = useState<Edit>()
   const saved = demo.assignments[target]
-  const [choice, choose] = useState<Choice>(saved.customId ? 'Custom' : saved.preset === '2 of 3' ? 'Default Policy' : saved.preset)
   const [raw, setRaw] = useState(saved.customId ?? '')
   const threshold = usd(demo.threshold).replace(/\.00$/, '')
   const custom = choice === 'Custom'
@@ -192,11 +211,12 @@ function AccountPolicy({ demo, target }: { demo: Demo; target: Network }) {
   )
 }
 
-export default function CurrentPolicy({ demo, target }: { demo: Demo; target: Network }) {
+export default function CurrentPolicy({ demo, selection }: PolicyProps) {
+  const { target } = selection
   const safe = accountInfo.treasury
   return (
     <div className="key-accounts">
-      <AccountPolicy key={target} demo={demo} target={target} />
+      <AccountPolicy key={target} demo={demo} selection={selection} />
       {target === 'personal' && <section id="treasury-policy" tabIndex={-1} className="portfolio-panel key-signers key-shared" aria-label="Treasury signers">
         <header>
           <AccountMark id="treasury" />

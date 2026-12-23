@@ -38,7 +38,8 @@
   text-decoration: none;
 }
 @media (max-width: 540px) {
-  .wallet-settings dl > .implementation-row { align-items: stretch; flex-direction: column; gap: 4px }
+  dl.wallet-details > .implementation-row { align-items: stretch; flex-direction: column; gap: 4px }
+  .security-account .implementation-open > span { margin-right: auto }
   .implementation-open { width: 100%; justify-content: space-between }
   .implementation-body { padding: 16px }
 }
@@ -103,7 +104,6 @@
   inset: -1px;
   border-radius: inherit;
 }
-.wallet-target.implementation-row::after { inset: -2px -9px; border-radius: 12px }
 .wallet-target.key-section::after { inset: -7px; border-radius: 22px }
 .wallet-target:focus { outline: none }
 .wallet-target:focus-visible::after { outline: 2px solid var(--primary) }

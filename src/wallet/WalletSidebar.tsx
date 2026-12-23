@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, ShieldCheck, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
+import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, Shield, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName } from './wallet-data'
@@ -13,7 +13,7 @@ const pages = [
   { label: 'Activity', icon: Clock, path: '/terminal/activity' },
   { label: 'Assets', icon: Wallet, path: '/terminal/assets' },
   { label: 'Protocols', icon: Layers, path: '/terminal/protocols' },
-  { label: 'Security', icon: ShieldCheck, path: '/terminal/security' },
+  { label: 'Security', icon: Shield, path: '/terminal/security' },
   { label: 'Settings', icon: Settings, path: '/terminal/settings' },
 ]
 

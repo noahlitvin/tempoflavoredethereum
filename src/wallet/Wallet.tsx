@@ -6,6 +6,7 @@ import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
 import { units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
+import { sampleApp } from './useAgentAccess'
 import WalletChart from './WalletChart'
 import ProtocolChat from './ProtocolChat'
 import type { Protocol } from './WalletProtocols'
@@ -135,6 +136,13 @@ export default function Wallet({ demo, view, protocol }: { demo: Demo; view: str
     if (!simulation && (fundBase || fundChat) && !personal) demo.selectAccount('personal')
   }, [fundBase, fundChat, personal, simulation])
   const staged = params.has('proposed') || params.has('staged')
+  const restoreExample = view === 'activity' && params.get('proposed') === 'demo'
+  useEffect(() => {
+    if (!restoreExample) return
+    // Only the fixed demo request can be restored. Consume the link so a reload respects rejection.
+    if (!demo.openAppProposal(sampleApp)) announce('The Ethereum CLI demo key is unavailable.')
+    setParams({ proposed: '1' }, { replace: true })
+  }, [restoreExample])
   const holdingsProps = {
     assets, total, hidden,
     toggle: () => hide(!hidden),
