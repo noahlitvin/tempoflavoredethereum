@@ -76,6 +76,10 @@
 .protocol-row a:hover {
   background: var(--surface);
 }
+.protocol-row > a[aria-expanded=true] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
 .protocol-row a > svg {
   margin-left: auto;
   color: var(--muted);
