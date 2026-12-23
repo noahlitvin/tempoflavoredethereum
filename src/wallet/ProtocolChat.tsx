@@ -274,7 +274,7 @@ export default function ProtocolChat({ protocol, demo, overview }: {
           <div className="chat-controls">
             <form onSubmit={event => { event.preventDefault(); send() }}>
               <textarea aria-label="Message" ref={input} value={draft} rows={1} maxLength={4000}
-                placeholder="Use the chat to generate transactions for your approval"
+                placeholder="Generate charts about your account and prepare transactions for your approval"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

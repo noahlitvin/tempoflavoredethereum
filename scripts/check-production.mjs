@@ -372,7 +372,7 @@ try {
       assert.equal(await walletTotal(), initial + 3)
     } else if (name === 'Protocols') {
       await page.locator('.chat-welcome img[src="/brand/eth.svg"]').waitFor()
-      await page.getByPlaceholder('Use the chat to generate transactions for your approval').waitFor()
+      await page.getByPlaceholder('Generate charts about your account and prepare transactions for your approval').waitFor()
       assert.equal(await page.locator('.chat-welcome').innerText(), 'Ask questions and use\nprotocols on Ethereum')
       assert.equal(await page.getByText('AI agents', { exact: true }).count(), 0)
       const group = label => page.locator('.wallet-protocol-directory section')
