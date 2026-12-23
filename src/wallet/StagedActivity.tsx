@@ -44,13 +44,13 @@ function Review({ tx, demo, close, announce }: {
   const [choice, choose] = useState('')
   const signers = [...demo.access.signers.keys()].filter(name => !approvals.includes(name))
   const signer = signers.includes(choice) ? choice : signers[0]
-  const action = !two ? 'Sign' : !approving ? 'Execute' : safe && approvals.includes('You') ? 'Simulate Alice' : 'Approve'
+  const action = demo.simulation ? 'Simulate' : !two ? 'Sign' : !approving ? 'Execute' : safe && approvals.includes('You') ? 'Simulate Alice' : 'Approve'
 
   function decide(sign: boolean) {
     const done = sign ? demo.signStaged(tx.id, source, signer) : demo.rejectStaged(tx.id)
     if (done && sign && approving) return
     close()
-    announce(!done ? 'Request unavailable' : sign ? 'Executed in demo account' : 'Request rejected')
+    announce(!done ? 'Request unavailable' : sign ? demo.simulation ? 'Simulated locally' : 'Executed in demo account' : 'Request rejected')
   }
 
   return (
@@ -59,7 +59,7 @@ function Review({ tx, demo, close, announce }: {
       <form onSubmit={e => { e.preventDefault(); if (!error) decide(true) }}>
         <header>
           <h2 id="review-title">Review {tx.kind === 'Send' ? 'transfer' : 'swap'}</h2>
-          <span>Demo account</span>
+          <span>{demo.simulation ? 'Simulation' : 'Demo account'}</span>
           <button type="button" className="icon" aria-label="Close" onClick={() => ref.current?.close()}><X /></button>
         </header>
         <Amount label="You send" amount={tx.amount} symbol={tx.symbol} />
@@ -68,7 +68,7 @@ function Review({ tx, demo, close, announce }: {
           : <div className="wa-field">To<strong>{tx.recipient}</strong></div>}
         <dl>
           <dt>Prepared by</dt><dd>{tx.app}</dd>
-          <dt>Account</dt><dd>{accountInfo[owner(tx)].name}</dd>
+          <dt>Account</dt><dd>{demo.simulation?.name ?? accountInfo[owner(tx)].name}</dd>
           <dt>Network</dt><dd>{networkName(tx)}</dd>
           {safe && <>
             <dt>Approvals</dt><dd>{approvals.length} of 2</dd>
@@ -89,7 +89,7 @@ function Review({ tx, demo, close, announce }: {
         <FeeReview demo={demo} tx={tx} source={approvals.length ? tx.source! : source} change={approvals.length ? undefined : change} />
         {error
           ? <div role="alert" className="wa-error">{error}</div>
-          : <small>{two ? 'Approvals lock the fee payer. Execution updates demo balances.' : 'Signing updates only your demo balance and history.'}</small>}
+          : <small>{demo.simulation ? 'Only your simulated balances will change.' : two ? 'Approvals lock the fee payer. Execution updates demo balances.' : 'Signing updates only your demo balance and history.'}</small>}
         <footer>
           <button type="button" className="btn" onClick={() => decide(false)}>Reject</button>
           <button type="submit" className="btn wa-submit" disabled={!!error}><PenLine size={15} />{action}</button>
@@ -105,8 +105,8 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
   if (!demo.staged.length) return (
     <section className="portfolio-panel staged-empty">
       <PenLine size={22} />
-      <h2>No transactions to sign</h2>
-      <p>Requests from <Link to="/terminal/keys">connected apps</Link> and <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> will appear here.</p>
+      <h2>{demo.simulation ? 'No proposals to simulate' : 'No transactions to sign'}</h2>
+      {demo.simulation ? <p>Propose a swap in <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> to preview it here.</p> : <p>Requests from <Link to="/terminal/keys">connected apps</Link> and <Link to="/terminal/protocols/cowswap">CoW Swap chat</Link> will appear here.</p>}
     </section>
   )
 
@@ -118,7 +118,7 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
           <span className="wallet-tx-description">
             <i>{owner(tx) === 'treasury' ? <ShieldCheck /> : tx.app === 'CoW Swap' ? <CowMark /> : tx.app === 'You' ? <PenLine /> : <Bot />}</i>
             <span>{owner(tx) === 'treasury' ? 'Treasury Safe' : tx.app}
-              <small>{demo.needsTwo(tx) ? (tx.approvals?.length ?? 0) + ' of 2 approvals' : accountInfo[owner(tx)].name} · {tx.network ?? 'Ethereum'}</small>
+              <small>{demo.needsTwo(tx) ? (tx.approvals?.length ?? 0) + ' of 2 approvals' : demo.simulation?.name ?? accountInfo[owner(tx)].name} · {tx.network ?? 'Ethereum'}</small>
             </span>
           </span>
           <span className="staged-description">

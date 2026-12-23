@@ -95,7 +95,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
       {review && funded && !submitted && !pending && <FeeReview demo={demo} tx={tx} source={source} change={change} />}
       {review && <p role="status">
         {submitted && needsApproval ? 'Sent for approval.' : submitted ? 'Swap completed in your demo account.'
-          : pending ? 'This swap is already awaiting your signature.'
+          : pending ? 'This swap is already in Proposed.'
           : !funded ? 'Insufficient ' + sell + ' balance.'
           : demo.account.name + ' · Ethereum Mainnet · Demo only'}
       </p>}

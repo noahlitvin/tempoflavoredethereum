@@ -220,6 +220,26 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
 .wallet-frame img.account-mark { background: #f5f5f5 }
 .wallet-frame .account-mark[data-account="treasury"] { color: #a3e6ce; background: #223b35 }
 .wallet-frame .account-mark[data-account="all"] { color: var(--text); background: #343434 }
+.wallet-switcher {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.wallet-switcher.simulating .wallet-account-switch {
+  background: #262236;
+  border-color: #403857;
+}
+.wallet-switcher.simulating .wallet-account-switch small {
+  display: block;
+  font-size: 11px;
+  color: #c9bbff;
+}
+.wallet-frame .exit-simulation {
+  flex: none;
+  color: var(--muted);
+  width: 32px;
+}
 .wallet-frame .wallet-account-switch, #wallet-account-list button {
   display: flex;
   align-items: center;
@@ -231,20 +251,20 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
   letter-spacing: -.01em;
 }
 .wallet-frame .wallet-account-switch {
+  min-width: 0;
   height: 44px;
   padding: 0 10px 0 8px;
-  margin-bottom: 20px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 11px;
 }
 .wallet-frame .wallet-account-switch:hover,
-.wallet-frame .wallet-account-switch:has(+ :popover-open) {
+.wallet-switcher:has(:popover-open) .wallet-account-switch {
   background: var(--surface);
   border-color: #393939;
 }
 .wallet-account-switch .account-mark { width: 25px; height: 25px; padding: 5px; border-radius: 7px }
-.wallet-account-switch span {
+.wallet-account-switch span, #wallet-account-list button span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -271,7 +291,7 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
 #wallet-account-list button { height: auto; min-height: 48px; padding: 8px 10px }
 #wallet-account-list button[aria-pressed=true] { background: #353535 }
 #wallet-account-list button:hover { background: #303030 }
-#wallet-account-list button > svg:last-child:not(.account-mark) { margin-left: auto }
+#wallet-account-list button > svg:last-child:not(.account-mark) { margin-left: auto; flex: none }
 #wallet-account-list small {
   display: block;
   color: var(--muted);
@@ -279,21 +299,31 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
   margin-top: 2px;
 }
 @media (max-width: 940px) {
-  .wallet-mobile-bar .wallet-account-switch {
+  .wallet-mobile-bar:has(.simulating) {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+  }
+  .wallet-mobile-bar .wallet-switcher {
     margin: 0 4px 0 auto;
-    width: auto;
-    min-width: 0;
+  }
+  .wallet-mobile-bar .wallet-account-switch {
     height: 34px;
     padding: 0 9px;
     gap: 6px;
     font-size: 12px;
   }
+  .wallet-mobile-bar .simulating .wallet-account-switch { height: 40px }
   .wallet-mobile-bar .wallet-logo { margin-right: 10px; flex: none }
   .wallet-mobile-bar > button:last-child { flex: none }
   .wallet-mobile-bar #wallet-account-list {
     inset: 51px 16px auto auto;
     max-height: calc(100dvh - 64px);
   }
+}
+@media (max-width: 359px) {
+  .wallet-mobile-bar:has(.simulating) .wallet-logo { font-size: 0; gap: 0 }
 }
 @media (max-width: 380px) {
   .wallet-mobile-bar .wallet-account-switch .account-mark { display: none }

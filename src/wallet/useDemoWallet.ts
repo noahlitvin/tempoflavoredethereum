@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { chatPlan, chatStatus, initialChat, bridgeEntry, type ChatSession } from './chat-session'
+import { updateSimulation, useSimulation } from './exploration'
+import { chatPlan, chatStatus, initialChat, bridgeEntries, type ChatSession } from './chat-session'
 import { durationDays, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleActivity, sampleUSDC, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultPolicy, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePolicy } from './accounts'
@@ -103,16 +104,31 @@ function loadSession(sampleTime?: number): Session {
 
 export function useDemoWallet() {
   const access = useAgentAccess()
-  const [session, setSession] = useState(() => loadSession(access.active.get(sampleApp)?.time))
+  const [login, setLogin] = useState(() => loadSession(access.active.get(sampleApp)?.time))
+  const simulation = useSimulation()
+  // Never replay indexed history against current balances. Only local changes
+  // and proposals belong to the simulated session.
+  const session: Session = simulation ? {
+    ...login, scope: 'personal', activity: simulation.changes, staged: simulation.staged,
+    privatePolicy: false, linked: false, preferences: {}, policy: defaultPolicy,
+  } : login
+  function setSession(next: Session) {
+    if (!simulation) return setLogin(next)
+    updateSimulation({ ...simulation, changes: next.activity, staged: next.staged })
+  }
+  function exitSimulation() {
+    updateSimulation()
+    setLogin(prev => ({ ...prev, scope: 'personal' }))
+  }
   const { activity } = session
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(session))
+      sessionStorage.setItem(storageKey, JSON.stringify(login))
     } catch {
       // Storage is optional.
     }
-  }, [session])
+  }, [login])
 
   const { scope, policy, preferences, credits, privatePolicy, linked, threshold, guardians } = session
   const isPrivate = (id: AccountId) => privatePolicy && id !== 'treasury' && (id !== 'meridian' || linked)
@@ -121,15 +137,17 @@ export function useDemoWallet() {
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && (owner(tx) === 'treasury' ||
     (isPrivate(owner(tx)) && tx.amount * (tokens.find(t => t.symbol === tx.symbol)?.price ?? 0) >= threshold))
   const accountId = scope === 'all' ? 'personal' : scope
-  const accounts = accountIds.map(id => {
-    const assets = holdings(id, activity)
+  const accounts = accountIds.filter(id => !simulation || id === 'personal').map(id => {
+    const assets = holdings(id, activity, simulation?.balances)
     const total = id === 'meridian' ? 125 : assets.reduce((sum, asset) => sum + asset.price * asset.amount, 0)
-    return { id, ...accountInfo[id], assets, total }
+    const { name, address } = simulation ?? accountInfo[id]
+    return { id, name, address, assets, total }
   })
   const account = accounts.find(a => a.id === accountId)!
-  const combinedTotal = accounts.reduce((sum, a) => sum + a.total, privateTotal)
-  const personalTotal = combinedTotal - accounts.find(a => a.id === 'treasury')!.total
-  const baseUSDC = accounts.find(a => a.id === 'personal')!.assets.find(a => a.symbol === 'USDC' && a.network === 'Base')!.amount
+  const combinedTotal = accounts.reduce((sum, a) => sum + a.total, simulation ? 0 : privateTotal)
+  const personalTotal = combinedTotal - (accounts.find(a => a.id === 'treasury')?.total ?? 0)
+  const baseUSDC = accounts.find(a => a.id === 'personal')!.assets.find(a => a.symbol === 'USDC' && a.network === 'Base')?.amount ?? 0
+  const loginUSDC = simulation ? holdings('personal', login.activity).find(a => a.symbol === 'USDC' && a.network === 'Base')!.amount : baseUSDC
   const matches = (tx: Transfer) => scope === 'all' || (scope === 'personal' ? owner(tx) !== 'treasury' : scope === owner(tx))
   const visible: Entry[] = []
   for (const tx of activity) {
@@ -139,6 +157,7 @@ export function useDemoWallet() {
       network: tx.network, time: tx.time, recipient: 'Gas for ' + accountInfo[owner(tx)].name,
     })
   }
+  const entries = simulation ? [...visible, ...simulation.activity].map(tx => ({ ...tx, simulatedName: simulation.name })) : visible
   const feeSpendToday = () => {
     const today = new Date().setHours(0, 0, 0, 0)
     return activity.reduce((sum, tx) => tx.automated && tx.fee &&
@@ -260,6 +279,7 @@ export function useDemoWallet() {
       setSession({
         ...session, staged: queue.filter(item => item.id !== id),
         credits: tx.app === 'Venice' ? credits + tx.amount : credits,
+        chat: tx.app === 'Venice' ? { ...session.chat, funded: true } : session.chat,
         activity: [{ ...tx, fee, privateApproval: isPrivate(owner(tx)), time: Date.now() }, ...activity],
       })
     }
@@ -280,11 +300,10 @@ export function useDemoWallet() {
     return true
   }
 
-  // Only the purchase and bridge touch the logged-in account. The isolated browser balance
-  // pays for inference and never gets signing authority over it.
+  // The browser can consume prepaid inference credits. It never holds tokens.
   const personalEth = accounts.find(a => a.id === 'personal')!.assets.find(a => a.symbol === 'ETH' && !a.network)!.amount
   const browser = session.chat
-  const readChat = () => chatStatus(browser, credits, personalEth, needsTwo(bridgeEntry(0, false)), Date.now())
+  const readChat = () => chatStatus(browser, credits, personalEth, privatePolicy && threshold <= chatPlan.topUp, Date.now(), baseUSDC)
   const chat = readChat()
   const [, refreshChat] = useState(0)
   useEffect(() => {
@@ -317,15 +336,11 @@ export function useDemoWallet() {
 
   function bridgeChat() {
     if (readChat().stage !== 'bridge' || chat.bridgeError) return
-    setSession({ ...session, activity: [bridgeEntry(Date.now(), privatePolicy), ...activity],
-      chat: { ...browser, usdc: chatPlan.topUp, gasUsd: chatPlan.gasReserve } })
+    setSession({ ...session, activity: [...bridgeEntries(Date.now(), privatePolicy, chat.bridgeUsd), ...activity] })
   }
 
   function fundChat() {
-    if (readChat().stage !== 'topup' || browser.gasUsd < chatPlan.baseFee) return
-    setSession({ ...session, credits: credits + chatPlan.topUp,
-      chat: { ...browser, funded: true, usdc: browser.usdc - chatPlan.topUp,
-        gasUsd: browser.gasUsd - chatPlan.baseFee } })
+    if (readChat().stage === 'topup' && !chat.bridgeError) topUp(chatPlan.topUp)
   }
 
   function sendChat() {
@@ -334,7 +349,7 @@ export function useDemoWallet() {
       refreshChat(x => x + 1)
       return false
     }
-    setSession({ ...session, credits: Number((credits - chatPlan.messageCost).toFixed(2)),
+    setLogin({ ...login, credits: Number((credits - chatPlan.messageCost).toFixed(2)),
       chat: { ...browser, messages: current.messages + 1, usageDay: current.usageDay } })
     return true
   }
@@ -345,7 +360,7 @@ export function useDemoWallet() {
     if (needsTwo(tx)) {
       return propose(tx, 'sponsor')
     }
-    setSession({ ...session, credits: credits + amount,
+    setSession({ ...session, chat: { ...browser, funded: true }, credits: credits + amount,
       activity: [{ ...tx, fee: payerFor(tx, 'sponsor'), time: Date.now() }, ...activity] })
     return true
   }
@@ -358,8 +373,8 @@ export function useDemoWallet() {
     setLinked: (linked: boolean) => updatePolicy({ linked }),
     setGuardians: (guardians: string[]) => updatePolicy({ guardians }),
     scope, accountId, accounts, combinedTotal, account, total: account.total, assets: account.assets,
-    selectAccount: (scope: Scope) => setSession(prev => ({ ...prev, scope })),
-    activity: visible, policy, feeSpent: feeSpendToday(), feesFor, payerFor, defaultPayer,
+    selectAccount: (scope: Scope) => setSession({ ...session, scope }),
+    simulation, exitSimulation, activity: entries, policy, feeSpent: feeSpendToday(), feesFor, payerFor, defaultPayer,
     setPolicy: (change: Partial<FeePolicy>) => setSession({ ...session, policy: { ...policy, ...change } }),
     setDefaultPayer: (id: AccountId, source: FeeSource) =>
       setSession({ ...session, preferences: { ...preferences, [id]: source } }),
@@ -367,8 +382,9 @@ export function useDemoWallet() {
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
     access, staged, stage, stageSwap, stagedError, signStaged, rejectStaged, spentToday,
     chat, buyChatEth, authorizeChat, revokeChat, bridgeChat, fundChat, sendChat,
-    confirm, credits, baseUSDC, topUp, sessionError, sessionFee, runSession,
+    confirm, credits, baseUSDC, loginUSDC, topUp, sessionError, sessionFee, runSession,
     logout: () => {
+      if (simulation) return exitSimulation()
       access.reset()
       try {
         sessionStorage.removeItem(storageKey)

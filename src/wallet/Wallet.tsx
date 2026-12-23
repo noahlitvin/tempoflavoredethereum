@@ -7,7 +7,6 @@ import { units, usd, type Asset, type FeeSource, type Transfer } from './wallet-
 import type { useDemoWallet } from './useDemoWallet'
 import WalletChart from './WalletChart'
 import WalletSettings from './WalletSettings'
-import WalletProtocols from './WalletProtocols'
 import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
@@ -17,6 +16,8 @@ import { agents } from './useAgentAccess'
 import PrivateBalances from './PrivateBalances'
 import Subaccounts from './Subaccounts'
 import AccountOverview from './AccountOverview'
+import { SimulationOverview } from './SimulationOverview'
+import { SimulationAccess } from './SimulationAccess'
 import Holdings from './Holdings'
 import WalletActivity from './WalletActivity'
 import StagedActivity from './StagedActivity'
@@ -114,24 +115,24 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
       return announce('Added to Activity → Proposed')
     }
     setAction(undefined)
-    announce(labels[tx.kind] + ' ' + units(tx.amount) + ' ' + tx.symbol + ' in demo wallet')
+    announce(labels[tx.kind] + ' ' + units(tx.amount) + ' ' + tx.symbol + (simulation ? ' in simulation' : ' in demo wallet'))
   }
 
   const value = (a: Asset) => a.price * a.amount
   const assets = [...demo.assets].sort((a, b) => value(b) - value(a))
-  const { total } = demo
+  const { total, simulation } = demo
   const [hidden, hide] = useState(false)
   const title = view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
-  const personal = demo.accountId === 'personal'
+  const personal = !simulation && demo.accountId === 'personal'
   const meridian = demo.scope === 'meridian'
   const all = demo.scope === 'all'
   const accountAddress = demo.account.address
   const fundBase = view === 'assets' && params.get('fund') === 'base'
   const fundChat = view === 'home' && params.get('chat') === '1'
   useEffect(() => {
-    if ((fundBase || fundChat) && !personal) demo.selectAccount('personal')
-  }, [fundBase, fundChat, personal])
+    if (!simulation && (fundBase || fundChat) && !personal) demo.selectAccount('personal')
+  }, [fundBase, fundChat, personal, simulation])
   const available = agents.filter(agent => !demo.access.active.has(agent.name))
   const history = params.has('history')
   const staged = params.has('proposed') || params.has('staged')
@@ -167,15 +168,18 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           <>
             <button onClick={() => setAction({ kind: 'Send' })}><ArrowUpRight />Send</button>
             <button onClick={() => setAction({ kind: 'Swap' })}><ArrowRightLeft />Swap</button>
-            <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>
+            {simulation
+              ? <button className="wallet-primary" onClick={() => setAction({ kind: 'Receive' })}><Plus />Add test funds</button>
+              : <button className={view === 'keys' ? 'wallet-add' : 'wallet-add wallet-primary'} popoverTarget="wallet-funding"><Plus />Add funds</button>}
           </>
         )}
       </header>
+      {simulation && view === 'activity' && <p className="simulation-note">Recent mainnet transfers for supported tokens. Simulated changes are labeled separately.</p>}
       {view === 'activity' && (
         <>
           <div className="wallet-app-tabs" role="group" aria-label="Activity views">
             <button aria-pressed={!staged} onClick={() => setParams({}, { replace: true })}>History</button>
-            <button aria-pressed={staged} aria-description={demo.staged.length + ' awaiting signature'}
+            <button aria-pressed={staged} aria-description={demo.staged.length + (simulation ? ' simulations' : ' awaiting signature')}
               onClick={() => setParams({ proposed: '1' }, { replace: true })}>
               Proposed
               {demo.staged.length > 0 && <span className="staged-count" aria-hidden="true">{demo.staged.length}</span>}
@@ -186,10 +190,14 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
             : <WalletActivity entries={demo.activity} changes={personal ? demo.access.changes : []} />}
         </>
       )}
-      {view === 'collectibles' && (personal ? <Collectibles /> : <Subaccounts demo={demo} hidden={hidden} />)}
-      {view === 'settings' && <WalletSettings demo={demo} showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
-      {view === 'protocols' && <WalletProtocols />}
-      {view === 'keys' && (
+      {view === 'collectibles' && !simulation && (personal ? <Collectibles /> : <Subaccounts demo={demo} hidden={hidden} />)}
+      {view === 'settings' && simulation && <SimulationOverview account={simulation} />}
+      {view === 'settings' && !simulation && <WalletSettings demo={demo} showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
+      {view === 'keys' && simulation && <>
+        <p className="simulation-note">Public token permissions for {simulation.name}. Private keys and signing policies aren’t available in simulation.</p>
+        <SimulationAccess address={simulation.address} view="keys" />
+      </>}
+      {view === 'keys' && !simulation && (
         <>
           <div className="wallet-app-tabs" role="group" aria-label="App connections">
             <button aria-pressed={!history} onClick={showActive}>Active</button>
@@ -209,7 +217,8 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
         <>
           {!meridian && <Holdings {...holdingsProps} personal={personal} showUnverified={personal && demo.showUnverified} />}
           {personal && <PrivateBalances demo={demo} hidden={hidden} />}
-          <Subaccounts demo={demo} hidden={hidden} toggle={meridian ? holdingsProps.toggle : undefined} />
+          {simulation ? !hidden && <SimulationAccess address={simulation.address} view="assets" />
+            : <Subaccounts demo={demo} hidden={hidden} toggle={meridian ? holdingsProps.toggle : undefined} />}
           {personal && <Collectibles compact />}
         </>
       )}
@@ -221,12 +230,12 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           {personal && <ChatFunding demo={demo} open={fundChat} />}
           {meridian ? <Subaccounts demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <div className="portfolio-grid">
             {personal ? <AccountOverview demo={demo} hidden={hidden} toggle={holdingsProps.toggle} /> : <Holdings {...holdingsProps} home />}
-            <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : personal ? demo.personalTotal : total} all={personal} hidden={hidden} />
+            {simulation ? <SimulationOverview account={simulation} /> : <WalletChart entries={demo.activity} total={all ? demo.combinedTotal : personal ? demo.personalTotal : total} all={personal} hidden={hidden} />}
           </div>}
           {demo.activity.length > 0 && !hidden && <WalletActivity home entries={demo.activity} />}
         </>
       )}
-      {!meridian && <Funding demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
+      {!meridian && !simulation && <Funding demo={demo} openApplePay={fundBase && personal} home={view === 'home' && !total} receive={() => setReceiving({ symbol: 'ETH' })} confirm={confirm} />}
       {receiving && <Receive accountAddress={accountAddress} initialSymbol={receiving.symbol} initialNetwork={receiving.network} onClose={() => setReceiving(undefined)}
         onSimulate={(symbol, network) => {
           setReceiving(undefined)
@@ -241,7 +250,7 @@ export default function Wallet({ demo, view }: { demo: Demo; view: string }) {
           <dt>24h change</dt><dd><Change value={selected.change} /></dd>
         </dl>
         <ActionButtons start={kind => {
-          if (kind === 'Receive') setReceiving(selected)
+          if (kind === 'Receive' && !simulation) setReceiving(selected)
           else setAction({ kind, symbol: selected.symbol, network: selected.network })
           select(undefined)
         }} />

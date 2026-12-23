@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRightLeft, GalleryHorizontalEnd, ChevronRight, Mail, Se
 import { usePreviewToast } from './PreviewToast'
 import { useMedia } from './useMedia'
 import LoginDemo from './LoginDemo'
+import ExploreAccount from './wallet/ExploreAccount'
 import './login.css'
 
 type Provider = { request: unknown }
@@ -280,6 +281,7 @@ export default function Login() {
           <h1>Welcome to Ethereum</h1>
           <p>Choose or create an account.</p>
           <WalletPicker preview={preview} mobile={!desktop} />
+          <ExploreAccount />
           <Hosted preview={preview} mobile={!desktop} />
         </div>
       </div>

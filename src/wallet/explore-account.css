@@ -1,0 +1,42 @@
+.explore-account {
+  height: 36px;
+  width: 100%;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.explore-account svg { color: var(--muted); stroke-width: 1.65 }
+.explore-account:hover { background: var(--surface-hover) }
+.explore-dialog .icon { margin-left: auto }
+.explore-dialog p { margin: 4px; color: var(--muted); line-height: 1.5 }
+.explore-dialog .wa-field input { font-size: 16px; width: 100%; min-width: 0 }
+.explore-dialog .wa-error { overflow-wrap: anywhere }
+.simulation-info header, .simulation-info dl > div, .simulation-info dd, .simulation-info button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.simulation-info header, .simulation-info dl > div { justify-content: space-between }
+.simulation-info h2 { overflow-wrap: anywhere }
+.simulation-info header a { flex: none }
+.simulation-info dl { margin: 18px 0 }
+.simulation-info dl > div { padding: 11px 0; border-bottom: 1px solid #ffffff0f }
+.simulation-info dd { margin: 0; text-align: right }
+.simulation-info dd a { color: var(--text) }
+.simulation-info dt, .simulation-info p, .simulation-note { color: var(--muted); font-size: 13px; line-height: 1.5 }
+.simulation-info button:not(.copy) {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 13px;
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.simulation-info p:last-child { margin-bottom: 0 }
+.simulation-note { margin: 16px 0 }

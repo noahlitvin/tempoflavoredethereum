@@ -21,7 +21,7 @@ export function valid(method: string, params: unknown[]) {
       typeof call.to === 'string' &&
       address.test(call.to) &&
       typeof call.data === 'string' &&
-      /^0x(06fdde03|95d89b41|313ce567|18160ddd|70a08231[0-9a-f]{64})$/i.test(call.data)
+      /^0x(06fdde03|95d89b41|313ce567|18160ddd|dd62ed3e(?:0{24}[0-9a-f]{40}){2}|(?:70a08231|0178b8bf|3b3b57de)[0-9a-f]{64})$/i.test(call.data)
     )
   }
   if (typeof a !== 'string') return false

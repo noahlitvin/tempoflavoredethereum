@@ -18,9 +18,9 @@ export function otherAccounts(time: number): Entry[] {
   ]
 }
 
-export function holdings(id: AccountId, activity: Entry[]): Asset[] {
-  return walletTokens.map(asset => {
-    let amount = 0
+export function holdings(id: AccountId, activity: Entry[], initial?: Asset[]): Asset[] {
+  return (initial ?? walletTokens).map(asset => {
+    let amount = 'amount' in asset ? Number(asset.amount) : 0
     for (const tx of activity) {
       if (tx.network !== asset.network) continue
       if (owner(tx) === id) {
@@ -54,10 +54,12 @@ export function feeOptions(tx: Transfer, accounts: Account[], policy: FeePolicy,
   const baseCost = tx.network ? 0.01 : tx.kind === 'Swap' ? 0.12 : 0.04
   const assets = accounts.find(a => a.id === payer)?.assets
   for (const symbol of ['ETH', 'USDC'] as const) {
+    const asset = assets?.find(a => a.symbol === symbol && a.network === tx.network)
+    if (!asset) continue
     const cost = symbol === 'USDC' ? Math.ceil(baseCost * 110) / 100 : baseCost
     if (automated && spent + cost > policy.limit + 1e-10) continue
-    const amount = symbol === 'USDC' ? cost : Number((cost / tokens[0].price).toFixed(8))
-    const available = assets?.find(a => a.symbol === symbol && a.network === tx.network)?.amount ?? 0
+    const amount = symbol === 'USDC' ? cost : Number((cost / asset.price).toFixed(8))
+    const available = asset.amount
     const principal = tx.symbol === symbol ? tx.amount : 0
     if (available + 1e-10 < principal + amount) continue
     result.push({ source: symbol === 'ETH' ? 'eth' : 'usdc', payer, symbol, cost, amount })

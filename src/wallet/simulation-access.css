@@ -1,0 +1,42 @@
+.simulation-access header, .simulation-access th span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.simulation-access header { justify-content: space-between; margin-bottom: 5px }
+.simulation-access header button {
+  background: var(--surface-hover);
+  color: var(--text);
+  font-size: 12px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 7px;
+}
+.simulation-access p { color: var(--muted); margin: 20px 0 0 }
+.simulation-access table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 16px;
+}
+.simulation-access :is(th, td) {
+  font-weight: 400;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  line-height: 1.4;
+  padding: 10px 0 10px 8px;
+}
+.simulation-access th:first-child { width: 28%; text-align: left; padding-left: 0 }
+.simulation-access thead th { font-size: 12px; color: var(--muted) }
+.simulation-access tbody th { font-size: inherit; color: var(--text) }
+.simulation-access tbody tr { border-top: 1px solid var(--border) }
+.simulation-access tbody td { box-shadow: none }
+.simulation-access tbody tr:last-child > * { padding-bottom: 0 }
+.simulation-access img[src="/brand/eth.svg"] { background: #2b2e44; padding: 3px }
+@media (max-width: 480px) {
+  .simulation-access :is(th, td) { font-size: 13px }
+  .simulation-access th span { gap: 5px }
+  .simulation-access th:first-child { width: 74px }
+}

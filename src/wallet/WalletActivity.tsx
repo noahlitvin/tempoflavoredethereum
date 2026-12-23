@@ -78,7 +78,7 @@ function exportActivity(rows: Activity[]) {
     'Time (UTC)': new Date(tx.time).toISOString(),
     Type: labels[tx.kind],
     'From/to': party(tx),
-    Account: accountInfo[owner(tx)].name,
+    Account: tx.simulatedName ?? accountInfo[owner(tx)].name,
     'Network fee': tx.fee ? feeLabel(tx.fee) : '',
     Network: tx.network ?? 'Ethereum Mainnet',
     App: tx.kind === 'Receive' ? '' : tx.app ?? '',
@@ -86,7 +86,7 @@ function exportActivity(rows: Activity[]) {
     Token: tx.symbol,
     'Swap output': tx.kind === 'Swap' ? tx.toAmount : '',
     'Output token': tx.kind === 'Swap' ? tx.toSymbol : '',
-    Status: 'Simulated',
+    Status: tx.onchain ? 'Onchain' : 'Simulated',
   })), 'wallet-activity')
 }
 
@@ -105,7 +105,7 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
         <dl>
           {tx.kind !== 'Receive' && tx.app && <><dt>Prepared by</dt><dd>{tx.app}</dd></>}
           {tx.privateApproval && <><dt>Authorization</dt><dd>Private proof <Draft topic="approval" /></dd></>}
-          <dt>Account</dt><dd>{accountInfo[owner(tx)].name}</dd>
+          <dt>Account</dt><dd>{tx.simulatedName ?? accountInfo[owner(tx)].name}</dd>
           {tx.fee && <><dt>Network fee</dt><dd>{feeLabel(tx.fee)}</dd></>}
           <dt>Amount</dt><dd>{units(tx.amount)} {tx.symbol}</dd>
           <dt>Network</dt><dd>{tx.network ?? 'Ethereum Mainnet'}</dd>
@@ -113,7 +113,7 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
             ? <><dt>Received</dt><dd>{units(tx.toAmount)} {tx.toSymbol}</dd></>
             : <><dt>{tx.kind === 'Send' ? 'To' : 'From'}</dt><dd>{party(tx)}</dd></>}
           <dt>Date</dt><dd>{new Date(tx.time).toLocaleString()}</dd>
-          <dt>Status</dt><dd>Simulated</dd>
+          <dt>Status</dt><dd>{tx.onchain ? 'Onchain' : 'Simulated'}</dd>
         </dl>
       </div>
     </dialog>
@@ -132,7 +132,7 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
       <td>
         <button className="wallet-tx-description" aria-haspopup="dialog">
           <i><Icon /></i>
-          {labels[tx.kind]} {tx.symbol}{tx.kind === 'Swap' && ' → ' + tx.toSymbol}
+          {tx.simulatedName && !tx.onchain && 'Simulated · '}{labels[tx.kind]} {tx.symbol}{tx.kind === 'Swap' && ' → ' + tx.toSymbol}
         </button>
       </td>
       <td>

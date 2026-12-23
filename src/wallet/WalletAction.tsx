@@ -5,7 +5,7 @@ import { Copy } from '../shared'
 import TokenIcon from './TokenIcon'
 import FeeReview from './FeeReview'
 import type { Demo } from './AccountMark'
-import { accountName, type FeeSource, units, usd, type Asset, type Transfer } from './wallet-data'
+import { type FeeSource, units, usd, type Asset, type Transfer } from './wallet-data'
 import './wallet-action.css'
 
 type Props = {
@@ -25,10 +25,10 @@ function editableAmount(amount: number) {
   return units(amount).replaceAll(',', '')
 }
 
-function recipientError(value: string, accountAddress: string, personal: boolean) {
+function recipientError(value: string, accountAddress: string, name: string) {
   if (!/^0x[\da-f]{40}$/i.test(value) && !/^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+eth$/i.test(value))
     return 'Enter an Ethereum address or .eth name.'
-  if (/^0x0{40}$/i.test(value) || [personal ? accountName : '', accountAddress].some(s => s.toLowerCase() === value.toLowerCase()))
+  if (/^0x0{40}$/i.test(value) || [name, accountAddress].some(s => s.toLowerCase() === value.toLowerCase()))
     return 'Choose a different recipient.'
 }
 
@@ -72,7 +72,7 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
   const receive = action === 'Receive'
   const to = assets.find(a => a.symbol === target) ?? assets.find(a => a.symbol !== asset.symbol)
   const dest = recipient.trim()
-  const invalidRecipient = action === 'Send' && recipientError(dest, accountAddress, demo.accountId === 'personal')
+  const invalidRecipient = action === 'Send' && recipientError(dest, accountAddress, demo.account.name)
   const amount = Number(raw)
   const value = amount * asset.price
   const precision = decimals(asset.symbol)
@@ -143,13 +143,13 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
             </button>
           )}
           <h2 id="wa-title">{review ? 'Review' : action}</h2>
-          <span>{demo.account.name} · Demo</span>
+          <span>{demo.account.name} · {demo.simulation ? 'Simulation' : 'Demo'}</span>
           <button type="button" className="icon" aria-label="Close" onClick={() => dialog.current?.close()}>
             <X />
           </button>
         </header>
         <div className="wa-network">Network
-          {review ? <span>{network ?? 'Ethereum Mainnet'}</span> :
+          {review || demo.simulation ? <span>{network ?? 'Ethereum Mainnet'}</span> :
             <select aria-label="Network" value={network ?? 'Ethereum'} onChange={event => {
               setNetwork(event.target.value === 'Base' ? 'Base' : undefined)
               setSymbol('ETH')

@@ -43,7 +43,7 @@ export const tokens: Omit<Asset, 'amount'>[] = [
   { symbol: 'UNI', name: 'Uniswap', price: 8.27, change: 3.42, icon: '/brand/tokens/UNI.png' },
 ]
 
-export type Entry = Transfer & { time: number; automated?: boolean; from?: string }
+export type Entry = Transfer & { time: number; onchain?: boolean; simulatedName?: string; automated?: boolean; from?: string }
 
 export function sampleUSDC(time: number): Entry[] {
   return [

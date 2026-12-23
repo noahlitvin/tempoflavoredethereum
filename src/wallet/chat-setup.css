@@ -51,6 +51,9 @@
   .setup-line { gap: 8px; font-size: 14px }
   .setup-line small { font-size: 11px }
 }
+@media (max-width: 360px) {
+  .chat-setup header span span { display: none }
+}
 @media (prefers-reduced-motion: no-preference) {
   .chat-setup .wa-submit svg { animation: setup-spin .9s linear infinite }
 }

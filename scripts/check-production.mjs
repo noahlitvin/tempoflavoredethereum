@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { checkSimulation } from './check-simulation.mjs'
 import { cards } from '../src/social.ts'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true } })
@@ -49,6 +50,7 @@ try {
   await page.getByRole('button', { name: 'Continue with email' }).click()
   await page.locator('.preview-toast > div').waitFor()
   assert.equal(page.url(), origin + '/login')
+  await checkSimulation(page, origin)
   await page.goto(origin + '/terminal')
   await page.getByRole('heading', { name: 'Wallet balance' }).waitFor()
   await page.locator('.wallet-sidebar').getByRole('link', { name: 'Activity', exact: true }).click()
@@ -145,10 +147,10 @@ try {
       assert.equal(await checkout.getAttribute('target'), '_blank')
       assert.equal(await handoff.locator('iframe').count(), 0)
       await clickButton('Simulate a deposit')
-      await page.getByLabel('Amount in USD', { exact: true }).fill('5')
-      await clickButton('Simulate adding $5.00')
+      await page.getByLabel('Amount in USD', { exact: true }).fill('3')
+      await clickButton('Simulate adding $3.00')
       await page.locator('.wallet-deposit').waitFor({ state: 'hidden' })
-      assert.equal(await walletTotal(), initial + 5)
+      assert.equal(await walletTotal(), initial + 3)
     } else if (name === 'Protocols') {
       assert.equal(await page.getByText('AI agents', { exact: true }).count(), 0)
       const group = label => page.locator('.wallet-protocol-directory section')
@@ -166,6 +168,9 @@ try {
       await page.waitForURL(chatURL)
       await page.reload()
       await page.locator('main').getByText('Use the app', { exact: true }).waitFor()
+      await clickButton('Open CoW Swap')
+      await page.getByRole('dialog', { name: 'Leaving Terminal' }).waitFor()
+      await clickButton('Cancel')
       await clickButton('Enable chat')
       await clickButton('Close')
       await page.goto(origin + '/terminal')
@@ -241,7 +246,7 @@ try {
       await clickButton('Preview a swap')
       await clickButton('New chat')
       await log.waitFor({ state: 'hidden' })
-      await page.locator('.chat-toolbar').getByRole('link', { name: 'Protocols', exact: true }).click()
+      await page.getByRole('link', { name: 'CoW Swap', exact: true }).click()
       await page.waitForURL(origin + '/terminal/protocols')
 
       const llamaURL = 'https://swap.defillama.com/?chain=ethereum'
@@ -381,6 +386,13 @@ try {
   const credits = page.getByRole('dialog', { name: 'Venice credits' })
   const topUp = credits.getByLabel('Top-up in USDC')
   const available = async () => Number((await credits.locator('dd').filter({ hasText: / USDC$/ }).innerText()).split(' ')[0])
+  assert.equal(await available(), 0)
+  await credits.getByRole('link', { name: 'Add USDC on Base' }).click()
+  await page.getByLabel('Amount in USD').fill('5')
+  await clickButton('Simulate adding $5.00')
+  await page.waitForURL(origin + '/terminal/assets')
+  await page.goto(chat)
+  await clickButton('Venice credits')
   const startingUSDC = await available()
   await topUp.fill('1')
   await credits.getByText('Sponsored', { exact: true }).waitFor()
@@ -403,7 +415,7 @@ try {
   assert.equal(await available(), startingUSDC)
   await credits.getByText('$10.96', { exact: true }).waitFor()
   await clickButton('Close')
-  // A one-off override must leave the default and the other account’s funds intact.
+  // A one-off override must leave the default intact.
   await page.goto(origin + '/terminal/settings')
   const preference = page.getByLabel('atlas.eth default payer')
   await preference.selectOption('eth')

@@ -91,6 +91,9 @@
   border-radius: 12px;
   overflow: hidden;
 }
+.wallet-select {
+  margin-bottom: 12px;
+}
 .wallet-select:has(.wallet-filter:focus-within) {
   border-color: var(--muted);
   box-shadow: 0 0 0 2px var(--surface-hover);
@@ -186,9 +189,9 @@
   color: var(--muted);
 }
 .login-hosted {
-  --hosted-gap: 36px;
+  --hosted-gap: 24px;
   margin-top: var(--hosted-gap);
-  padding-top: 24px;
+  padding-top: var(--hosted-gap);
   border-top: 1px solid var(--border);
 }
 .login-methods {
@@ -266,8 +269,9 @@
     display: none;
   }
   .login-hosted {
-    margin-top: calc(var(--hosted-gap) - 4px);
-    border-top-color: transparent;
+    margin-top: calc(var(--hosted-gap) + 12px);
+    padding-top: 0;
+    border: 0;
   }
   body:has(.preview-toast > div) .login-home {
     visibility: hidden;
@@ -308,11 +312,10 @@
     margin-bottom: 24px;
   }
   .login-hosted {
-    padding-top: 16px;
-    --hosted-gap: 26px;
+    --hosted-gap: 16px;
   }
 }
-@media (max-height: 680px) {
+@media (max-height: 696px), (max-width: 1023px) and (max-height: 720px) {
   .login-column {
     padding-block: 72px 48px;
   }
@@ -324,7 +327,7 @@
   }
 }
 
-@media (max-height: 624px) {
+@media (max-height: 664px) {
   .login-column {
     padding-block: 54px 48px;
   }
@@ -338,8 +341,7 @@
     height: 88px;
   }
   .login-hosted {
-    padding-top: 12px;
-    --hosted-gap: 20px;
+    --hosted-gap: 12px;
   }
   .wallet-list .wallet-row {
     padding-block: 4px;
@@ -349,6 +351,21 @@
   }
   .login-heading {
     margin-bottom: 4px;
+  }
+}
+
+@media (max-height: 604px) {
+  .login-form > p {
+    margin-bottom: 12px;
+  }
+  .wallet-select {
+    margin-bottom: 8px;
+  }
+  .wallet-list {
+    height: 80px;
+  }
+  .login-hosted {
+    margin-top: 12px;
   }
 }
 

@@ -1,7 +1,9 @@
-import type { ReactElement } from 'react'
+import { useLayoutEffect, useRef, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Globe, Ship } from 'lucide-react'
+import { ArrowUpLeft, ArrowUpRight, ChevronRight, Globe, Ship, X } from 'lucide-react'
 import { CowMark, EasMark, LlamaMark } from '../ServiceMarks'
+import { protocolSkills } from './protocol-skills'
+import { protocolSites } from './protocol-sites'
 import './wallet-protocols.css'
 
 export type Protocol = {
@@ -10,7 +12,7 @@ export type Protocol = {
   summary: string
 }
 
-const groups: Record<string, Protocol[]> = {
+export const groups: Record<string, Protocol[]> = {
   Swaps: [
     { name: 'CoW Swap', icon: <CowMark />, summary: 'Trade tokens through a batch auction.' },
     { name: 'LlamaSwap', icon: <LlamaMark />, summary: 'Compare swap quotes across aggregators.' },
@@ -55,22 +57,58 @@ export function ProtocolIcon({ icon }: Pick<Protocol, 'icon'>) {
   )
 }
 
-export default function WalletProtocols() {
+type Props = {
+  protocol?: Protocol
+  ask: (question: string) => void
+  launch: () => void
+  close?: () => void
+}
+
+export default function WalletProtocols({ protocol, ask, launch, close }: Props) {
+  const activeRow = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    activeRow.current?.scrollIntoView({ block: 'nearest' })
+  }, [protocol])
+
   return (
     <div className="wallet-protocols">
+      <header>
+        <h2>Protocols</h2>
+        {close && <button aria-label="Close protocols" onClick={close}><X size={19} /></button>}
+      </header>
       <div className="wallet-protocol-directory">
         {Object.entries(groups).map(([label, protocols]) => (
-          <section key={label} className="portfolio-panel">
+          <section key={label}>
             <h2>{label}</h2>
-            <div>
-              {protocols.map(protocol => (
-                <Link key={protocol.name} to={'/terminal/protocols/' + protocolSlug(protocol)}>
-                  <ProtocolIcon icon={protocol.icon} />
-                  {protocol.name}
-                  <ChevronRight size={15} />
-                </Link>
-              ))}
-            </div>
+            {protocols.map(item => {
+              const selected = item.name === protocol?.name
+              return (
+                <div key={item.name} ref={selected ? activeRow : undefined} className="protocol-row">
+                  <Link to={selected ? '/terminal/protocols' : '/terminal/protocols/' + protocolSlug(item)}
+                    aria-expanded={selected}>
+                    <ProtocolIcon icon={item.icon} />
+                    {item.name}
+                    <ChevronRight size={15} />
+                  </Link>
+                  {selected && (
+                    <div className="protocol-details">
+                      <p>{item.summary}</p>
+                      {protocolSkills[item.name].examples.map(example => (
+                        <button key={example.question} onClick={() => ask(example.question)}
+                          data-tooltip={example.question}>
+                          <ArrowUpLeft size={14} />{example.label}
+                        </button>
+                      ))}
+                      {protocolSites[item.name] && (
+                        <button className="protocol-launch" onClick={launch} aria-haspopup="dialog">
+                          Open {item.name}<ArrowUpRight size={14} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </section>
         ))}
       </div>
