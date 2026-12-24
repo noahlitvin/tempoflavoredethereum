@@ -5,8 +5,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/live?path=:path*" },
-    { "source": "/terminal/:path*", "destination": "/index.html" },
-    { "source": "/wallet/:path*", "destination": "/index.html" },
+    { "source": "/terminal/:path*", "destination": "/terminal.html" },
+    { "source": "/wallet/:path*", "destination": "/terminal.html" },
     { "source": "/markets", "destination": "/protocols.html" },
     { "source": "/:page(blocks|activity|tokens|protocols|login)", "destination": "/:page.html" },
     { "source": "/:page(address|block|tx|token)/:id", "destination": "/:page.html" }

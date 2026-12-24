@@ -51,7 +51,50 @@ function homeCard(headline) {
   <h1>${headline}</h1>`
 }
 
+async function terminalCard(title) {
+  // Use the checked-in demo dashboard so account data and dates stay deterministic.
+  const screen = (await readFile('docs/screenshots/wallet.png')).toString('base64')
+  return `<!doctype html><meta charset="utf-8">
+  <style>
+    ${inter}
+    body {
+      margin:0; overflow:hidden; font-family:Inter; color:#17142a; height:100vh;
+      background:
+        radial-gradient(ellipse 38% 61% at 1% -7%, #fff1bd, #ffc9c5 38%, transparent 87%),
+        radial-gradient(ellipse 58% 48% at 79% -5%, #c2fffa, transparent 79%),
+        radial-gradient(ellipse 35% 69% at 0% 100%, #b6fff1, #86cffe 43%, transparent 95%),
+        radial-gradient(ellipse 43% 81% at 100% 92%, #ffe8bb, #ffb5d4 45%, transparent 90%),
+        linear-gradient(133deg, #a087ff, #d6c5ff 38%, #95acff 72%, #7858db);
+    }
+    body::before, body::after {
+      content:''; position:absolute; width:820px; height:700px; border-radius:48%;
+      border:2px solid #ffffff87; filter:blur(1.8px);
+      box-shadow:inset 0 6px 40px #fff8, 0 -10px 58px #ffffffa1, 0 16px 76px 14px #6651dc9c;
+    }
+    body::before { top:66px; left:76px; transform:rotate(-31deg) skewX(-15deg) }
+    body::after { right:-625px; top:85px; transform:rotate(20deg) skewX(22deg) }
+    h1 {
+      position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+      height:201px; margin:0; gap:20px; font-weight:550; font-size:75px; line-height:1;
+      letter-spacing:-.044em; word-spacing:.02em; font-feature-settings:'cv01','ss03';
+    }
+    h1 img { height:84px; filter:drop-shadow(0 3px 5px #5545ad24) }
+    main {
+      position:relative; z-index:1; width:1024px; margin:auto; overflow:hidden; background:#252529;
+      border-radius:20px; border:1px solid #19191b; outline:1px solid #ffffff8a;
+      box-shadow:0 8px 16px #33275638, 0 26px 66px -5px #1d165597;
+    }
+    main img { display:block; width:100% }
+    header { height:32px; display:flex; align-items:center; margin-left:14px }
+    header::before { content:''; width:10px; height:10px; background:#ff625c; border-radius:50%;
+      box-shadow:17px 0 #ffbf45, 34px 0 #35ca59 }
+  </style>
+  <h1><img src="data:image/svg+xml;base64,${diamond}" alt="">${title}</h1>
+  <main><header></header><img src="data:image/png;base64,${screen}" alt=""></main>`
+}
+
 function template(key, [title, description]) {
+  if (key === 'terminal') return terminalCard(title)
   if (key === 'home') return homeCard(description)
   return `<!doctype html><meta charset="utf-8">
   <style>
@@ -69,15 +112,18 @@ function template(key, [title, description]) {
   <footer><img src="data:image/svg+xml;base64,${diamond}">Ethereum</footer>`
 }
 
+const only = process.argv[2]
+if (only && !Object.hasOwn(cards, only)) throw new Error('Unknown card ' + only)
 await mkdir('public/og', { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, offline: true })
   for (const [key, copy] of Object.entries(cards)) {
-    await page.setContent(template(key, copy))
+    if (only && key !== only) continue
+    await page.setContent(await template(key, copy))
     await page.evaluate(async () => {
       await document.fonts.ready
-      await document.images[0].decode()
+      await Promise.all([...document.images].map(image => image.decode()))
       if (![...document.fonts].some((font) => font.status === 'loaded')) throw new Error('Font unavailable')
     })
     await page.screenshot({ path: `public/og/${key}.png` })

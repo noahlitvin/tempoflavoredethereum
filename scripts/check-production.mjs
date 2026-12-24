@@ -10,10 +10,19 @@ const request = (path, options) => fetch(origin + path, options)
 let browser
 try {
   const details = ['token', 'address', 'block', 'tx']
-  for (const card of [...Object.keys(cards), 'markets']) {
-    const path = card === 'home' ? '/' : '/' + card + (details.includes(card) ? '/123' : '')
+  const routes = Object.keys(cards).map(card => [
+    card === 'home' ? '/' : '/' + card + (details.includes(card) ? '/123' : ''),
+    card,
+  ])
+  routes.push(
+    ['/markets', 'protocols'],
+    ['/terminal/security', 'terminal'],
+    ['/wallet', 'terminal'],
+    ['/wallet/protocols/cowswap', 'terminal'],
+  )
+  for (const [path, card] of routes) {
     const html = await (await request(path)).text()
-    assert.ok(html.includes('/og/' + (card === 'markets' ? 'protocols' : card) + '.png'), path)
+    assert.ok(html.includes('/og/' + card + '.png'), path)
     assert.ok(!html.includes('.ts.net:'), path)
   }
   const snapshot = await request('/data/manifest.json')
@@ -88,6 +97,7 @@ try {
   await page.getByRole('link', { name: 'Continue with email' }).click()
   await page.waitForURL(origin + '/terminal')
   await page.getByRole('heading', { name: 'Wallet balance' }).waitFor()
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), origin + '/og/terminal.png')
   assert.equal(await page.locator('.preview-toast > div').count(), 0)
   await page.goBack()
   await page.waitForURL(origin + '/login')

@@ -9,25 +9,30 @@ export const cards = {
   address: ['Address', 'Explore balances and activity on Ethereum'],
   token: ['Token', 'View token details and transfers on Ethereum'],
   login: ['Log in', 'Choose or create an account'],
+  terminal: [
+    'Ethereum Terminal',
+    'A design concept for managing Ethereum accounts, assets and activity',
+    'Ethereum Terminal with a dark dashboard over a luminous gradient',
+  ],
 } as const
 
-function cardFor(pathname: string): keyof typeof cards {
+export function cardFor(pathname: string): keyof typeof cards {
   const section = pathname.split('/')[1]
   if (section === 'markets') return 'protocols'
+  if (section === 'wallet') return 'terminal'
   return Object.hasOwn(cards, section) ? (section as keyof typeof cards) : 'home'
 }
 
 export function socialTags(url: URL) {
   const card = cardFor(url.pathname)
-  const [heading, description] = cards[card]
+  const [heading, description, alt = heading + ' — ' + description] = cards[card]
   const image = new URL('/og/' + card + '.png', url.origin).href
-  const alt = heading + ' — ' + description
   const metadata = {
     'og:type': 'website',
     'og:site_name': 'Ethereum',
     'og:title': 'Ethereum',
     'og:description': description,
-    'og:url': url.origin + url.pathname,
+    'og:url': url.origin + (card === 'terminal' ? '/terminal' : url.pathname),
     'og:image': image,
     'og:image:type': 'image/png',
     'og:image:width': '1200',

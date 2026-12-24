@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { cards, socialTags } from './src/social.ts'
+import { cardFor, cards, socialTags } from './src/social.ts'
 import { defineConfig, loadEnv, type Connect } from 'vite'
 import react from '@vitejs/plugin-react'
 import serve from './api/live.ts'
@@ -56,10 +56,8 @@ export default defineConfig({
           const url = new URL(req.url || '/', 'http://localhost')
           if (url.pathname.startsWith('/data/'))
             res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate')
-          const section = url.pathname.split('/')[1]
-          const page = section === 'markets' ? 'protocols' : section
-          if (page !== 'home' && Object.hasOwn(cards, page))
-            req.url = '/' + page + '.html' + url.search
+          const page = cardFor(url.pathname)
+          if (page !== 'home') req.url = '/' + page + '.html' + url.search
           next()
         })
       },
