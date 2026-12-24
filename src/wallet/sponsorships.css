@@ -8,7 +8,7 @@
   line-height: 20px;
 }
 .sponsorships:focus { outline: none }
-.wallet-settings .sponsorships > h2 { margin: 0 }
+.wallet-network-fees .sponsorships > h2 { margin: 0 }
 .sponsor-overview,
 .sponsor-grant,
 .sponsor-fee {

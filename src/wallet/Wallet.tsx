@@ -11,6 +11,7 @@ import WalletChart from './WalletChart'
 import ProtocolChat from './ProtocolChat'
 import type { Protocol } from './WalletProtocols'
 import WalletSettings from './WalletSettings'
+import NetworkFees from './NetworkFees'
 import Funding, { ChatFunding } from './Funding'
 import WalletAction from './WalletAction'
 import './wallet.css'
@@ -129,7 +130,10 @@ export default function Wallet({ demo, view, protocol, quickActions }: {
   const accountAddress = demo.account.address
   const shortAddress = shortAccount(accountAddress)
   const identity = demo.accountId === 'personal' ? demo.account.name : shortAddress
-  const title = view === 'home' ? identity : view === 'collectibles' ? 'Assets' : view[0].toUpperCase() + view.slice(1)
+  const title = view === 'home' ? identity
+    : view === 'collectibles' ? 'Assets'
+    : view === 'network-fees' ? 'Network fees'
+    : view[0].toUpperCase() + view.slice(1)
   const [params, setParams] = useSearchParams()
   const personal = !simulation && demo.accountId === 'personal'
   const globalView = view === 'security' && !simulation
@@ -207,7 +211,8 @@ export default function Wallet({ demo, view, protocol, quickActions }: {
       )}
       {view === 'collectibles' && !simulation && (personal ? <Collectibles /> : <Subaccounts demo={demo} hidden={hidden} />)}
       {view === 'settings' && simulation && <SimulationOverview account={simulation} />}
-      {view === 'settings' && !simulation && <WalletSettings demo={demo} showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
+      {view === 'settings' && !simulation && <WalletSettings showUnverified={demo.showUnverified} onChange={demo.setShowUnverified} />}
+      {view === 'network-fees' && <NetworkFees demo={demo} />}
       {view === 'security' && simulation && <>
         <p className="simulation-note">Public token permissions for {simulation.name}. Private keys and signing policies aren’t available in simulation.</p>
         <SimulationAccess address={simulation.address} view="security" />

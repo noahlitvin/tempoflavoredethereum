@@ -339,12 +339,13 @@ try {
   await checkDashboardTitle('atlas.eth')
   const chatControls = page.locator('.chat-controls')
   const modelButton = chatControls.locator('form .chat-model')
-  const sponsorshipsPath = '/terminal/settings?sponsorships=1'
+  const feesPath = '/terminal/network-fees'
+  const networkFees = page.locator('.wallet-network-fees')
   assert.equal(await walletNav.getByRole('link', { name: 'Sponsorships', exact: true }).count(), 0)
-  for (const name of ['Assets', 'Protocols', 'Security', 'Settings']) {
+  for (const name of ['Assets', 'Protocols', 'Security', 'Settings', 'Network fees']) {
     await walletNav.getByRole('link', { name, exact: true }).click()
     await page.getByRole('heading', { name, exact: true }).waitFor()
-    assert.equal(page.url(), origin + '/terminal/' + name.toLowerCase())
+    assert.equal(page.url(), origin + '/terminal/' + name.toLowerCase().replaceAll(' ', '-'))
     await checkHeaderActions(name === 'Protocols' ? '.chat-thread .chat-toolbar' : '.wallet-overview')
     if (name === 'Assets') {
       await page.getByRole('heading', { name: 'Tokens', exact: true }).waitFor()
@@ -823,7 +824,7 @@ try {
       assert.equal(await empty.getByRole('link', { name: 'Terminal Chat' }).getAttribute('href'), '/terminal/protocols')
       assert.equal(await empty.getByRole('link', { name: 'connected apps' }).getAttribute('href'), '/terminal/security')
       page.off('request', checkLocalRequest)
-    } else {
+    } else if (name === 'Settings') {
       assert.equal(await page.locator('.design-preview').evaluate(el => getComputedStyle(el).position), 'fixed')
       const settings = page.locator('.wallet-settings')
       await settings.getByRole('heading', { name: 'Preferences' }).waitFor()
@@ -847,7 +848,9 @@ try {
       const base = networks.getByRole('form', { name: 'Base' })
       assert.equal(await networks.getByRole('form').count(), 4)
       assert.equal(await settings.getByText('ENS name').count(), 0)
-      assert.equal(await settings.locator('#sponsorships').count(), 0)
+      assert.equal(await settings.getByRole('group', { name: 'Settings views' }).count(), 0)
+      assert.equal(await page.getByLabel('atlas.eth Payment method').count(), 0)
+      assert.equal(await sponsorships.count(), 0)
       await ethereum.getByRole('textbox').fill('https://example.org')
       await ethereum.getByRole('button', { name: 'Save' }).click()
       await page.reload()
@@ -856,10 +859,11 @@ try {
       assert.equal(await base.getByRole('textbox').inputValue(), 'https://mainnet.base.org')
       await ethereum.getByRole('button', { name: 'Use default' }).click()
       assert.equal(await ethereum.getByRole('textbox').inputValue(), 'https://ethereum-rpc.publicnode.com')
-      await settings.getByRole('group', { name: 'Settings views' }).getByRole('button', { name: 'Account' }).click()
-      await settings.getByRole('heading', { name: 'Network fees' }).waitFor()
-      assert.equal(await networks.count(), 0)
-      await settings.locator('#sponsorships').getByRole('heading', { name: 'Sponsorships', exact: true }).waitFor()
+    } else if (name === 'Network fees') {
+      await page.getByRole('heading', { level: 1, name, exact: true }).waitFor()
+      await networkFees.getByLabel('atlas.eth Payment method').waitFor()
+      assert.equal(await page.getByRole('region', { name: 'Network RPCs' }).count(), 0)
+      await networkFees.locator('#sponsorships').getByRole('heading', { name: 'Sponsorships', exact: true }).waitFor()
       assert.equal(await sponsorships.getByRole('group', { name: 'Compare sponsorship methods' }).count(), 0)
       const grant = sponsorships.getByRole('region', { name: 'Treasury Safe', exact: true })
       const charge = grant.getByRole('button', { name: 'Simulate $0.04 fee' })
@@ -878,10 +882,11 @@ try {
       assert.equal(await feeRows.count(), 2)
       assert.equal(await grant.locator('.sponsor-usage strong').innerText(), '$0.08')
       await sponsorships.getByText(/Sponsorship resumed/).waitFor()
-      await page.goto(origin + '/terminal/sponsorships')
-      await page.waitForURL(origin + sponsorshipsPath)
-      await sponsorships.waitFor()
-      await grant.getByRole('button', { name: 'Pause' }).waitFor()
+      for (const legacy of ['sponsorships', 'security?sponsorships=1', 'settings?sponsorships=1']) {
+        await page.goto(origin + '/terminal/' + legacy)
+        await page.waitForURL(origin + feesPath + '?sponsorships=1')
+        await grant.getByRole('button', { name: 'Pause' }).waitFor()
+      }
 
       await sponsorships.getByRole('button', { name: 'Add sponsorship' }).waitFor()
     }
@@ -940,12 +945,13 @@ try {
   await clickButton('Close')
   // A one-off override must leave the default intact.
   await page.goto(origin + '/terminal/settings?tab=account')
+  await page.waitForURL(origin + feesPath)
   const method = page.getByLabel('atlas.eth Payment method')
   const preference = page.getByLabel('atlas.eth Preferred token')
   assert.equal(await method.inputValue(), 'automatic')
   assert.equal(await preference.inputValue(), 'usdc')
   await method.selectOption('manual')
-  assert.doesNotMatch(await page.locator('.wallet-settings').innerText(), /Session keys|Daily fee limit/)
+  assert.doesNotMatch(await networkFees.innerText(), /Session keys|Daily fee limit/)
   await preference.selectOption('eth')
   await page.reload()
   assert.equal(await preference.inputValue(), 'eth')
@@ -988,7 +994,7 @@ try {
   await modelButton.click()
   await clickButton('Qwen 4 Max')
   await page.getByRole('button', { name: 'Venice credits' }).filter({ hasText: '$10.96 credits' }).waitFor()
-  console.log('All six Terminal pages loaded without live requests.')
+  console.log('All seven Terminal pages loaded without live requests.')
   assert.deepEqual(unexpected, [])
   const recent = await request('/api/recent')
   assert.equal(recent.status, 200)

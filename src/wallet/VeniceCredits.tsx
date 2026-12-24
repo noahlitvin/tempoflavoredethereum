@@ -15,7 +15,7 @@ export function VeniceFeeError({ demo }: { demo: Demo }) {
   return (
     <p className="fund-note" role="alert">
       Not enough {automatic ? 'USDC or ETH' : token.toUpperCase()} on Base to cover the network fee.{' '}
-      <Link to="/terminal/settings?tab=account" onClick={() => demo.selectAccount('personal')}>Review fee settings</Link>
+      <Link to="/terminal/network-fees" onClick={() => demo.selectAccount('personal')}>Review fee settings</Link>
     </p>
   )
 }

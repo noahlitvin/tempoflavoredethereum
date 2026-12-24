@@ -1,4 +1,4 @@
-.wallet-settings {
+.wallet-settings, .wallet-network-fees {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 36px;
@@ -6,7 +6,7 @@
   font-size: 14px;
   letter-spacing: normal;
 }
-.wallet-settings section > h2 {
+:is(.wallet-settings, .wallet-network-fees) section > h2 {
   margin: 0 0 16px;
   font-size: 18px;
   line-height: 24px;
@@ -110,20 +110,9 @@ dl.wallet-details > div {
   .wallet-switch { transition: background .16s }
   .wallet-switch::after { transition: transform .16s }
 }
-.settings-scope, .settings-scope > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.settings-scope {
-  justify-content: space-between;
-  margin-bottom: -10px;
-}
-.settings-scope > span { font-size: 13px; color: var(--muted) }
-.settings-scope .account-mark { width: 18px; height: 18px }
 @media (max-width: 640px) {
-  .wallet-settings { gap: 24px; margin-top: 22px }
-  .wallet-settings section > h2 { margin-bottom: 12px }
+  .wallet-settings, .wallet-network-fees { gap: 24px; margin-top: 22px }
+  :is(.wallet-settings, .wallet-network-fees) section > h2 { margin-bottom: 12px }
   dl.wallet-details > div { padding-block: 14px }
   dl.wallet-details > div:has(code, [aria-label="Appearance"]) {
     display: grid;
@@ -132,7 +121,7 @@ dl.wallet-details > div {
   .wallet-details dd .copy { margin-left: auto }
 }
 
-.wallet-settings .wallet-fee-note {
+.wallet-network-fees .wallet-fee-note {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
