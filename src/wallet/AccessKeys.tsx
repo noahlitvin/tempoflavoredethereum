@@ -15,7 +15,7 @@ import CurrentPolicy, { usePolicySelection } from './KeySigners'
 import ChangeLog from './ChangeLog'
 import TokenIcon from './TokenIcon'
 import { expiredKeys } from './expired-keys'
-import AccountImplementation, { ImplementationSection } from './AccountImplementation'
+import { ImplementationSection } from './AccountImplementation'
 import { useWalletAnchor } from './useWalletAnchor'
 import './access-keys.css'
 
@@ -383,7 +383,6 @@ export default function AccessKeys({ demo }: { demo: Demo }) {
             <dt>Account address</dt>
             <dd><code>{demo.account.address}</code><Copy value={demo.account.address} /></dd>
           </div>
-          <AccountImplementation demo={demo} />
         </dl>
       </section>
       <Keys demo={demo} />

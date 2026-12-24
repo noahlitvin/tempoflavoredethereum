@@ -61,21 +61,13 @@ dl.wallet-details > div {
 }
 .security-account dt { color: var(--muted); font-size: 13px; font-weight: 450 }
 .security-account dd { color: var(--text); max-width: 100%; min-height: 30px }
-.security-account code, .security-account .implementation-open { font-size: 17px }
-.security-account .implementation-open { padding-block: 4px }
+.security-account code { font-size: 17px }
 @container security-account (width < 640px) {
-  .security-account .wallet-details { padding-inline: 0 }
-  .security-account .wallet-details > div { padding-inline: 16px }
-  .security-account .implementation-row { border-block-start: 1px solid var(--border) }
+  .security-account .wallet-details { padding-inline: 16px }
 }
 @container security-account (min-width: 640px) {
-  .security-account .wallet-details {
-    display: grid;
-    grid-template-columns: clamp(56.5%, 504px, 65%) minmax(0, 1fr);
-    padding: 0;
-  }
-  .security-account .wallet-details > div { padding: 15px clamp(16px, 2cqi, 22px) }
-  .security-account .implementation-row { border-inline-start: 1px solid var(--border) }
+  .security-account .wallet-details { padding: 15px clamp(16px, 2cqi, 22px) }
+  .security-account .wallet-details > div { padding: 0 }
   .security-account code { font-size: min(2.15cqi, 17px) }
 }
 .wallet-settings [aria-label="Appearance"] button[aria-pressed=true] {

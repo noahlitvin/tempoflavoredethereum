@@ -37,7 +37,7 @@ function Details({ account, hidden, demo, home }: Props & { account: Account }) 
         <dd><code>{shortAccount(address)}</code><Copy value={address} /></dd>
       </div>
       <div><dt>{id === 'treasury' ? 'Owners' : 'Owner'}</dt><dd>{owner}</dd></div>
-      {id === 'meridian' && !home && <AccountImplementation demo={demo} account={account} compact />}
+      {id === 'meridian' && !home && <AccountImplementation demo={demo} account={account} />}
       {!home && <AccountPolicy account={account} demo={demo} />}
       {id === 'treasury' && <div><dt>Approval threshold</dt><dd>2 of 3</dd></div>}
       {id === 'meridian' && <>

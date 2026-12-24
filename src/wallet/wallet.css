@@ -185,9 +185,9 @@
 .wallet-header-actions > .copy svg { width: 14px; height: 14px }
 .wallet-header-actions > .wallet-add { color: #111; background: #f4f4f4 }
 .wallet-header-actions > .wallet-add:hover { background: #ddd }
-.wallet-page-title > .implementation-open span { overflow: hidden; text-overflow: ellipsis }
+.wallet-page-title > .implementation-open { flex: none; padding-inline: 9px }
 .wallet-page-title > .implementation-open > svg { flex: none }
-.implementation-divider { height: 15px; flex: 0 0 1px; margin-inline: 4px; background: #ffffff30 }
+.implementation-divider { height: 13px; flex: 0 0 1px; background: #ffffff30 }
 .wallet-page-title > .implementation-open > :first-child { width: 15px; height: 15px }
 .portfolio-grid {
   display: grid;
@@ -263,25 +263,7 @@
 @container dashboard (max-width: 970px) {
   .wallet-page-title { gap: 8px }
   .wallet-page-title h1 { font-size: 21px }
-  .wallet-page-title > .implementation-open { font-size: 12px; padding-inline: 7px; gap: 4px }
   .wallet-header-actions > button { font-size: 13px; padding-inline: 9px; gap: 5px }
-}
-@container dashboard (max-width: 735px) {
-  .wallet-page-title > .implementation-open {
-    order: 1;
-    flex: none;
-    height: 32px;
-    padding: 0 9px;
-    gap: 6px;
-  }
-  .wallet-page-title .implementation-divider { margin-inline: 0; height: 13px }
-  .wallet-page-title > .implementation-open > svg:last-child { display: none }
-  .wallet-page-title > .implementation-open span:not(.implementation-divider) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
 }
 .wallet-pending, .wallet-account-list button:not(.draft-mark) {
   display: flex;

@@ -20,7 +20,7 @@ import PrivateBalances from './PrivateBalances'
 import Subaccounts from './Subaccounts'
 import AccountOverview from './AccountOverview'
 import { shortAccount } from './AccountMark'
-import AccountImplementation from './AccountImplementation'
+import { ImplementationShortcut } from './AccountImplementation'
 import { SimulationOverview } from './SimulationOverview'
 import { SimulationAccess } from './SimulationAccess'
 import Holdings from './Holdings'
@@ -188,7 +188,7 @@ export default function Wallet({ demo, view, protocol, quickActions }: {
         <header className="wallet-overview">
           <div className="wallet-page-title">
             <h1 className={view === 'home' ? 'wallet-identity' : undefined}>{title}</h1>
-            {dashboard && <AccountImplementation demo={demo} toolbar />}
+            {dashboard && <ImplementationShortcut demo={demo} />}
           </div>
           {actions}
         </header>

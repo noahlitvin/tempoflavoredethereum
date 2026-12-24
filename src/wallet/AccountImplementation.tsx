@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
+import { Check, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActiveTab } from '../DetailTabs'
 import { useSlidingHighlight } from '../useSlidingHighlight'
@@ -62,8 +62,9 @@ function Delegation({ draft, retiring, toggleRetirement, exit }: {
       </div>
       <div className="wa-row">Original key<span>{retired ? 'Permanently retired' : 'Active'}</span></div>
     </div>
-    {draft.name === 'MetaMask DeleGator' && <p>This stateless example checks the original signer in wallet code. Retiring its direct authority does not remove that trust.</p>}
-    {retired
+    {draft.name === 'MetaMask DeleGator'
+      ? <p>This stateless DeleGator verifies signatures with the original key. Retiring it could lock you out.</p>
+      : retired
       ? <p>{isDefault
         ? 'Under this draft, one configured key approves transactions and wallet changes. Losing it can lock you out. The original key stays retired.'
         : 'Wallet code controls recovery and switching. This preview assumes it allows a return to Default Account with a replacement key. Ethereum cannot guarantee that exit.'}</p>
@@ -76,6 +77,23 @@ function Delegation({ draft, retiring, toggleRetirement, exit }: {
       {retiring && <button onClick={toggleRetirement}>Cancel retirement</button>}
     </div>
   </>
+}
+
+function BuiltInFeatures({ name }: { name: 'Ambire' | 'MetaMask DeleGator' }) {
+  const features = [
+    'Transaction batching',
+    name === 'Ambire' ? 'Additional signing keys' : 'Scoped permissions',
+    'Contract signatures (ERC-1271)',
+  ]
+  return (
+    <section className="implementation-features" aria-label="Built in">
+      <div className="policy-label"><h3>Built in</h3></div>
+      <ul>
+        {features.map(feature => <li key={feature}>{feature}<Check size={15} aria-hidden="true" /></li>)}
+      </ul>
+      <div className="policy-label"><h3>Extensions</h3><small>None in this preview</small></div>
+    </section>
+  )
 }
 
 function Editor({ demo, target, close, children }: {
@@ -123,19 +141,21 @@ function Editor({ demo, target, close, children }: {
     </div>
   )
 
-  const extensionsPanel = available.length > 0 && (
-    <section className="implementation-extensions" aria-label="Extensions">
-      <div className="policy-label">
-        <h3>Extensions</h3>
-        {extensions.length > 0 && <small>{extensions.length} enabled</small>}
-      </div>
-      {available.map(item => <label key={item}>{item}
-        <input type="checkbox" checked={extensions.includes(item)} onChange={e => update({
-          ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
-        })} />
-      </label>)}
-    </section>
-  )
+  const extensionsPanel = name === 'Ambire' || name === 'MetaMask DeleGator'
+    ? <BuiltInFeatures name={name} />
+    : available.length > 0 && (
+      <section className="implementation-extensions" aria-label="Extensions">
+        <div className="policy-label">
+          <h3>Extensions</h3>
+          {extensions.length > 0 && <small>{extensions.length} enabled</small>}
+        </div>
+        {available.map(item => <label key={item}>{item}
+          <input type="checkbox" checked={extensions.includes(item)} onChange={e => update({
+            ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
+          })} />
+        </label>)}
+      </section>
+    )
 
   const actions = changed ? (
     <div className="implementation-apply">
@@ -188,59 +208,52 @@ export function ImplementationSection({ demo, children }: { demo: Demo; children
   )
 }
 
-type Props = { demo: Demo; account?: Account; compact?: boolean; toolbar?: boolean }
-
-export default function AccountImplementation({ demo, account = demo.account, compact, toolbar }: Props) {
-  const title = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const personal = account.id === 'personal'
-  const current = personal ? demo.personalTarget : account.id
-  const { name, address } = demo.implementations[current]
-  const policy = policyChoice(demo.assignments[current])
+export function ImplementationShortcut({ demo }: { demo: Demo }) {
+  const target = demo.implementationTarget
+  const { name } = demo.implementations[target]
+  const policy = policyChoice(demo.assignments[target])
   const PolicyIcon = policyIcons[policy]
-  const [open, setOpen] = useState(false)
-  useEffect(() => { if (open) openDialog(dialog.current) }, [open])
-  const label = (
-    <>
+  const label = [implementationName(name), policy, targetChain(target)].join(' · ')
+  return (
+    <Link className="implementation-open" aria-label={label} data-tooltip={label}
+      aria-description="Account implementation and policy" to="/terminal/security#account-implementation">
       {icons[name]}
-      <span>{implementationName(name)}{!toolbar && address && ' ' + shortAccount(address)}{personal && current !== 'personal' && ' · ' + targetChain(current)}</span>
-      {toolbar && <>
-        <span className="implementation-divider" aria-hidden="true" />
-        <PolicyIcon size={15} />
-        <span>{policy}</span>
-      </>}
-      <ChevronRight size={toolbar ? 14 : 16} />
-    </>
-  )
-  const link = (
-    <Link className="implementation-open" aria-description={toolbar ? 'Account implementation and policy' : 'Account implementation'} to="/terminal/security#account-implementation">
-      {label}
+      <span className="implementation-divider" aria-hidden="true" />
+      <PolicyIcon size={15} aria-hidden="true" />
     </Link>
   )
-  if (toolbar) return link
+}
+
+export default function AccountImplementation({ demo, account }: { demo: Demo; account: Account }) {
+  const title = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const current = account.id === 'personal' ? demo.personalTarget : account.id
+  const { name, address } = demo.implementations[current]
+  const [open, setOpen] = useState(false)
+  useEffect(() => { if (open) openDialog(dialog.current) }, [open])
   return (
     <div className="implementation-row">
       <dt>Account implementation</dt>
       <dd>
-        {!compact ? link : <>
-          <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-            {label}
-          </button>
-          <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
-            onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
-            {open && <div className="implementation-body">
-              <header>
-                <h2 id={title}>Account implementation</h2>
-                <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
-              </header>
-              <div className="implementation-account">
-                {icons[name]}
-                <div>{account.name}<small>{implementationName(name)} · Demo</small></div>
-              </div>
-              <Editor demo={demo} target={current} close={() => dialog.current?.close()} />
-            </div>}
-          </dialog>
-        </>}
+        <button className="implementation-open" aria-description="Account implementation" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          {icons[name]}
+          <span>{implementationName(name)}{address && ' ' + shortAccount(address)}</span>
+          <ChevronRight size={16} />
+        </button>
+        <dialog ref={dialog} className="wallet-action implementation" aria-labelledby={title} onClose={() => setOpen(false)}
+          onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
+          {open && <div className="implementation-body">
+            <header>
+              <h2 id={title}>Account implementation</h2>
+              <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
+            </header>
+            <div className="implementation-account">
+              {icons[name]}
+              <div>{account.name}<small>{implementationName(name)} · Demo</small></div>
+            </div>
+            <Editor demo={demo} target={current} close={() => dialog.current?.close()} />
+          </div>}
+        </dialog>
       </dd>
     </div>
   )

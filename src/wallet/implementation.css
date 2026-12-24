@@ -38,7 +38,6 @@
 }
 @media (max-width: 540px) {
   dl.wallet-details > .implementation-row { align-items: stretch; flex-direction: column; gap: 4px }
-  .security-account .implementation-open > span { margin-right: auto }
   .implementation-open { width: 100%; justify-content: space-between }
   .implementation-body { padding: 16px }
 }
@@ -66,11 +65,25 @@
 .implementation-options button > span { display: block; flex: 1; min-width: 0 }
 .implementation-options small { margin-top: 3px; line-height: 1.4 }
 .implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
-.implementation-extensions label {
+.implementation-features ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.implementation-features li svg { color: var(--muted) }
+.implementation-features .policy-label:last-child {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.implementation-features small { color: var(--muted); font-size: 12px }
+.implementation-extensions label { cursor: pointer }
+.implementation-features li, .implementation-extensions label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  cursor: pointer;
   min-height: 36px;
 }
 .implementation-extensions input { accent-color: var(--text); width: 16px; height: 16px }
@@ -119,7 +132,6 @@
   }
 }
 
-.security-account a.implementation-open { text-decoration: none }
 .implementation-editor > .security-picker {
   --highlight-radius: 8px;
   border-radius: 12px;

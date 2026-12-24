@@ -119,7 +119,8 @@ try {
   await page.getByRole('slider', { name: 'Spend history' }).waitFor()
   const securityLink = page.locator('.wallet-page-title').getByRole('link')
   assert.equal(await securityLink.count(), 1)
-  assert.match(await securityLink.innerText(), /Kernel\s*Default Policy/)
+  assert.equal(await securityLink.getAttribute('aria-label'), 'Kernel · Default Policy · Ethereum')
+  assert.equal(await securityLink.innerText(), '')
   const pending = page.locator('.wallet-pending.demo-glow')
   assert.match(await pending.innerText(), /1\s*proposed transaction needs review/)
   await securityLink.click()
@@ -246,7 +247,8 @@ try {
   await policyHistory.getByRole('listitem').filter({ hasText: 'atlas.eth · Ethereum' }).first().waitFor()
   assert.equal(await baseChanges.count(), 0)
   await walletNav.getByRole('link', { name: 'Dashboard' }).click()
-  assert.match(await securityLink.innerText(), /Kernel\s*Default Policy/)
+  assert.equal(await securityLink.getAttribute('aria-label'), 'Kernel · Default Policy · Ethereum')
+  assert.equal(await securityLink.innerText(), '')
   const checkDashboardTitle = async name => {
     await page.locator('.wallet-page-title').getByRole('heading', { level: 1, name, exact: true }).waitFor()
   }
@@ -254,14 +256,19 @@ try {
   await securityLink.click()
   await page.waitForURL(origin + '/terminal/security#account-implementation')
   const accountPane = page.locator('.security-account')
-  const kernel = accountPane.getByRole('link', { name: 'Kernel' })
-  await kernel.click()
+  await implementationTabs.waitFor()
   const options = implementationTabs.getByRole('button')
   assert.equal(await options.count(), 6)
   assert.equal(await implementationTabs.locator('small').count(), 0)
   for (const name of ['Ambire', 'MetaMask DeleGator']) {
     await implementationTabs.getByRole('button', { name, exact: true }).click()
     await configuration.getByText('Permanently retired', { exact: true }).waitFor()
+    const builtIn = implementation.getByRole('region', { name: 'Built in' })
+    assert.deepEqual(await builtIn.getByRole('listitem').allTextContents(), [
+      'Transaction batching', name === 'Ambire' ? 'Additional signing keys' : 'Scoped permissions', 'Contract signatures (ERC-1271)',
+    ])
+    await builtIn.getByText('None in this preview').waitFor()
+    assert.equal(await builtIn.getByRole('checkbox').count(), 0)
     assert.equal(await configuration.getByRole('button', { name: 'Preview retirement' }).count(), 0)
   }
   await options.last().click()
@@ -634,8 +641,7 @@ try {
       assert.equal(addressLabel, 'Copy ' + await receive.locator('code').innerText())
       await receive.getByRole('button', { name: 'Close' }).click()
       await accountPane.getByText(/^Account address/).waitFor()
-      await accountPane.getByText(/^Account implementation/).waitFor()
-      await kernel.click()
+      assert.equal(await accountPane.getByText(/^Account implementation/).count(), 0)
       await implementation.getByText('Permanently retired').waitFor()
       assert.equal(await implementation.getByText('Can I switch to Ethereum Default?').count(), 0)
       await implementationTabs.getByRole('button', { name: 'Default Account', exact: true }).click()
