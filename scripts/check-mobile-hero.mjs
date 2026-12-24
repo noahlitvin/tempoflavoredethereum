@@ -50,9 +50,12 @@ try {
   const diamond = page.locator('.account-diamond')
   await page.waitForFunction(() => document.querySelector('.account-diamond video')?.currentTime > 0.15)
   assert.ok(await diamond.locator('video').evaluate(v => v.loop && v.muted && v.playsInline))
+  assert.ok(assets.has('/brand/account-diamond-mobile.mp4') && assets.has('/brand/account-diamond-mobile.webp'))
+  assert.ok(!assets.has('/brand/account-diamond.mp4') && !assets.has('/brand/account-diamond.webp'))
   const height = (await diamond.boundingBox()).height
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await diamond.locator('img').evaluate(image => image.decode())
+  assert.equal(await diamond.locator('img').getAttribute('src'), '/brand/account-diamond-mobile.webp')
   assert.equal(await diamond.locator('video').count(), 0)
   assert.equal((await diamond.boundingBox()).height, height)
   await page.emulateMedia({ reducedMotion: 'no-preference' })

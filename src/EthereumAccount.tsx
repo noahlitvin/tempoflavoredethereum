@@ -72,13 +72,15 @@ function CopyCode() {
 function AccountDiamond() {
   const [params] = useSearchParams()
   const reduce = useMedia('(prefers-reduced-motion: reduce)')
-  const poster = '/brand/account-diamond.webp'
+  const mobile = useMedia('(max-width: 740px)')
+  const file = mobile ? 'account-diamond-mobile' : 'account-diamond'
+  const poster = `/brand/${file}.webp`
   return (
     <div className="account-diamond" aria-hidden="true">
       {reduce || params.get('motion') === 'still' ? (
         <img src={poster} alt="" fetchPriority="high" />
       ) : (
-        <SceneLoop file="account-diamond" poster={poster} fallback={poster} />
+        <SceneLoop key={file} file={file} poster={poster} fallback={poster} />
       )}
     </div>
   )

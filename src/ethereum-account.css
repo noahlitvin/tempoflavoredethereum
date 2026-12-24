@@ -225,11 +225,11 @@
 @media (max-width: 740px) {
   .ethereum-account {
     width: calc(100% - 24px);
-    padding-block: 20px 24px;
+    padding-block: 28px 24px;
   }
   .account-diamond {
-    height: clamp(172px, 24svh, 226px);
-    margin-bottom: 12px;
+    height: clamp(162px, 22.5svh, 212px);
+    margin-bottom: 20px;
   }
   .account-hero p {
     margin-top: 10px;

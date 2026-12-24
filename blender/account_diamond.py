@@ -12,6 +12,19 @@ ffmpeg -framerate 24 -start_number 1 -i blender/output/account/frame-%04d.png \
     -c:v libx264 -threads 3 -crf 15 -preset slow -pix_fmt yuv420p \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart \
     public/brand/account-diamond.mp4
+
+Mobile uses a wider lens. Crop the first frame identically for the poster.
+
+blender -b --factory-startup -t 4 --python-exit-code 1 -P blender/account_diamond.py -- --loop --mobile
+ffmpeg -framerate 24 -start_number 1 -i blender/output/account-mobile/frame-%04d.png \
+    -frames:v 192 -an -vf "crop=792:594:4:3,scale=800:600:flags=lanczos:out_color_matrix=bt709,setsar=1" \
+    -c:v libx264 -threads 3 -crf 15 -preset slow -pix_fmt yuv420p \
+    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart \
+    public/brand/account-diamond-mobile.mp4
+ffmpeg -i blender/output/account-mobile/frame-0001.png \
+    -vf "crop=792:594:4:3,scale=800:600:flags=lanczos,setsar=1" \
+    -frames:v 1 blender/output/account-mobile/poster.png
+cwebp -q 96 -sharp_yuv blender/output/account-mobile/poster.png -o public/brand/account-diamond-mobile.webp
 """
 from math import cos, sin, tau, radians, exp
 from pathlib import Path
@@ -63,11 +76,14 @@ def shadow():
     attr.data.foreach_set('color', shades)
 
 
-def build(preview, movie=False):
+def build(preview, movie=False, mobile=False):
     from types import SimpleNamespace
+    # configure() uses lens * width / 36 for distance. Hold the camera in
+    # place as the shorter mobile lens brings more white space into view.
+    lens = 87 if mobile else 96
     args = SimpleNamespace(metal=movie, samples=6 if preview else 24,
-        scale=50 if preview else 100, width=9.25, elevation=20, azimuth=0,
-        target=2.59, lens=96, stop=5)
+        scale=50 if preview else 100, width=9.25 * 96 / lens, elevation=20, azimuth=0,
+        target=2.59, lens=lens, stop=5)
     scene = mini.configure(args)
     scene.render.resolution_x, scene.render.resolution_y = 1200, 900
     scene.render.dither_intensity = 0
@@ -137,7 +153,7 @@ def build(preview, movie=False):
     return scene
 
 
-def animate(scene):
+def animate(scene, mobile=False):
     # Every driver including the two light rigs repeats at FRAMES + 1.
     scene.camera.parent.animation_data_clear()
     scene.camera.parent.rotation_euler.z = 0
@@ -154,23 +170,26 @@ def animate(scene):
             polarity = 1 if 'violet' in light.name else -1
             light.driver_add('energy').driver.expression = (
                 f'{energy}*(1+{.32*polarity}*sin({phase})+.15*sin(2*{phase}))')
-    scene.render.resolution_x, scene.render.resolution_y = 960, 720
+    scene.render.resolution_x, scene.render.resolution_y = (800, 600) if mobile else (960, 720)
     scene.cycles.samples = 8
     scene.cycles.denoising_use_gpu = True
 
 
 if __name__ == '__main__':
     movie = '--loop' in sys.argv or '--benchmark' in sys.argv
-    scene = build('--preview' in sys.argv, movie)
+    mobile = '--mobile' in sys.argv
+    scene = build('--preview' in sys.argv, movie, mobile)
     if movie:
-        animate(scene)
+        animate(scene, mobile)
         benchmark = '--benchmark' in sys.argv
-        folder = ROOT / 'output' / ('account-test' if benchmark else 'account')
+        name = 'account-mobile' if mobile else 'account'
+        folder = ROOT / 'output' / (name + '-test' if benchmark else name)
         frames = (1, 25, 73, FRAMES + 1) if benchmark else range(1, FRAMES + 2)
         for frame in frames:
             scene.frame_set(frame)
             scene.render.filepath = str(folder / f'frame-{frame:04d}.png')
             bpy.ops.render.render(write_still=True)
     else:
-        scene.render.filepath = str(ROOT / 'output' / 'account-diamond.png')
+        name = 'account-diamond-mobile.png' if mobile else 'account-diamond.png'
+        scene.render.filepath = str(ROOT / 'output' / name)
         bpy.ops.render.render(write_still=True)

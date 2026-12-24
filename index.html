@@ -16,7 +16,8 @@
         poster.rel = 'preload'
         poster.as = 'image'
         poster.fetchPriority = 'high'
-        poster.href = accountPage ? '/brand/account-diamond.webp' : '/brand/atelier-portrait.webp'
+        const diamond = matchMedia('(max-width: 740px)').matches ? 'account-diamond-mobile' : 'account-diamond'
+        poster.href = accountPage ? '/brand/' + diamond + '.webp' : '/brand/atelier-portrait.webp'
         document.head.append(poster)
       } else if (location.pathname !== '/') {
         document.documentElement.style.backgroundColor = '#08090a'
