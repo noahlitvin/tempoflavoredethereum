@@ -1,4 +1,4 @@
-import { Check, Copy, FileCode2 } from 'lucide-react'
+import { ArrowRight, Check, Copy, FileCode2, Plus } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import source from './ethereum-account/EthereumAccount.sol?raw'
 import './ethereum-account.css'
@@ -72,9 +72,18 @@ export default function EthereumAccount() {
       <p>The default code for your Ethereum Account</p>
       <div className="account-features">
         <ul>
-          <li><strong>Rotate signing keys</strong> without changing your Ethereum address.</li>
-          <li><strong>Choose a signing threshold</strong> such as two out of three owners.</li>
-          <li><strong>Require owner approval</strong> for unrestricted transfers and contract calls.</li>
+          <li>
+            <strong>Rotate signing keys</strong> in one transaction without changing your Ethereum address.
+            <span className="rotation-flow" role="img" aria-label="The current and new signing groups both sign the same transaction to rotate keys.">
+              <span>Current keys sign</span>
+              <Plus size={13} />
+              <span>New keys sign</span>
+              <ArrowRight size={16} />
+              <span>Keys rotate</span>
+            </span>
+          </li>
+          <li><strong>Choose a signing threshold</strong> such as two out of three signing keys.</li>
+          <li><strong>Require that threshold</strong> for unrestricted transfers and contract calls.</li>
         </ul>
         <ul>
           <li><strong>Limit a session key</strong> to one token and recipient. Set an expiry or revoke access early.</li>

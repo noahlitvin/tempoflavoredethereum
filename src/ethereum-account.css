@@ -29,9 +29,10 @@
   text-wrap: pretty;
 }
 .account-features ul {
-  display: grid;
-  grid-row: span 3;
-  grid-template-rows: subgrid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
   margin: 0;
   padding-left: 20px;
 }
@@ -44,6 +45,34 @@
 .account-features strong {
   color: var(--text);
   font-weight: 540;
+}
+.rotation-flow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  text-wrap: balance;
+}
+.rotation-flow svg { flex: none; }
+.rotation-flow span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--surface);
+}
+.rotation-flow span:last-child {
+  color: var(--primary-hover);
+  background: var(--primary-soft);
+}
+@media (max-width: 810px) {
+  .rotation-flow {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .rotation-flow span { padding-inline: 5px; }
 }
 .ethereum-account .account-draft {
   margin: 28px 0 22px;
@@ -144,6 +173,7 @@
     font-size: 15px;
     row-gap: 10px;
   }
+  .account-features ul { gap: 10px; }
   .ethereum-account .account-draft {
     margin: 22px 0 18px;
   }
