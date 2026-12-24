@@ -35,8 +35,8 @@ export function holdings(id: AccountId, activity: Entry[], initial?: Asset[]): A
 
 export type FeePreferences = { automatic: boolean; token: 'eth' | 'usdc'; allowSponsor: boolean }
 export const defaultFees: FeePreferences = { automatic: true, token: 'usdc', allowSponsor: true }
-export type Sponsorship = { address: string; name: string; active: boolean; limit: number }
-export const initialGrants: Sponsorship[] = [{ ...accountInfo.treasury, active: true, limit: 10 }]
+export type Sponsorship = { address: string; name: string; active: boolean; limit: number; maxFeeEth?: number }
+export const initialGrants: Sponsorship[] = [{ ...accountInfo.treasury, active: true, limit: 10, maxFeeEth: 0.0001 }]
 const demoFee = 0.04
 const feeInEth = (cost: number, price: number) => Number((cost / price).toFixed(8))
 
@@ -45,12 +45,6 @@ function sponsorshipPayment({ address, name }: Sponsorship, amount: number, time
     kind: 'Send', account: 'personal', symbol: 'ETH', amount, time,
     recipient: 'Network fees for ' + name, sponsoredFor: { address, name, cost: demoFee },
   }
-}
-
-export function simulateSponsorship(grant: Sponsorship & { spent: number }, accounts: Account[]) {
-  const fee = coveredFee(grant, accounts, demoFee)
-  if (!fee) return grant.spent + demoFee > grant.limit ? 'Monthly limit reached.' : 'Not enough ETH on Ethereum.'
-  return sponsorshipPayment(grant, fee.amount, Date.now())
 }
 
 export function initialActivity(now = new Date()): Entry[] {
@@ -75,7 +69,7 @@ export function sponsorshipUsage(grants: Sponsorship[], entries: Entry[], now = 
     const recipient = owner(tx)
     const usage = tx.sponsoredFor ?? (recipient !== 'personal' && tx.fee?.payer === 'personal'
       ? { ...accountInfo[recipient], cost: tx.fee.cost } : undefined)
-    return usage ? [{ ...usage, time: tx.time }] : []
+    return usage ? [{ ...usage, time: tx.time, eth: tx.sponsoredFor ? tx.amount : tx.fee!.amount }] : []
   })
   const sponsorships = grants.map(grant => {
     const cents = sponsoredFees.reduce((sum, fee) =>
@@ -90,6 +84,8 @@ export function coveredFee(grant: Sponsorship & { spent: number }, accounts: Acc
   const eth = accounts.find(a => a.id === 'personal')?.assets.find(a => a.symbol === 'ETH' && !a.network)
   if (!eth) return
   const amount = feeInEth(cost, eth.price)
+  // The quoted fee is the upper bound in this fixed-price example.
+  if (grant.maxFeeEth !== undefined && amount > grant.maxFeeEth) return
   if (eth.amount >= amount) return { source: 'covered', payer: 'personal', symbol: 'ETH', amount, cost }
 }
 

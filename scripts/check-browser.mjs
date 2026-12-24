@@ -449,9 +449,11 @@ try {
   async function checkLoginMethods() {
     await page.getByText('Choose or create an account.', { exact: true }).waitFor()
     const sizes = await page
-      .locator('.login-methods button')
-      .evaluateAll((buttons) => buttons.map((button) => [button.offsetWidth, button.offsetHeight]))
+      .locator('.login-methods a[href="/terminal"]')
+      .evaluateAll((links) => links.map((el) => [el.offsetWidth, el.offsetHeight]))
+    assert.equal(sizes.length, 3)
     assert.deepEqual(sizes, Array(3).fill([sizes[0][0], 40]))
+    assert.equal(await page.locator('.wallet-row[href="/terminal"]').count(), 12)
   }
   await checkLoginMethods()
   const filter = page.getByPlaceholder('Search wallets')
@@ -589,28 +591,9 @@ try {
   assert.ok(await switchToTurnkey.evaluate((el) => document.activeElement === el))
   await switchToTurnkey.press('Space')
   assert.ok(await switchToPrivy.evaluate((el) => document.activeElement === el))
-  const toast = page.locator('.preview-toast > div')
-  assert.equal(await toast.count(), 0)
-  assert.equal(await page.locator('a[href^="/wallet"], a[href^="/terminal"]').count(), 0)
-  const form = page.locator('.login-form')
-  const before = await form.boundingBox()
-  for (const method of ['Google', 'email', 'mobile']) {
-    await button('Continue with ' + method).click()
-    assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
-    assert.deepEqual(await form.boundingBox(), before)
-  }
+  assert.equal(await page.locator('.preview-toast > div').count(), 0)
+  await checkLoginMethods()
   await save('login-hosted')
-  await page.waitForFunction(
-    () => {
-      const node = document.querySelector('.preview-toast > div')
-      if (!node) return false
-      const opacity = Number(getComputedStyle(node).opacity)
-      return opacity < 0.8 && opacity > 0.2
-    },
-    null,
-    { timeout: 4800 },
-  )
-  await toast.waitFor({ state: 'detached', timeout: 5500 })
   await button('Next slide').click()
   const leverage = page.getByRole('slider', { name: 'Leverage' })
   const lendingTabs = page.locator('.demo-lending .demo-groups')
@@ -958,34 +941,39 @@ try {
     walletRequests.push(method)
     return []
   })
-  async function checkLoginPreview(name) {
-    await button(name).click()
-    assert.equal(await toast.innerText(), "Design Preview. I haven't actually built the app yet...")
-    assert.equal(page.url(), url + '/login')
+  async function checkLoginLink(name) {
+    assert.equal(await link(name).getAttribute('href'), '/terminal')
+    await link(name).click()
+    await page.waitForURL(url + '/terminal')
+    await page.getByRole('heading', { name: 'Wallet balance', exact: true }).waitFor()
+    assert.equal(await page.locator('.preview-toast > div').count(), 0)
     assert.deepEqual(walletRequests, [], name + ' contacted a wallet')
+    await page.goBack()
+    await page.waitForURL(url + '/login')
+    await filter.waitFor()
   }
-  await checkLoginPreview('Rabby Wallet')
+  await checkLoginLink('Rabby Wallet')
   await filter.fill('wallet connect')
-  await checkLoginPreview('WalletConnect')
+  await checkLoginLink('WalletConnect')
   for (const [kind, wallet] of [
     ['Browser Wallet', 'Ambire'],
     ['Mobile Wallet', 'WalletConnect'],
   ]) {
     await filter.fill(kind)
-    assert.equal(await button(wallet).locator('small').textContent(), kind)
+    assert.equal(await link(wallet).locator('small').textContent(), kind)
   }
   await filter.fill('hardware')
   assert.deepEqual(await page.locator('.wallet-row bdi').allTextContents(), ['Ledger', 'Trezor'])
-  await checkLoginPreview('Ledger')
+  await checkLoginLink('Ledger')
   await filter.fill('passkey')
-  await checkLoginPreview('Porto')
-  await open('/login')
-  for (const method of ['Google', 'email', 'mobile']) {
-    await checkLoginPreview('Continue with ' + method)
+  await checkLoginLink('Porto')
+  for (const provider of ['Privy', 'Turnkey']) {
+    for (const method of ['Google', 'email', 'mobile']) {
+      if (provider === 'Turnkey') await switchToTurnkey.click()
+      await page.getByRole('group', { name: provider }).waitFor()
+      await checkLoginLink('Continue with ' + method)
+    }
   }
-  await switchToTurnkey.click()
-  await page.getByRole('group', { name: 'Turnkey' }).waitFor()
-  await checkLoginPreview('Continue with email')
   await open('/address/' + usdc)
   await rows.first().waitFor()
   await page.getByText('Balance', { exact: true }).waitFor()
@@ -1048,11 +1036,8 @@ try {
   await button('Log in').click()
   assert.equal(await filter.inputValue(), 'rain')
   await filter.fill('')
-  await button('Continue with email').click()
-  await toast.waitFor()
-  const boundsToast = await toast.boundingBox()
-  assert.ok(boundsToast.y < 32 && Math.abs(boundsToast.x + boundsToast.width / 2 - 195) < 1)
-  await save('login-toast-mobile')
+  await checkLoginLink('Rainbow')
+  await checkLoginLink('Continue with email')
   await page.setViewportSize({ width: 1440, height: 1000 })
   await open('/login')
   await page.locator('.wallet-row img').first().waitFor()
@@ -1060,7 +1045,7 @@ try {
     window.ethereum = { request: window.recordWalletRequest }
     window.dispatchEvent(new Event('ethereum#initialized'))
   })
-  await checkLoginPreview('Browser wallet')
+  await checkLoginLink('Browser wallet')
   await open('/login')
   await page.locator('.wallet-row img').first().waitFor()
   const providers = await page.locator('.wallet-row').evaluateAll((rows) =>
@@ -1095,9 +1080,9 @@ try {
   await page.locator('.wallet-row').first().locator('.wallet-detected').waitFor()
   assert.equal(await page.locator('.wallet-row bdi').nth(2).innerText(), 'Ambire')
   assert.ok(await page.locator('.wallet-list').evaluate((el) => el.scrollWidth <= el.clientWidth))
-  await checkLoginPreview('Rabby Wallet')
+  await checkLoginLink('Rabby Wallet')
 
-  // The standalone demo is available only by direct URL.
+  // Direct navigation to the same demo also works.
   await page.setViewportSize({ width: 1440, height: 1000 })
   await open('/terminal')
   await page.getByRole('heading', { name: 'Wallet balance', exact: true }).waitFor()

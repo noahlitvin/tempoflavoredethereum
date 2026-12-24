@@ -200,7 +200,7 @@
   grid-auto-rows: 40px;
   gap: 12px;
 }
-.login-methods button {
+.login-methods a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -208,18 +208,19 @@
   width: 100%;
   background: var(--surface);
   border-radius: 12px;
-  border: none;
+  color: inherit;
+  text-decoration: none;
   font-weight: 500;
   letter-spacing: inherit;
 }
-.login-methods button:hover {
+.login-methods a:hover {
   background: var(--surface-hover);
 }
-.login-methods button:first-child {
+.login-methods a:first-child {
   color: var(--panel);
   background: var(--text);
 }
-.login-methods button:first-child:hover {
+.login-methods a:first-child:hover {
   opacity: 0.85;
 }
 .hosted-provider,
@@ -272,9 +273,6 @@
     margin-top: calc(var(--hosted-gap) + 12px);
     padding-top: 0;
     border: 0;
-  }
-  body:has(.preview-toast > div) .login-home {
-    visibility: hidden;
   }
 }
 @media (max-width: 600px) {

@@ -65,12 +65,24 @@
 .implementation-options button > span { display: block; flex: 1; min-width: 0 }
 .implementation-options small { margin-top: 3px; line-height: 1.4 }
 .implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
-.implementation-features ul {
-  padding: 0;
-  margin: 0;
-  list-style: none;
+.implementation-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px 4cqi;
+  align-items: start;
 }
-.implementation-features li svg { color: var(--muted) }
+@container (min-width: 920px) {
+  .implementation-grid:has(.implementation-extensions) {
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 919px) {
+  .implementation-extensions { grid-column: 1/-1 }
+}
+@container (max-width: 660px) {
+  .implementation-grid { grid-template-columns: minmax(0, 1fr) }
+  .implementation-grid > :not(:first-child) { padding-top: 12px; border-top: 1px solid var(--border) }
+}
 .implementation-features .policy-label:last-child {
   margin-top: 6px;
   padding-top: 10px;
@@ -78,14 +90,30 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.implementation-features small { color: var(--muted); font-size: 12px }
-.implementation-extensions label { cursor: pointer }
-.implementation-features li, .implementation-extensions label {
+.implementation-features small, .implementation-extensions small { color: var(--muted); font-size: 12px }
+.implementation-features summary, .implementation-extensions label {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 36px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 400;
 }
+.implementation-features summary svg { color: var(--muted) }
+.implementation-features summary:hover svg { color: var(--text) }
+.implementation-features details p { font-size: 13px; margin: 0 0 10px }
+.permission-example {
+  display: grid;
+  gap: 4px;
+  background: var(--surface-hover);
+  font-size: 13px;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 4px 0 10px;
+}
+.permission-example strong { font-size: 12px; color: var(--muted); font-weight: 500 }
+.implementation .implementation-warning { color: #ffcb84 }
 .implementation-extensions input { accent-color: var(--text); width: 16px; height: 16px }
 .implementation-apply button { width: 100%; border: none }
 .implementation-apply button:disabled { opacity: .45; cursor: default }
@@ -146,11 +174,26 @@
   font-size: 13px;
 }
 .implementation-editor > .security-picker :is(img, svg) { width: 16px; height: 16px; flex: none }
-.implementation-configuration { display: grid; align-content: start; gap: 12px }
+.implementation-configuration { display: grid; align-content: start; gap: 0 }
 .key-accounts .implementation-configuration { font-size: 13px }
 .key-accounts .implementation-configuration > div.wa-field { padding: 0; background: none; border: none; gap: 0 }
-.key-accounts .implementation-configuration .wa-row { min-height: 43px }
+.key-accounts .implementation-configuration .wa-row { min-height: 36px }
 .key-accounts .implementation-configuration .wa-row + .wa-row { border-top: 1px solid var(--border) }
+.implementation-configuration > p, .implementation-configuration > .authority-actions { margin-top: 6px }
+.implementation-save { flex: 1 1 250px; font-size: 13px }
+.implementation-buttons { display: flex; gap: 8px; align-items: center }
+/* Keep the save actions clear of the fixed Design Preview button. */
+@container (min-width: 640px) {
+  .implementation-grid + .implementation-apply .implementation-buttons { order: -1 }
+  .implementation-grid + .implementation-apply :is(.authority-confirm, .policy-compatibility) { order: -2 }
+}
+.implementation-body .implementation-buttons { margin-top: 14px }
+.implementation-apply .implementation-buttons .implementation-cancel {
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: var(--surface-hover);
+  color: var(--text);
+}
 .key-accounts .implementation-apply {
   display: flex;
   align-items: center;
@@ -191,12 +234,11 @@
 .implementation-body .implementation-apply .policy-compatibility { margin-bottom: 12px }
 
 #account-implementation { scroll-margin-top: 16px }
-.implementation-editor #account-policy, .implementation-pending {
+.implementation-editor #account-policy {
   border-top: 1px solid var(--border);
   margin: 18px 0 0;
   padding-top: 18px;
 }
-.implementation-pending { color: var(--muted); font-size: 13px }
 #account-policy-heading { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.02em }
 #account-policy .security-picker { background: var(--surface) }
 #account-policy .portfolio-panel.key-signers { border: none; padding: 0; box-shadow: none }

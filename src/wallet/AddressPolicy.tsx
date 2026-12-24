@@ -57,7 +57,7 @@ export function PolicyId({ raw, setRaw, preset, target, implementation }: {
     </label>
     {raw && !valid && <div role="alert" className="wa-error">Use 0x followed by exactly 64 hexadecimal digits.</div>}
     <PolicyCompatibility id={title + '-warning'} implementation={implementation} target={target} />
-    <p id={title + '-hint'}>Use a demo ID only. Never enter a private key. This preview checks only the ID format and keeps the {preset} rules.</p>
+    <p id={title + '-hint'}>Never enter a private key. Only the ID format is checked. The {preset} rules stay in effect.</p>
   </>
 }
 
@@ -100,7 +100,7 @@ export function PolicyDialog({ demo, target, initial, close }: { demo: Demo; tar
           ? 'Changing this shared policy requires approval from the Safe owners.'
           : changed && choice !== saved.preset
             ? 'This resets pending approvals for ' + address.name + ' on ' + targetChain(target) + ' only.'
-            : 'This preview applies to the selected address and network.'}</p>}
+            : 'Applies only to this address and network.'}</p>}
         {!choosing && changed && (
           <div className="implementation-apply">
             <button className="wa-submit" disabled={!valid} onClick={() => {

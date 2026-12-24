@@ -14,7 +14,7 @@ const pages = [
   { label: 'Assets', icon: Wallet, path: '/terminal/assets' },
   { label: 'Protocols', icon: Layers, path: '/terminal/protocols' },
   { label: 'Security', icon: Shield, path: '/terminal/security' },
-  { label: 'Network fees', icon: Fuel, path: '/terminal/network-fees' },
+  { label: 'Fees', icon: Fuel, path: '/terminal/network-fees' },
   { label: 'Settings', icon: Settings, path: '/terminal/settings' },
 ]
 

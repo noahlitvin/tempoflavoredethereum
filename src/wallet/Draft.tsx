@@ -28,7 +28,7 @@ const topics = {
   },
   delegation: {
     stage: 'Hegotá',
-    text: 'Retiring the original key permanently ends its direct authority on this chain. Future wallet changes depend on the account code. Hegotá is planned and has no activation date.',
+    text: 'Retirement permanently ends the original key’s direct authority on this chain. Your current wallet code must allow you to switch implementations or return to Default Account.',
     links: ['delegation', 'frames'],
   },
   paymaster: {
@@ -53,8 +53,8 @@ const topics = {
   },
   fees: {
     stage: 'Hegotá',
-    text: 'The proposed transaction receipt identifies who paid the network fee, even if the approval hides the signers.',
-    links: ['frames', 'research'],
+    text: 'With Frames, the sender approves the actions. One payer approves the fee in ETH, up to the transaction’s maximum. The payer gets any refund and appears on the receipt.',
+    links: ['frames'],
   },
   approval: {
     stage: 'Post-Hegotá',

@@ -53,13 +53,13 @@ function Summary({ name, icon: Icon, type, role, scope, permission, expanded, to
 }
 
 function signerNote(wallet: Implementation, signer: Signer) {
-  if (wallet.name === 'MetaMask DeleGator') return 'This stateless example relies on the original signer. The listed device stands in for that signer in the demo.'
+  if (wallet.name === 'MetaMask DeleGator') return 'This stateless DeleGator checks signatures against the original key.'
   if (wallet.name === 'Default' && wallet.authority === 'retired') return 'The replacement key signs directly. A passkey requires a compatible verifier.'
   if (wallet.name === 'Default' && wallet.authority === 'original') {
-    return 'The original key signs directly. This device only illustrates the demo policy.'
+    return 'The original key signs directly.'
   }
   if (signer.type === 'Passkey' && wallet.name === 'Kernel' && !wallet.extensions.includes('Passkeys')) {
-    return 'The Passkeys extension is off in Kernel. This approval is simulated.'
+    return 'Enable Passkeys in Kernel to use this signer.'
   }
   if (wallet.authority === 'original') return 'The original key can bypass this policy.'
   if (wallet.authority === 'retired') return 'The wallet checks approvals. The original key is retired.'
@@ -199,8 +199,8 @@ function ChatPermission({ demo }: { demo: Demo }) {
 type PermissionProps = { name: string; demo: Demo; connection: Connection }
 
 function sessionNote(wallet: Implementation) {
-  if (wallet.name !== 'Kernel') return 'Simulated access only. This preview does not check whether the wallet supports session keys.'
-  if (!wallet.extensions.includes('Session keys')) return 'Simulated access only. Enable Session keys in Kernel on Ethereum to support this grant.'
+  if (wallet.name !== 'Kernel') return 'This grant requires a compatible session key validator.'
+  if (!wallet.extensions.includes('Session keys')) return 'Enable Session keys in Kernel on Ethereum to use this grant.'
 }
 
 function Permission({ name, demo, connection }: PermissionProps) {

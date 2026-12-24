@@ -1,62 +1,69 @@
+import { Check } from 'lucide-react'
 import type { Account, Demo } from './AccountMark'
+import { accountName, tokens } from './wallet-data'
 import Sponsorships from './Sponsorships'
+import TokenIcon from './TokenIcon'
+import { Selector } from './WalletChart'
 import './wallet-settings.css'
 
-function AccountFees({ demo, account: { id, name } }: { demo: Demo; account: Account }) {
+const feeTokens = [
+  { value: 'eth', asset: tokens[0], detail: 'Your account pays the network directly.' },
+  { value: 'usdc', asset: tokens[1], detail: 'A paymaster pays in ETH. You reimburse it in USDC.' },
+] as const
+
+function AccountFees({ demo, account: { id, name, address } }: { demo: Demo; account: Account }) {
   const { automatic, token, allowSponsor } = demo.feePreferences(id)
+  const covered = id === 'treasury' && demo.sponsorships.some(g => g.address === address && g.active && g.spent < g.limit)
+  const fallback = token === 'usdc' ? 'ETH' : 'USDC'
   return (
-    <div>
-      {demo.scope === 'all' && <h3>{name}</h3>}
-      <dl className="wallet-details">
+    <section className="portfolio-panel wallet-account-fees">
+      <header>
+        <h2>{demo.scope === 'all' ? name : 'How you pay'}</h2>
+        <Selector name={name + ' Payment method'} options={['Automatic', 'Manual']}
+          value={automatic ? 'Automatic' : 'Manual'}
+          select={choice => demo.setFeePreferences(id, { automatic: choice === 'Automatic' })} />
+      </header>
+      {automatic && <div className="fee-sponsor-choice">
         <div>
-          <dt>Payment method</dt>
-          <dd>
-            <select aria-label={name + ' Payment method'} value={automatic ? 'automatic' : 'manual'}
-              onChange={event => demo.setFeePreferences(id, { automatic: event.target.value === 'automatic' })}>
-              <option value="automatic">Automatic</option>
-              <option value="manual">Manual</option>
-            </select>
-          </dd>
+          Allow app sponsorship
+          <small>Let apps cover your fees before using your balance.</small>
         </div>
-        <div>
-          <dt>Preferred token</dt>
-          <dd>
-            <select aria-label={name + ' Preferred token'} value={token}
-              onChange={event => demo.setFeePreferences(id, { token: event.target.value as typeof token })}>
-              <option value="usdc">USDC</option>
-              <option value="eth">ETH</option>
-            </select>
-          </dd>
+        <button className="wallet-switch" role="switch" aria-checked={allowSponsor}
+          aria-label={name + ' Allow app sponsorship'}
+          onClick={() => demo.setFeePreferences(id, { allowSponsor: !allowSponsor })} />
+      </div>}
+      {automatic && covered && <div className="fee-sponsor-choice">
+        <div>Sponsored by {accountName}<small>Your monthly allowance covers eligible fees on Ethereum Mainnet.</small></div>
+      </div>}
+      <div>
+        {automatic ? 'Preferred token' : 'Payment token'}
+        <div className="fee-tokens" role="group" aria-label={name + ' Preferred token'}>
+          {feeTokens.map(({ value, asset, detail }) => (
+            <button key={value} aria-label={asset.symbol} aria-pressed={token === value}
+              onClick={() => demo.setFeePreferences(id, { token: value })}>
+              <TokenIcon icon={asset.icon} size={24} />
+              <span>{asset.symbol}<small>{detail}</small></span>
+              {token === value && <Check size={16} aria-hidden="true" />}
+            </button>
+          ))}
         </div>
-        {automatic && <div>
-          <dt>Allow app sponsorship<small>Let apps pay your fees when they offer to.</small></dt>
-          <dd>
-            <button className="wallet-switch" role="switch" aria-checked={allowSponsor}
-              aria-label={name + ' Allow app sponsorship'}
-              onClick={() => demo.setFeePreferences(id, { allowSponsor: !allowSponsor })} />
-          </dd>
-        </div>}
-      </dl>
-    </div>
+      </div>
+      <small aria-live="polite">
+        {automatic ? 'If your ' + token.toUpperCase() + ' balance is too low, Terminal tries ' + fallback + ' on the same network.'
+          : 'Use only ' + token.toUpperCase() + ' by default.'} You can switch when you review a transaction.
+      </small>
+    </section>
   )
 }
 
 export default function NetworkFees({ demo }: { demo: Demo }) {
-  if (demo.simulation) return <p className="simulation-note">You can choose how to pay network fees when reviewing a simulated transaction.</p>
+  if (demo.simulation) return <p className="simulation-note">Choose how to pay network fees when you review a transaction.</p>
   if (demo.scope === 'meridian') return <p className="simulation-note">Network fee settings are unavailable for this read-only subaccount.</p>
 
   const accounts = demo.accounts.filter(a => a.id !== 'meridian' && (demo.scope === 'all' || demo.scope === a.id))
   return (
     <div className="wallet-network-fees">
-      <div className="portfolio-panel wallet-account-fees">
-        <p className="wallet-fee-note">
-          Automatic tries sponsorship first, then your preferred token, then the other token on the same network.
-          Manual uses only your preferred token. You can change how you pay during review.
-        </p>
-        <div className="wallet-fee-accounts">
-          {accounts.map(account => <AccountFees key={account.id} demo={demo} account={account} />)}
-        </div>
-      </div>
+      {accounts.map(account => <AccountFees key={account.id} demo={demo} account={account} />)}
       {demo.accountId === 'personal' && <Sponsorships demo={demo} />}
     </div>
   )

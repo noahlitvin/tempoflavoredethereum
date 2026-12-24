@@ -8,7 +8,7 @@
   line-height: 20px;
 }
 .sponsorships:focus { outline: none }
-.wallet-network-fees .sponsorships > h2 { margin: 0 }
+.sponsorships > .sponsor-heading { margin-bottom: -6px }
 .sponsor-overview,
 .sponsor-grant,
 .sponsor-fee {
@@ -16,10 +16,21 @@
   align-items: center;
   gap: 20px;
 }
-.sponsor-overview:has(.sponsor-usage) {
-  grid-template-columns: 1.8fr 1fr;
-  gap: 16px 32px;
+.sponsor-overview {
+  grid-template-columns: 1fr 1fr .65fr;
+  padding-block: 18px;
+  gap: 12px 24px;
 }
+.sponsor-overview:has(.sponsor-usage) { grid-template-columns: 1fr 1fr .65fr 1.2fr }
+.sponsor-overview small,
+.sponsor-overview > div > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+.sponsor-overview small { margin-bottom: 4px }
+.sponsor-overview .account-mark { width: 20px; height: 20px; padding: 3px; border-radius: 5px }
 .sponsorships .sponsor-heading h3 {
   margin: 0;
   font-size: 15px;
@@ -28,11 +39,15 @@
   line-height: 24px;
 }
 .sponsorships strong { font-weight: 520; color: var(--text); overflow-wrap: anywhere }
-.sponsor-overview p, .sponsor-list > p {
+.sponsor-list > p {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
 }
+.sponsor-budget { display: flex; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap }
+.sponsor-grant-limit > small { display: block; margin-top: 6px }
+.sponsor-paid { text-align: right }
+.sponsor-paid small { display: block }
 .sponsor-usage { color: var(--muted); font-size: 13px; overflow-wrap: anywhere }
 .sponsor-usage > div {
   height: 4px;
@@ -41,11 +56,6 @@
   background: #414141;
 }
 .sponsor-usage > div > div { height: 100%; border-radius: inherit; background: #b4b8ff }
-.sponsor-overview .sponsor-usage strong {
-  font-size: 22px;
-  letter-spacing: -.04em;
-  line-height: 32px;
-}
 .sponsor-heading,
 .sponsor-account,
 .sponsor-actions,
@@ -101,8 +111,6 @@
   background: currentColor;
 }
 .sponsor-status[data-active=true]::before { background: #7edcb7 }
-.sponsor-grant > small { grid-column: 1 / -1; text-align: right; margin-top: -8px }
-.sponsor-grant > [role=alert] { color: var(--danger) }
 .sponsor-fee { grid-template-columns: minmax(0, 1fr) 1fr auto; padding: 17px 0 }
 .sponsor-fee time { color: var(--muted); font-size: 13px }
 .sponsor-dialog header h2 { margin-right: auto; font-size: 20px }
@@ -111,16 +119,18 @@
 .sponsor-preset small { margin-left: auto }
 .sponsor-remove { background: transparent; color: var(--danger) }
 @container (max-width: 815px) {
+  .sponsor-overview:has(.sponsor-usage) { grid-template-columns: 1fr 1fr }
   .sponsor-grant { grid-template-columns: minmax(0, 1fr) auto; gap: 16px }
   .sponsor-actions, .sponsor-status { justify-self: end }
 }
 @container (max-width: 580px) {
-  .sponsor-overview:has(.sponsor-usage) { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  .sponsor-overview, .sponsor-overview:has(.sponsor-usage) { grid-template-columns: minmax(0, 1fr); gap: 8px }
+  .sponsor-overview > div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px }
+  .sponsor-overview small { margin: 0 }
   .sponsor-grant-limit,
   .sponsor-actions { grid-column: 1 / -1 }
   .sponsor-actions { justify-self: stretch; flex-wrap: wrap }
   .sponsor-actions button { min-height: 38px; flex: auto }
-  .sponsor-grant > small { text-align: left }
   .sponsor-fee { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px }
   .sponsor-fee time { grid-column: 1 }
   .sponsor-fee span { grid-column: 2; grid-row: 1 / 3 }

@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { preload } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRightLeft, GalleryHorizontalEnd, ChevronRight, Mail, Search, Smartphone, Wallet, X } from 'lucide-react'
-import { usePreviewToast } from './PreviewToast'
 import { useMedia } from './useMedia'
 import LoginDemo from './LoginDemo'
 import ExploreAccount from './wallet/ExploreAccount'
 import './login.css'
 
 type Provider = { request: unknown }
-type LoginSectionProps = { preview: () => void; mobile: boolean }
+type LoginSectionProps = { mobile: boolean }
 type Announcement = {
   info: { uuid: string; name: string; icon?: string; rdns?: string }
   provider: Provider
@@ -103,7 +102,7 @@ function GoogleMark() {
   )
 }
 
-function Hosted({ preview, mobile }: LoginSectionProps) {
+function Hosted({ mobile }: LoginSectionProps) {
   preload('/brand/turnkey.svg', { as: 'image' })
   const [provider, setProvider] = useState('Privy')
   const next = provider === 'Privy' ? 'Turnkey' : 'Privy'
@@ -135,17 +134,17 @@ function Hosted({ preview, mobile }: LoginSectionProps) {
           { label: 'Google', Icon: GoogleMark },
           { label: 'mobile', Icon: Smartphone },
         ].map(({ label, Icon }) => (
-          <button key={label} type="button" onClick={preview}>
+          <Link key={label} to="/terminal">
             <Icon size={15} />
             Continue with {label}
-          </button>
+          </Link>
         ))}
       </div>
     </section>
   )
 }
 
-function WalletPicker({ preview, mobile }: LoginSectionProps) {
+function WalletPicker({ mobile }: LoginSectionProps) {
   const wallets: Announcement[] = useWallets()
   const [query, setQuery] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -229,13 +228,12 @@ function WalletPicker({ preview, mobile }: LoginSectionProps) {
         </label>
         <div className="wallet-list" ref={list} data-more={more}>
           {options.map(({ id, name, icon, tag }) => (
-            <button
+            <Link
               key={id}
-              type="button"
+              to="/terminal"
               className="wallet-row"
               aria-label={name}
               aria-description={tag}
-              onClick={preview}
             >
               <Mark src={icon} />
               <bdi>{name}</bdi>
@@ -247,7 +245,7 @@ function WalletPicker({ preview, mobile }: LoginSectionProps) {
                 tag && <small className="wallet-kind">{tag}</small>
               )}
               <ChevronRight size={15} />
-            </button>
+            </Link>
           ))}
           {!options.length && (
             <div className="wallet-empty" role="status">
@@ -264,7 +262,6 @@ function WalletPicker({ preview, mobile }: LoginSectionProps) {
 }
 
 export default function Login() {
-  const { preview, toast } = usePreviewToast()
   const desktop = useMedia('(min-width: 1024px)')
   const [features, setFeatures] = useState(false)
   function toggleFeatures() {
@@ -280,8 +277,8 @@ export default function Login() {
         <div className="login-form">
           <h1>Welcome to Ethereum</h1>
           <p>Choose or create an account.</p>
-          <WalletPicker preview={preview} mobile={!desktop} />
-          <Hosted preview={preview} mobile={!desktop} />
+          <WalletPicker mobile={!desktop} />
+          <Hosted mobile={!desktop} />
           <ExploreAccount />
         </div>
       </div>
@@ -300,7 +297,6 @@ export default function Login() {
       <div className="login-showcase" id="account-features">
         {(desktop || features) && <LoginDemo />}
       </div>
-      {toast}
     </main>
   )
 }

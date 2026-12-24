@@ -7,7 +7,7 @@ import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
-import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, simulateSponsorship, initialActivity, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
+import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, initialActivity, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
 const privateNotes = [200, 100, 50]
 export const privateTotal = privateNotes.reduce((sum, note) => sum + note, 0)
@@ -194,26 +194,20 @@ export function useDemoWallet() {
   const { sponsorships, sponsoredFees } = sponsorshipUsage(grants, activity)
   function changeSponsorship(address: string, grant?: Sponsorship) {
     if (simulation || (grant && (!Number.isFinite(grant.limit) || grant.limit < 0.01 || grant.limit > 10000))) return
+    if (grant?.maxFeeEth !== undefined && (!Number.isFinite(grant.maxFeeEth) || grant.maxFeeEth <= 0)) return
     const previous = grants.find(g => g.address === address)
     const name = grant?.name ?? previous?.name
-    if (!name || (previous && previous.limit === grant?.limit && previous.active === grant.active)) return
+    if (!name || (previous && previous.limit === grant?.limit && previous.active === grant.active && previous.maxFeeEth === grant.maxFeeEth)) return
     const detail = !grant ? 'Sponsorship removed'
       : !previous ? 'Sponsorship added · ' + usd(grant.limit) + ' per month'
       : previous.active !== grant.active ? (grant.active ? 'Sponsorship resumed' : 'Sponsorship paused')
-      : 'Sponsorship limit changed to ' + usd(grant.limit) + ' per month'
+      : 'Limits updated · ' + usd(grant.limit) + ' per month' +
+        (grant.maxFeeEth ? ' · ' + grant.maxFeeEth + ' ETH per transaction' : '')
     const others = grants.filter(g => g.address !== address)
     setSession({
       ...session, grants: grant ? [grant, ...others] : others,
       sponsorshipChanges: [{ name, detail, time: Date.now() }, ...session.sponsorshipChanges],
     })
-  }
-
-  function trySponsorship(address: string) {
-    const grant = sponsorships.find(g => g.address === address)
-    if (simulation || !grant?.active) return 'Sponsorship unavailable.'
-    const payment = simulateSponsorship(grant, accounts)
-    if (typeof payment === 'string') return payment
-    setSession({ ...session, activity: [payment, ...activity] })
   }
 
   const feePreferences = (id: AccountId) => preferences[id] ?? defaultFees
@@ -510,7 +504,7 @@ export function useDemoWallet() {
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,
     policyChanges: session.policyChanges, sponsorshipChanges: session.sponsorshipChanges,
-    sponsorships, sponsoredFees, trySponsorship,
+    sponsorships, sponsoredFees,
     saveSponsorship: (grant: Sponsorship) => changeSponsorship(grant.address, grant),
     removeSponsorship: (address: string) => changeSponsorship(address),
     feePreferences,

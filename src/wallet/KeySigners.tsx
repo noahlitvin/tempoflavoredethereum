@@ -47,7 +47,7 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
               <input inputMode="numeric" maxLength={7} value={threshold} onChange={e => setThreshold(e.target.value)} />
             </label>
             {!valid && <div role="alert" className="wa-error">Enter a whole dollar amount from $1 to $1,000,000.</div>}
-            <small>This demo shares the threshold across networks using Escalating. Changing it resets their pending approvals.</small>
+            <small>Changes apply to every account using Escalating and reset pending approvals.</small>
           </>
         ) : (
           <>

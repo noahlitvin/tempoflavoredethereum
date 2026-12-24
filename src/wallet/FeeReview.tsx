@@ -46,7 +46,7 @@ export default function FeeReview({ demo, tx, source, change }: Props) {
         ) : <span className="fee-value">{label(source)}</span>}
       </div>
       {!fee && <small role="alert">
-        {source === 'covered' ? 'Check the sponsorship status, monthly limit and ETH balance of ' + feeNames.covered + '.'
+        {source === 'covered' ? 'Check the sponsorship limits and ETH balance of ' + feeNames.covered + '.'
           : source === 'sponsor' ? 'App sponsorship is unavailable. Check your network fee preferences.'
           : (change && options.length ? 'Choose another payment method or add' : 'Add') + ' funds on ' + networkName(tx) + '.'}
       </small>}
@@ -58,7 +58,7 @@ export default function FeeReview({ demo, tx, source, change }: Props) {
         {grant && <small>After this fee, {usd(Math.max(0, grant.limit - grant.spent - fee.cost))} of the {usd(grant.limit)} monthly sponsorship remains.</small>}
       </>}
       {fee?.source === 'usdc' && <>
-        <div><span>Paymaster <Draft topic="paymaster" /></span><span className="fee-value">Circle (demo)</span></div>
+        <div><span>Paymaster <Draft topic="paymaster" /></span><span className="fee-value">Circle</span></div>
         <small>Circle pays the network fee in ETH on {networkName(tx)}. You reimburse Circle {amount}.</small>
       </>}
       {!demo.simulation && demo.ownerOnly(tx) && (
