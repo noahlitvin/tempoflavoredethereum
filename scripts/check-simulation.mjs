@@ -40,8 +40,8 @@ export async function checkSimulation(page, origin) {
   }
 
   const button = label => page.getByRole('button', { name: label, exact: true })
-  const sidebar = page.locator('.wallet-sidebar')
-  const quickAction = label => sidebar.locator('.wallet-quick-actions').getByRole('button', { name: label, exact: true })
+  const headerActions = page.locator('.wallet-header-actions')
+  const quickAction = label => headerActions.getByRole('button', { name: label, exact: true })
   const dialog = page.getByRole('dialog')
   const login = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('ethereum.demo-wallet.v1')))
   async function start(input) {
@@ -50,7 +50,7 @@ export async function checkSimulation(page, origin) {
     await button('Start simulation').click()
     await page.waitForURL(origin + '/terminal')
     await button('Switch account').getByText('Simulating').waitFor()
-    await sidebar.getByRole('button', { name: 'Copy ' + address, exact: true }).waitFor()
+    await headerActions.getByRole('button', { name: 'Copy ' + address, exact: true }).waitFor()
     await quickAction('Add test funds').waitFor()
     assert.equal(await quickAction('Add funds').count(), 0)
     const title = input === address ? '0x1111…1111' : name
@@ -100,6 +100,7 @@ export async function checkSimulation(page, origin) {
     await checkBalance('USD Coin', '20 USDC')
     assert.equal(await sent.count(), 0)
     await page.goto(origin + '/terminal/protocols/cowswap')
+    await quickAction('Add test funds').waitFor()
     const message = page.getByRole('textbox', { name: 'Message' })
     await message.fill('Swap 1 ETH for USDC')
     await message.press('Enter')

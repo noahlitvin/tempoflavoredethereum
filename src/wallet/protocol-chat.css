@@ -59,9 +59,22 @@
   background: #333;
 }
 .chat-tools > button[aria-pressed=true] { color: var(--primary); background: var(--primary-soft) }
-.chat-tools button > svg, .chat-model span { color: var(--muted) }
-.chat-tools .chat-model img, #chat-models img { width: 16px; height: 16px; object-fit: contain }
-.chat-model img { filter: brightness(0) invert(1) }
+.chat-tools button > svg, .chat-model svg, .chat-model span { color: var(--muted) }
+.chat-model img, #chat-models img { width: 16px; height: 16px; object-fit: contain }
+.chat-model {
+  min-width: 0;
+  padding: 0 9px;
+  margin-left: -9px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #ddd;
+}
+.chat-model:hover { background: #303030 }
+.chat-model bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chat-model img { flex: none; filter: brightness(0) invert(1) }
+.chat-rate { margin-left: auto }
+.chat-blocked { display: block; padding: 8px 16px 0 }
 .chat-model span { margin-right: 4px; border-right: 1px solid #444; padding-right: 10px }
 .chat-tools > button.chat-settings {
   margin-right: 4px;
@@ -72,8 +85,8 @@
 .chat-tools .chat-settings:hover svg { color: var(--text) }
 .chat-popup {
   position: fixed;
-  inset: 61px var(--wallet-gap) auto auto;
-  margin: 0;
+  inset: 0;
+  margin: auto;
   background: #222;
   color: var(--text);
   box-shadow: 0 10px 30px #0005;
@@ -81,18 +94,15 @@
   padding: 6px;
   border-radius: 14px;
   width: min(260px, 100vw - 32px);
-  max-height: min(65dvh, 100dvh - 120px);
-}
-@media (max-width: 940px) {
-  .chat-popup { inset: 107px auto auto 16px }
+  --menu-height: min(60dvh, 100dvh - 120px);
+  max-height: var(--menu-height);
 }
 @supports (position-anchor: --chat-model-button) {
   .chat-model { anchor-name: --chat-model-button }
-  #chat-models { position-anchor: --chat-model-button }
-  .chat-popup {
-    top: calc(anchor(bottom, 54px) + 7px);
-    left: anchor(left, var(--wallet-gap));
-    right: auto;
+  #chat-models {
+    position-anchor: --chat-model-button;
+    inset: auto auto min(calc(anchor(top) + 7px), 100dvh - var(--menu-height) - 12px) anchor(left);
+    margin: 0;
   }
 }
 #chat-models section + section { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border) }
@@ -171,7 +181,7 @@
   margin-top: 10px;
 }
 .chat-controls small { color: #a5a5a5; font-size: 12px }
-.chat-controls form button {
+.chat-controls :is(.chat-send, .chat-enable) {
   width: 34px;
   flex: none;
   height: 34px;
@@ -186,8 +196,8 @@
   font-size: 13px;
   font-weight: 500;
 }
-.chat-controls form button:disabled { background: #404040; color: #aaa }
-.chat-controls form button:enabled:hover { background: var(--action-hover) }
+.chat-controls :is(.chat-send, .chat-enable):disabled { background: #404040; color: #aaa }
+.chat-controls :is(.chat-send, .chat-enable):enabled:hover { background: var(--action-hover) }
 .chat-log {
   flex: 1 0 100px;
   overflow: auto;
@@ -236,13 +246,12 @@
   .chat-tools { gap: 6px }
   .chat-context { flex-basis: 100% }
   .chat-tools > button { font-size: 12px; height: 36px; padding: 0 9px; gap: 5px }
-  .chat-model span { padding-right: 7px; margin-right: 2px }
+  .chat-model { font-size: 12px; gap: 5px }
   .chat-log article { font-size: 15px }
   .chat-welcome { margin-bottom: 22px; font-size: min(26px, 8.4cqi) }
   .chat-controls form { padding: 12px 10px 10px 14px }
 }
 @media (max-width: 405px) {
-  .chat-model span { display: none }
   .chat-tools > button { padding-inline: 6px }
 }
 @media (max-width: 350px) {
@@ -346,14 +355,28 @@
 .chat-warning footer > :last-child { background: #f5f5f5; color: var(--bg); text-decoration: none }
 .chat-warning footer > :hover { opacity: .85 }
 
+@media (min-width: 941px) {
+  .chat-toolbar { column-gap: 14px }
+  .chat-tools { flex: 1; container-type: inline-size }
+  .chat-base { margin-left: 0 }
+  .chat-context { flex-basis: 100% }
+  .chat-toolbar > .wallet-header-actions { flex: none; margin-left: auto }
+  @container (max-width: 1010px) {
+    .chat-toolbar .wallet-header-actions, .chat-tools { gap: 6px }
+    .chat-toolbar .wallet-header-actions > button { padding-inline: 7px; font-size: 13px; gap: 5px }
+    .chat-tools > button { height: 32px }
+  }
+  @container (max-width: 640px) {
+    .chat-toolbar > .wallet-header-actions { order: -1; width: 100%; justify-content: flex-end }
+  }
+}
 @container (max-width: 560px) {
-  .chat-model span, .chat-budget span { display: none }
+  .chat-budget span { display: none }
   .chat-tools > button { font-size: 12px; padding-inline: 8px; gap: 5px }
   .chat-base { font-size: 12px }
 }
-@container (max-width: 390px) {
-  .chat-tools > button.chat-model { font-size: 0; gap: 0 }
-  .chat-model span { display: block; font-size: 12px; padding: 0; border: 0; margin-inline: 6px }
+@container (max-width: 460px) {
+  .chat-model span { display: none }
 }
 @media (max-width: 940px) {
   .chat-thread { padding: 8px 0 calc(66px + env(safe-area-inset-bottom)) }
@@ -361,9 +384,4 @@
 }
 @media (max-width: 800px), (min-width: 941px) and (max-width: 1050px) {
   .protocol-browser { flex: 1; padding: 0; margin: 0 0 calc(58px + env(safe-area-inset-bottom)); border-right: 0 }
-}
-
-@container (max-width: 304px) {
-  .chat-model span { display: none }
-  .chat-model img { margin-right: 4px }
 }

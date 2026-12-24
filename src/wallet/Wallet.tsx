@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, ChevronRight, Check, X, Plus } from 'lucide-react'
 import { createPortal } from 'react-dom'
+import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
 import { reviewLabel, units, usd, type Asset, type FeeSource, type Transfer } from './wallet-data'
 import type { useDemoWallet } from './useDemoWallet'
@@ -160,19 +161,32 @@ export default function Wallet({ demo, view, protocol, quickActions }: {
     setAction({ kind })
   }
 
-  return (
-    <main id="explorer-content" className={view === 'protocols' ? undefined : 'portfolio'}>
-      {quickActions && !meridian && createPortal(<>
+  const controls = (
+    <>
+      <Copy key={accountAddress} value={accountAddress} label={shortAddress} />
+      {!meridian && <>
         <button onClick={() => startAction('Send')}><ArrowUpRight />Send</button>
         <button onClick={() => startAction('Swap')}><ArrowRightLeft />Swap</button>
-        {simulation && <button className="wallet-add" onClick={() => startAction('Receive')}><Plus />Add test funds</button>}
-      </>, quickActions)}
-      {view === 'protocols' ? <ProtocolChat protocol={protocol} demo={demo} /> : (
+        {simulation
+          ? <button className="wallet-add" onClick={() => startAction('Receive')}><Plus />Add test funds</button>
+          : <button className="wallet-add" popoverTarget="wallet-funding"><Plus />Add funds</button>}
+      </>}
+    </>
+  )
+  const actions = quickActions ? null : (
+    <div className="wallet-header-actions" role="group" aria-label="Account actions">{controls}</div>
+  )
+
+  return (
+    <main id="explorer-content" className={view === 'protocols' ? undefined : 'portfolio'}>
+      {quickActions && createPortal(controls, quickActions)}
+      {view === 'protocols' ? <ProtocolChat protocol={protocol} demo={demo} actions={actions} /> : (
         <header className="wallet-overview">
           <div className="wallet-page-title">
             <h1 className={view === 'home' ? 'wallet-identity' : undefined}>{title}</h1>
             {dashboard && <AccountImplementation demo={demo} toolbar />}
           </div>
+          {actions}
         </header>
       )}
       {simulation && view === 'activity' && <p className="simulation-note">Recent mainnet transfers for supported tokens. Simulated changes are labeled separately.</p>}

@@ -43,7 +43,6 @@
   border-radius: 9px;
   padding: 0;
 }
-.wallet-sidebar .wallet-switcher { margin-bottom: 0 }
 .wallet-quick-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -55,8 +54,8 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 34px;
-  font-size: 13px;
+  height: 40px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text);
   background: #292929;
@@ -67,23 +66,19 @@
 .wallet-quick-actions > .copy {
   grid-column: 1 / -1;
   width: auto;
-  height: 32px;
-  margin-top: 3px;
+  margin-top: -12px;
   background: transparent;
   color: var(--muted);
-  font: 12px var(--mono);
+  font: 14px var(--mono);
 }
 .wallet-quick-actions > .copy:hover { color: var(--text); background: var(--surface) }
 .wallet-quick-actions > .copy svg { width: 13px; height: 13px }
 .wallet-quick-actions > .wallet-add {
   grid-column: 1 / -1;
-  anchor-name: --wallet-add;
   background: #f4f4f4;
   color: #111;
 }
 .wallet-quick-actions > .wallet-add:hover { background: #ddd; color: #111 }
-.wallet-menu-dialog .wallet-quick-actions > button { height: 40px; font-size: 14px }
-.wallet-menu-dialog .wallet-quick-actions > .copy { margin-top: -12px }
 .wallet-sidebar nav {
   display: grid;
   gap: 4px;

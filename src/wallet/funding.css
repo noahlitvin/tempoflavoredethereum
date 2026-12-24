@@ -1,12 +1,12 @@
 #wallet-funding {
   position: fixed;
-  inset: 243px auto auto 13px;
+  inset: 60px var(--wallet-gap) auto auto;
   margin: 0;
   background: #232323;
   border: 1px solid #373737;
   border-radius: 14px;
   box-shadow: 0 8px 22px #0004;
-  width: 215px;
+  width: 220px;
   padding: 5px;
   color: var(--text);
 }
@@ -61,11 +61,11 @@
 @media (max-width: 940px) {
   #wallet-funding { inset: 208px 12px auto auto; width: min(296px, 90vw - 24px) }
 }
+.wallet-add { anchor-name: --wallet-add }
 @supports (position-anchor: --wallet-add) {
   #wallet-funding {
     position-anchor: --wallet-add;
-    inset: calc(anchor(bottom) + 6px) auto auto anchor(left);
-    width: anchor-size(width);
+    inset: calc(anchor(bottom) + 6px) anchor(right) auto auto;
     position-try-fallbacks: flip-block;
   }
 }

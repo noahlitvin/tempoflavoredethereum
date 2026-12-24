@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronDown, Layers, ChevronsUpDown, Clock, Compass, LayoutDashboard, Shield, LogOut, Menu, Settings, Undo2, UserRound, Wallet, X } from 'lucide-react'
-import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
 import { accountName, reviewLabel } from './wallet-data'
@@ -105,10 +104,9 @@ export default function WalletSidebar({ logout, staged, demo, actionsRef }: {
           <button aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={20} /></button>
         )}
       </header>
-      {!mobile && <AccountSwitcher demo={demo} />}
-      <div className="wallet-quick-actions" role="group" aria-label="Account actions" ref={actionsRef}>
-        <Copy key={demo.account.address} value={demo.account.address} label={shortAccount(demo.account.address)} />
-      </div>
+      {mobile
+        ? <div className="wallet-quick-actions" role="group" aria-label="Account actions" ref={actionsRef} />
+        : <AccountSwitcher demo={demo} />}
       <nav aria-label="Wallet">
         {pages.map(({ label, icon: Icon, path }) => (
           <NavLink key={path} to={path} end={path === '/terminal'}

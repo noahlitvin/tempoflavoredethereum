@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Layers, SlidersHorizontal, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
@@ -70,9 +70,10 @@ function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
   return `This preview uses sample replies. Try “${examples[0].label}” or “${examples[1].label}” to explore ${protocol.name}.`
 }
 
-export default function ProtocolChat({ protocol, demo }: {
+export default function ProtocolChat({ protocol, demo, actions }: {
   protocol?: Protocol
   demo: ReturnType<typeof useDemoWallet>
+  actions: ReactNode
 }) {
   const [params, setParams] = useSearchParams()
   const setup = params.get('setup') === '1'
@@ -197,10 +198,6 @@ export default function ProtocolChat({ protocol, demo }: {
         <div className="chat-thread" hidden={compact && browse}>
           <div className="chat-toolbar">
             <div className="chat-tools">
-              <button popoverTarget="chat-models" className="chat-model">
-                <img src={'/brand/models/' + provider.icon + '.svg'} alt={provider.name} />
-                <span aria-hidden="true">{provider.name}</span> {model}<ChevronDown size={14} />
-              </button>
               <button className="chat-settings" aria-label="Harness settings" data-tooltip="Harness settings"
                 aria-haspopup="dialog" onClick={() => openDialog(harness.current)}>
                 <SlidersHorizontal size={16} />
@@ -210,7 +207,10 @@ export default function ProtocolChat({ protocol, demo }: {
                   <section key={group.name}>
                     <small>
                       <img src={'/brand/models/' + group.icon + '.svg'} alt="" />
-                      {group.name}
+                      <span>{group.name}</span>
+                      <span className="chat-rate">{group.name === 'Venice'
+                        ? usd(chatPlan.messageCost) + ' per reply'
+                        : 'Up to ' + cloudflarePlan.max + ' USDC'}</span>
                     </small>
                     {group.models.map(name => (
                       <button key={name} aria-pressed={name === model} onClick={event => {
@@ -234,6 +234,7 @@ export default function ProtocolChat({ protocol, demo }: {
                     data-tooltip="Toggle use of your own demo credits">{useCredits ? usd(demo.credits) : 'Use my credits'}</button>
                 : <small>Preview</small>) : ready && <VeniceCredits demo={demo} />}
             </div>
+            {actions}
             <div className="chat-context">
               {compact && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
               {!empty && <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
@@ -281,19 +282,24 @@ export default function ProtocolChat({ protocol, demo }: {
                   }
                 }} />
               <div>
-                <small role="status">{preview ? 'Simulation · Free preview' : cloudflare
-                  ? 'Simulated · Up to ' + cloudflarePlan.max + ' USDC per reply' : ready
-                  ? demo.chat.blocked || (demo.simulation ? accountName + ' · ' : 'Simulated replies · ') + usd(chatPlan.messageCost) + ' each'
-                  : 'Simulated replies'}</small>
+                <button type="button" popoverTarget="chat-models" className="chat-model"
+                  aria-label={provider.name + ', ' + model}>
+                  <img src={'/brand/models/' + provider.icon + '.svg'} alt="" />
+                  <span>{provider.name}</span>
+                  <bdi>{model}</bdi>
+                  <ChevronDown size={14} />
+                </button>
                 {needsSetup ? (
                   <button type="button" className="chat-enable" aria-haspopup="dialog" onClick={() => showSetup(true)}>
                     {demo.chat.active ? 'Resume setup' : 'Enable chat'}
                   </button>
                 ) : (
-                  <button aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
+                  <button className="chat-send" aria-label="Send message" disabled={!draft.trim()}><ArrowUp size={20} /></button>
                 )}
               </div>
             </form>
+            {!cloudflare && ready && !preview && demo.chat.blocked &&
+              <small className="chat-blocked" role="status">{demo.chat.blocked}</small>}
           </div>
         </div>
       </div>

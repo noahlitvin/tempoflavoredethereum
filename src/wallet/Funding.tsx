@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, MessageCircle, Plus, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, MessageCircle, X } from 'lucide-react'
 import { Copy } from '../shared'
 import { openDialog } from '../openDialog'
 import { accountName, tokens, units, usd, type Transfer } from './wallet-data'
@@ -165,16 +165,16 @@ export default function Funding({ demo, quickActions, openApplePay, home, receiv
     if (!dialog.current?.open) openDialog(dialog.current)
   }
 
+  const menu = (
+    <div id="wallet-funding" ref={popup} popover="auto">
+      {choices.map(({ name, icon: Icon }) => (
+        <button key={name} onClick={() => start(name)}><Icon />{name}</button>
+      ))}
+    </div>
+  )
   return (
     <>
-      {quickActions && createPortal(<>
-        <button className="wallet-add" popoverTarget="wallet-funding"><Plus />Add funds</button>
-        <div id="wallet-funding" ref={popup} popover="auto">
-          {choices.map(({ name, icon: Icon }) => (
-            <button key={name} onClick={() => start(name)}><Icon />{name}</button>
-          ))}
-        </div>
-      </>, quickActions)}
+      {quickActions ? createPortal(menu, quickActions) : menu}
       {home && (
         <section className="portfolio-panel wallet-fund-list">
           <h2>Add funds</h2>
