@@ -116,7 +116,7 @@ export default function EthereumAccount() {
         </ul>
         <ul>
           <li><strong>Issue session keys</strong> limited to specific contracts, functions and recipients. Set an expiry or revoke a key early.</li>
-          <li><strong>Set one-time or recurring limits</strong> per token, like 25 USDC every 24 hours. The account checks balances and clears temporary approvals.</li>
+          <li><strong>Set one-time or recurring limits</strong> per token, like 25 USDe every 24 hours. The account checks balances and clears temporary approvals.</li>
           <li><strong>Choose a fee sponsor</strong> to pay for session transactions in a separate frame.</li>
         </ul>
       </div>

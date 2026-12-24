@@ -129,7 +129,7 @@ abstract contract EthereumAccount {
     // Periods start at grant time. A zero period makes the limit nonrenewable.
     struct TokenLimit {
         address token;
-        uint256 amount;   // 25_000_000 for 25 USDC
+        uint256 amount;   // 25 * 10**18 for 25 USDe
         uint64 period;    // 1 days for a recurring 24-hour allowance
     }
 
