@@ -1,30 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownUp, Check, MessageCircle } from 'lucide-react'
-import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
+import { ArrowDownUp, MessageCircle } from 'lucide-react'
+import type { useDemoWallet } from './useDemoWallet'
+import { quoteSwap, swapRate, type ProtocolProposal } from './protocol-proposals'
 import FeeReview from './FeeReview'
-import { owner } from './accounts'
-import { proposalPath, tokens, units, type Transfer } from './wallet-data'
+import { tokens, units, proposalPath } from './wallet-data'
 import './swap-preview.css'
 
 type Demo = ReturnType<typeof useDemoWallet>
 type Symbol = 'ETH' | 'USDC'
-export type SwapRequest = { sell: Symbol; amount: number }
-
-function pendingSwap(demo: Demo, sell: Symbol, amount: number) {
-  return demo.staged.find(tx => owner(tx) === demo.accountId && tx.kind === 'Swap' && tx.app === 'CoW Swap' &&
-    tx.symbol === sell && tx.amount === amount && tx.toSymbol === (sell === 'ETH' ? 'USDC' : 'ETH'))
-}
-
-export function StageSwap({ demo, sell, amount }: SwapRequest & { demo: Demo }) {
-  if (demo.accountId === 'meridian') return <span>Switch accounts to propose a swap.</span>
-  const pending = pendingSwap(demo, sell, amount)
-  return pending ? (
-    <Link className="stage-swap" to={proposalPath(pending.id)}><Check size={15} />View proposal</Link>
-  ) : (
-    <button type="button" className="stage-swap" onClick={() => demo.stageSwap(sell, amount)}>Propose swap</button>
-  )
-}
 
 function Coin({ symbol }: { symbol: Symbol }) {
   return (
@@ -45,13 +29,13 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
   const received = quoteSwap(sell, amount)
   const valid = amount > 0 && received >= 1e-8
   const funded = amount <= (demo.assets.find(asset => asset.symbol === sell)?.amount ?? 0)
-  const pending = pendingSwap(demo, sell, amount)
 
   const [source, change] = useState(demo.defaultPayer(demo.accountId))
-  const tx: Transfer = {
+  const tx: ProtocolProposal = {
     kind: 'Swap', app: 'CoW Swap', symbol: sell, amount, account: demo.accountId,
     toSymbol: buy, toAmount: Number(received.toFixed(8)),
   }
+  const pending = demo.pendingProposal(tx)
   const needsApproval = demo.needsTwo(tx)
 
   function submit() {

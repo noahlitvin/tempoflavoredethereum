@@ -1,0 +1,68 @@
+.portfolio-panel.rpc-settings {
+  container: rpc / inline-size;
+  border-radius: 16px;
+  padding-block: 18px 4px;
+}
+.rpc-settings p, .rpc-settings [role="status"] {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.rpc-settings > p { margin-bottom: 16px }
+.rpc-settings form {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding-block: 14px;
+  border-top: 1px solid var(--border);
+}
+.rpc-settings label, .rpc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.rpc-settings input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 9px;
+  font: 13px/20px var(--mono);
+  padding: 9px 12px;
+}
+.rpc-settings input[aria-invalid="true"] { border-color: var(--danger) }
+.rpc-settings [role="alert"] { color: var(--danger) }
+.rpc-settings [role="alert"], .rpc-settings [role="status"] { grid-column: 2 / -1 }
+.rpc-settings [role="status"]:empty { display: none }
+.rpc-actions button {
+  background: none;
+  padding: 9px 6px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 9px;
+}
+.rpc-actions button[type="submit"] {
+  padding-inline: 16px;
+  color: var(--bg);
+  background: var(--text);
+}
+.rpc-actions button[type="submit"]:disabled {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.rpc-actions button:enabled:hover { opacity: .85 }
+@container rpc (width < 710px) {
+  .rpc-settings form { grid-template-columns: minmax(0, 1fr) auto; gap: 8px }
+  .rpc-actions { grid-column: 2; grid-row: 1; gap: 4px }
+  .rpc-actions button[type="submit"] { padding-inline: 12px }
+  .rpc-settings input { grid-column: 1 / -1; font-size: 16px; padding-inline: 10px }
+  .rpc-settings [role="alert"], .rpc-settings [role="status"] { grid-column: 1 / -1 }
+}
+@container rpc (width < 316px) {
+  .rpc-actions { grid-column: 1 / -1; grid-row: auto; justify-content: end }
+}

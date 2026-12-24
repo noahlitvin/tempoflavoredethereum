@@ -4,18 +4,21 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Bot, Check, ChevronDown, ChevronUp,
-  ReceiptText, ShieldCheck, ShieldOff, SlidersHorizontal, Upload, X,
+  ReceiptText, ShieldCheck, ShieldOff, SlidersHorizontal, Upload, X, type LucideIcon,
 } from 'lucide-react'
 import { exportPage } from '../csv'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
 import TokenIcon from './TokenIcon'
+import { groups, ProtocolIcon } from './WalletProtocols'
 import { tokens, units, type Entry } from './wallet-data'
 import { appKey, sampleApp, type AgentAccess } from './useAgentAccess'
 import './wallet-activity.css'
 
-const labels = { All: 'All', Send: 'Sent', Receive: 'Received', Swap: 'Swapped', App: 'Keys' }
+const labels = { All: 'All', Send: 'Sent', Receive: 'Received', Swap: 'Swapped', Operation: 'Operations', App: 'Keys' }
 const icons = { Send: ArrowUpRight, Receive: ArrowDownLeft, Swap: ArrowRightLeft }
+const protocols = Object.values(groups).flat()
+
 type Filter = keyof typeof labels
 type Changes = AgentAccess['changes']
 type AppEvent = {
@@ -29,6 +32,12 @@ type AppEvent = {
 type Activity = Entry | AppEvent
 
 const appLabels = { Connected: 'Authorized app', Revoked: 'Revoked app', 'Limit changed': 'Changed app limit' }
+
+export function ActivityIcon({ tx, fallback: Icon }: { tx: Entry; fallback: LucideIcon }) {
+  const app = tx.kind === 'Swap' || (tx.kind === 'Send' && tx.operation) ? tx.app : undefined
+  const protocol = app && protocols.find(item => item.name === app)
+  return <i>{protocol ? <ProtocolIcon icon={protocol.icon} /> : <Icon />}</i>
+}
 
 function appActivity(changes: Changes): AppEvent[] {
   const events: AppEvent[] = []
@@ -73,6 +82,10 @@ function networkFee(tx: Entry) {
   return payer === 'sponsor' || payer === owner(tx) ? label : label + ' · Covered by ' + accountInfo[payer].name
 }
 
+export function feeOnly(tx: Entry) {
+  return !!tx.operation && tx.amount === 0
+}
+
 function exportActivity(rows: Activity[]) {
   const events = rows.flatMap<Activity>(row => row.kind === 'App' && row.children ? row.children : [row])
   exportPage(events.map(tx => tx.kind === 'App' ? {
@@ -83,24 +96,25 @@ function exportActivity(rows: Activity[]) {
     Status: 'Simulated',
   } : ({
     'Time (UTC)': new Date(tx.time).toISOString(),
-    Type: labels[tx.kind],
+    Type: tx.operation?.title ?? labels[tx.kind],
     'From/to': party(tx),
     Account: tx.simulatedName ?? accountInfo[owner(tx)].name,
     'Network fee': networkFee(tx),
     Network: tx.network ?? 'Ethereum Mainnet',
     App: tx.kind === 'Receive' ? '' : tx.app ?? '',
-    Amount: tx.amount,
-    Token: tx.symbol,
+    Amount: feeOnly(tx) ? '' : tx.amount,
+    Token: feeOnly(tx) ? '' : tx.symbol,
     'Swap output': tx.kind === 'Swap' ? tx.toAmount : '',
     'Output token': tx.kind === 'Swap' ? tx.toSymbol : '',
     Status: tx.onchain ? 'Onchain' : 'Simulated',
+    ...(tx.operation && { Details: tx.operation.detail }),
   })), 'wallet-activity')
 }
 
 function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(dialog.current), [])
-  const title = labels[tx.kind] + ' ' + tx.symbol
+  const title = tx.operation?.title ?? labels[tx.kind] + ' ' + tx.symbol
   return (
     <dialog ref={dialog} className="portfolio-detail" aria-label={title} onClose={close}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
@@ -109,12 +123,13 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
           <h2>{title}</h2>
           <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
         </header>
+        {tx.operation && <p className="wallet-operation-detail">{tx.operation.detail}</p>}
         <dl>
           {tx.kind !== 'Receive' && tx.app && <><dt>Prepared by</dt><dd>{tx.app}</dd></>}
           {tx.privateApproval && <><dt>Authorization</dt><dd>Private proof <Draft topic="approval" /></dd></>}
           <dt>Account</dt><dd>{tx.simulatedName ?? accountInfo[owner(tx)].name}</dd>
           {tx.fee && <><dt>Network fee</dt><dd>{networkFee(tx)}</dd></>}
-          <dt>Amount</dt><dd>{units(tx.amount)} {tx.symbol}</dd>
+          <dt>Amount</dt><dd>{feeOnly(tx) ? 'No token transfer' : units(tx.amount) + ' ' + tx.symbol}</dd>
           <dt>Network</dt><dd>{tx.network ?? 'Ethereum Mainnet'}</dd>
           {tx.kind === 'Swap'
             ? <><dt>Received</dt><dd>{units(tx.toAmount)} {tx.toSymbol}</dd></>
@@ -128,7 +143,6 @@ function ActivityDetail({ tx, close }: { tx: Entry; close: () => void }) {
 }
 
 function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
-  const Icon = icons[tx.kind]
   const icon = tokens.find(token => token.symbol === tx.symbol)?.icon
   const fromTo = party(tx)
   const address = /^0x[0-9a-f]{40}$/i.test(fromTo)
@@ -138,8 +152,12 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
       <td><time dateTime={new Date(tx.time).toISOString()}>{timeLabel(tx.time)}</time></td>
       <td>
         <button className="wallet-tx-description" aria-haspopup="dialog">
-          <i><Icon /></i>
-          {tx.simulatedName && !tx.onchain && 'Simulated · '}{labels[tx.kind]} {tx.symbol}{tx.kind === 'Swap' && ' → ' + tx.toSymbol}
+          <ActivityIcon tx={tx} fallback={icons[tx.kind]} />
+          <span>
+            {tx.simulatedName && !tx.onchain && 'Simulated · '}
+            {tx.operation ? <>{tx.operation.title}<small>{tx.operation.detail}</small></>
+              : <>{labels[tx.kind]} {tx.symbol}{tx.kind === 'Swap' && ' → ' + tx.toSymbol}</>}
+          </span>
         </button>
       </td>
       <td>
@@ -149,10 +167,10 @@ function ActivityRow({ tx, open }: { tx: Entry; open: () => void }) {
         </div>
       </td>
       <td>
-        <div className="wallet-tx-amount">
+        {feeOnly(tx) ? <small>No token transfer</small> : <div className="wallet-tx-amount">
           {icon && <TokenIcon icon={icon} network={tx.network} size={20} />}
           <span>{units(tx.amount)} <span>{tx.symbol}</span></span>
-        </div>
+        </div>}
       </td>
     </tr>
   )
@@ -215,7 +233,7 @@ export default function WalletActivity({ entries, home, changes = [] }: {
   const popup = useRef<HTMLDivElement>(null)
   const [collapsed, collapse] = useState(false)
   const filtered = [...entries, ...appActivity(changes)]
-    .filter(tx => filter === 'All' || tx.kind === filter)
+    .filter(tx => filter === 'All' || (tx.kind !== 'App' && tx.operation ? 'Operation' : tx.kind) === filter)
     .sort((a, b) => ascending ? a.time - b.time : b.time - a.time)
   const rows = home ? filtered.slice(0, 5) : filtered
 

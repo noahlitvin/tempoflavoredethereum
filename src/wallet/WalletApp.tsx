@@ -1,5 +1,6 @@
 import { useState, ViewTransition } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { clearRpcSettings } from './RpcSettings'
 import WalletSidebar from './WalletSidebar'
 import Wallet from './Wallet'
 import { protocolBySlug } from './WalletProtocols'
@@ -26,11 +27,7 @@ export default function WalletApp() {
 
   function logout() {
     demo.logout()
-    try {
-      sessionStorage.removeItem('ethereum.demo-wallet.rpc.v1')
-    } catch {
-      // The demo can also run without browser storage.
-    }
+    clearRpcSettings()
   }
   return (
     <div className="wallet-frame">

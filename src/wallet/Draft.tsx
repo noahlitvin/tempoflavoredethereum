@@ -71,7 +71,8 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
   const pinned = useRef(false)
   const { stage, text, links } = topics[topic]
   const privacy = topic === 'privatePolicy'
-  const Icon = privacy ? LockKeyhole : stage === 'Available today' ? CircleCheck : CircleDashed
+  const Icon = stage === 'Available today' ? CircleCheck : CircleDashed
+  const stageBadge = <><Icon size={12} aria-hidden="true" />{stage}</>
 
   function show() {
     clearTimeout(timer.current)
@@ -108,7 +109,7 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
     <span className="draft-info" onPointerLeave={leave} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) panel.current?.hidePopover()
     }}>
-      <button type="button" ref={anchor} className="draft-mark" data-stage={stage} aria-describedby={id} popoverTarget={id}
+      <button type="button" ref={anchor} className={privacy ? 'draft-pair' : 'draft-mark'} data-stage={stage} aria-describedby={id} popoverTarget={id}
         aria-label={privacy ? 'About private policies' : stage + ' · ' + sources[links[0]][0]}
         onPointerEnter={event => { if (event.pointerType === 'mouse') show() }}
         onFocus={event => { if (event.target.matches(':focus-visible')) show() }}
@@ -117,7 +118,10 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
           if (pinned.current) panel.current?.hidePopover()
           else { show(); pinned.current = true }
         }}>
-        <Icon size={12} aria-hidden="true" />{privacy ? 'Private' : stage}
+        {privacy ? <>
+          <span className="draft-mark"><LockKeyhole size={12} aria-hidden="true" />Private</span>
+          <span className="draft-mark draft-stage" data-stage={stage}>{stageBadge}</span>
+        </> : stageBadge}
       </button>
       <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label={privacy ? 'Private policy' : stage}
         onPointerEnter={() => clearTimeout(timer.current)}

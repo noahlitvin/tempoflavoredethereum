@@ -2,9 +2,8 @@ import { policyTarget } from './address-policies'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Bot, PenLine, ShieldCheck, X } from 'lucide-react'
-import { CowMark } from '../ServiceMarks'
 import { openDialog } from '../openDialog'
-import { timeLabel } from './WalletActivity'
+import { ActivityIcon, feeOnly, timeLabel } from './WalletActivity'
 import { ownerSigner } from './useAgentAccess'
 import FeeReview from './FeeReview'
 import { accountInfo, owner, networkName } from './accounts'
@@ -60,11 +59,14 @@ function Review({ tx, demo, close, announce }: {
       onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
       <form onSubmit={e => { e.preventDefault(); if (!error) decide(true) }}>
         <header>
-          <h2 id="review-title">Review {tx.kind === 'Send' ? 'transfer' : 'swap'}</h2>
+          <h2 id="review-title">{tx.operation?.title ?? (tx.kind === 'Send' ? 'Review transfer' : 'Review swap')}</h2>
           <span>{demo.simulation ? 'Simulation' : 'Demo account'}</span>
           <button type="button" className="icon" aria-label="Close" onClick={() => ref.current?.close()}><X /></button>
         </header>
-        <Amount label="You send" amount={tx.amount} symbol={tx.symbol} />
+        {tx.operation && <p className="wallet-operation-detail">{tx.operation.detail}</p>}
+        {feeOnly(tx)
+          ? <div className="wa-field"><strong>No token transfer</strong></div>
+          : <Amount label={tx.operation ? 'Amount' : 'You send'} amount={tx.amount} symbol={tx.symbol} />}
         {tx.kind === 'Swap'
           ? <Amount label="You receive" amount={tx.toAmount} symbol={tx.toSymbol} />
           : <div className="wa-field">To<strong>{tx.recipient}</strong></div>}
@@ -118,7 +120,7 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
       <PenLine size={22} />
       <h2>{demo.simulation ? 'No proposals to simulate' : 'No transactions to sign'}</h2>
       {demo.simulation ? (
-        <p>Propose a swap in <Link to="/terminal/protocols">Terminal Chat</Link> to simulate it here.</p>
+        <p>Propose a transaction in <Link to="/terminal/protocols">Terminal Chat</Link> to simulate it here.</p>
       ) : demo.scope === 'meridian' ? (
         <p>Meridian Predict is read-only in this preview.</p>
       ) : demo.scope === 'treasury' ? (
@@ -135,14 +137,19 @@ export default function StagedActivity({ demo, announce }: { demo: Demo; announc
       {demo.staged.map(tx => (
         <button className="staged-request" key={tx.id} aria-haspopup="dialog" onClick={() => select(tx.id)}>
           <span className="wallet-tx-description">
-            <i>{owner(tx) === 'treasury' ? <ShieldCheck /> : tx.app === 'CoW Swap' ? <CowMark /> : tx.app === 'You' ? <PenLine /> : <Bot />}</i>
+            <ActivityIcon tx={tx} fallback={owner(tx) === 'treasury' ? ShieldCheck : tx.app === 'You' ? PenLine : Bot} />
             <span>{owner(tx) === 'treasury' ? 'Treasury Safe' : tx.app}
               <small>{demo.needsTwo(tx) ? (tx.approvals?.length ?? 0) + ' of 2 approvals' : demo.simulation?.name ?? accountInfo[owner(tx)].name} · {tx.network ?? 'Ethereum'}</small>
             </span>
           </span>
           <span className="staged-description">
-            {tx.kind === 'Swap' ? 'Swap' : 'Send'} {units(tx.amount)} {tx.symbol}
-            <small>{tx.kind === 'Swap' ? 'For ' + units(tx.toAmount) + ' ' + tx.toSymbol : 'To ' + tx.recipient}</small>
+            {tx.operation ? <>
+              {tx.operation.title}
+              <small>{tx.operation.detail}{feeOnly(tx) && ' No token transfer.'}</small>
+            </> : <>
+              {tx.kind} {units(tx.amount)} {tx.symbol}
+              <small>{tx.kind === 'Swap' ? 'For ' + units(tx.toAmount) + ' ' + tx.toSymbol : 'To ' + tx.recipient}</small>
+            </>}
           </span>
           <time dateTime={new Date(tx.time).toISOString()}>{timeLabel(tx.time)}</time>
           <span className="staged-open">{tx.approvals?.length === 2 ? 'Execute' : 'Review'}</span>

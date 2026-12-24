@@ -31,6 +31,7 @@ export type Transfer = {
   account?: AccountId
   fee?: PaidFee
   privateApproval?: boolean
+  operation?: { title: string; detail: string }
 } & (
   | { kind: 'Send'; symbol: string; amount: number; recipient: string; app?: string }
   | { kind: 'Swap'; symbol: string; amount: number; toSymbol: string; toAmount: number; app?: string }

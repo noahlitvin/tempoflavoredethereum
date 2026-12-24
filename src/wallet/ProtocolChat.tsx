@@ -1,11 +1,12 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Layers, SlidersHorizontal, ArrowUp, ArrowUpRight, Check, ChevronDown, SquarePen, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { useMedia } from '../useMedia'
-import SwapPreview, { StageSwap, type SwapRequest } from './SwapPreview'
-import { quoteSwap, swapRate, type useDemoWallet } from './useDemoWallet'
-import { accountName, units, usd } from './wallet-data'
+import SwapPreview from './SwapPreview'
+import type { useDemoWallet } from './useDemoWallet'
+import { parseSwap, protocolProposal, swapRate, type ProtocolProposal, type SwapRequest } from './protocol-proposals'
+import { accountName, proposalPath, units, usd } from './wallet-data'
 import { ChatSetup } from './ChatSetup'
 import CloudflarePayment from './CloudflarePayment'
 import { chatPlan, cloudflarePlan } from './chat-session'
@@ -27,7 +28,7 @@ const providers = [
   ] },
 ]
 
-type Turn = { protocol?: Protocol; question: string; answer: string; model: string; swap?: SwapRequest }
+type Turn = { protocol?: Protocol; question: string; answer: string; model: string; proposal?: ProtocolProposal }
 
 const protocols = Object.values(groups).flat()
 const auction = /\bauctions?\b|\bsolvers?\b/i
@@ -44,23 +45,24 @@ function skillFor(question: string, swap?: SwapRequest) {
   if (swap || auction.test(question)) return protocols.find(item => item.name === 'CoW Swap')
 }
 
-function parseSwap(question: string): SwapRequest | undefined {
-  const text = question.toUpperCase().replace(/(\d),(?=\d{3}\b)/g, '$1')
-  const match = text.match(/(?:^|\s|\$)(\d{1,10}(?:\.\d{1,8})?|\.\d{1,8})\s*(USDC|ETH)\b/)
-  if (!match) return
-  const sell = match[2] === 'ETH' ? 'ETH' : 'USDC'
-  if (!(sell === 'ETH' ? /\bUSDC\b/ : /\bETH\b/).test(text)) return
-  const amount = Number(match[1])
-  if (quoteSwap(sell, amount) >= 1e-8) return { sell, amount }
+function StageProposal({ demo, proposal }: { demo: ReturnType<typeof useDemoWallet>; proposal: ProtocolProposal }) {
+  if (demo.accountId === 'meridian') return <span>Switch accounts to propose a transaction.</span>
+  const pending = demo.pendingProposal(proposal)
+  return pending ? (
+    <Link className="stage-swap" to={proposalPath(pending.id)}><Check size={15} />View proposal</Link>
+  ) : (
+    <button type="button" className="stage-swap" onClick={() => demo.stageProtocol(proposal)}>
+      {proposal.kind === 'Swap' ? 'Propose swap' : 'Propose transaction'}
+    </button>
+  )
 }
 
-function reply(protocol: Protocol, question: string, swap?: SwapRequest) {
+function reply(protocol: Protocol, question: string, proposal?: ProtocolProposal) {
   const { examples } = protocolSkills[protocol.name]
   const explainAuction = protocol.name === 'CoW Swap' && auction.test(question)
-  if (swap) {
-    const { sell, amount } = swap
-    const buy = sell === 'ETH' ? 'USDC' : 'ETH'
-    const quote = `At a sample price of ${units(swapRate)} USDC per ETH, ${units(amount)} ${sell} would buy ${units(quoteSwap(sell, amount))} ${buy} before fees.`
+  if (proposal?.kind === 'Swap') {
+    const { symbol, amount, toSymbol, toAmount } = proposal
+    const quote = `At a sample price of ${units(swapRate)} USDC per ETH, ${units(amount)} ${symbol} would buy ${units(toAmount)} ${toSymbol} before fees.`
     return explainAuction ? quote + ' ' + examples[1].answer : quote
   }
   if (explainAuction) return examples[1].answer
@@ -107,7 +109,7 @@ export default function ProtocolChat({ protocol, demo, actions }: {
     'You are the Ethereum assistant in Terminal. Use the protocol skills relevant to each request.',
     'Ask for clarification if the user’s intent is unclear.',
     balances ? 'Use the selected account’s balances when relevant.' : 'Do not include wallet balances.',
-    proposals ? 'Offer supported swaps for review.' : 'Do not propose transactions.',
+    proposals ? 'Offer supported transactions for review.' : 'Do not propose transactions.',
     'Use illustrative data only. Never request secrets, sign transactions or claim a transaction succeeded.',
   ].join(' ')
   const empty = !turns.length
@@ -142,18 +144,18 @@ export default function ProtocolChat({ protocol, demo, actions }: {
   function answerQuestion(question: string) {
     const request = parseSwap(question)
     const context = skillFor(question, request)
-    const swap = context?.name === 'CoW Swap' ? request : undefined
-    let answer = context ? reply(context, question, swap)
+    const proposal = context && protocolProposal(context.name, question, request)
+    let answer = context ? reply(context, question, proposal)
       : 'Choose a protocol to see example questions you can try in this chat.'
-    if (balances && swap) {
-      const available = demo.assets.find(asset => !asset.network && asset.symbol === swap.sell)?.amount ?? 0
-      answer += ` ${demo.account.name} has ${units(available)} ${swap.sell} on Ethereum mainnet.`
+    if (balances && proposal?.amount) {
+      const available = demo.assets.find(asset => !asset.network && asset.symbol === proposal.symbol)?.amount ?? 0
+      answer += ` ${demo.account.name} has ${units(available)} ${proposal.symbol} on Ethereum mainnet.`
     } else if (!context && /\b(my balance|balances?|holdings|what do i own)\b/i.test(question)) {
       answer = balances
         ? `${demo.account.name} holds ${usd(demo.total)} in this demo account.`
         : 'Turn on “Include balances” in Harness settings to ask about your account.'
     }
-    setTurns(previous => [...previous, { protocol: context, question, answer, model, swap }])
+    setTurns(previous => [...previous, { protocol: context, question, answer, model, proposal }])
     setDraft('')
   }
 
@@ -261,7 +263,7 @@ export default function ProtocolChat({ protocol, demo, actions }: {
                       <span>{turn.model}</span>
                       <p>{turn.answer}</p>
                       <div className="chat-answer-actions">
-                        {proposals && turn.swap && <StageSwap demo={demo} {...turn.swap} />}
+                        {proposals && turn.proposal && <StageProposal demo={demo} proposal={turn.proposal} />}
                         <Copy value={turn.answer} />
                       </div>
                     </div>
@@ -345,7 +347,7 @@ export default function ProtocolChat({ protocol, demo, actions }: {
           <div className="harness-option">
             <div>
               <strong>Transaction proposals</strong>
-              <p>Show an option to send CoW Swap quotes to Activity for your approval.</p>
+              <p>Let chat suggest transactions for you to review in Activity.</p>
             </div>
             <button role="switch" className="wallet-switch" aria-label="Transaction proposals"
               aria-checked={proposals} onClick={() => setProposals(!proposals)} />

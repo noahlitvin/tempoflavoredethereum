@@ -5,6 +5,16 @@
   position: relative;
   margin: 0;
 }
+.wallet-frame .draft-pair {
+  display: inline-flex;
+  gap: 6px;
+  border: none;
+  border-radius: 7px;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: help;
+}
 .wallet-frame .draft-info .draft-mark {
   display: inline-flex;
   align-items: center;
@@ -39,7 +49,8 @@
   background: #8eaaff14;
 }
 .wallet-frame .draft-mark svg { width: 12px; height: 12px }
-.wallet-frame .draft-mark::before { content: ''; position: absolute; inset: -5px -2px }
+.wallet-frame .draft-info > button::before { content: ''; position: absolute; inset: -5px -2px }
+.wallet-frame .draft-pair:is(:hover, :focus-visible) .draft-mark,
 .wallet-frame .draft-info .draft-mark:is(:hover, :focus-visible),
 .wallet-frame .draft-info:has(:popover-open) .draft-mark {
   background: #9881ff30;

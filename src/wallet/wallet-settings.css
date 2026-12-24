@@ -18,10 +18,7 @@ dl.wallet-details {
   border-radius: 16px;
 }
 dl.wallet-details > div,
-.wallet-details dd,
-.wallet-node-actions,
-.wallet-node summary,
-.wallet-ens {
+.wallet-details dd {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -50,7 +47,7 @@ dl.wallet-details > div {
   font: 14px var(--mono);
   overflow-wrap: anywhere;
 }
-.wallet-ens .copy, .wallet-details .copy {
+.wallet-details .copy {
   margin: 0 -6px 0 -4px;
   flex: none;
 }
@@ -113,63 +110,17 @@ dl.wallet-details > div {
   .wallet-switch { transition: background .16s }
   .wallet-switch::after { transition: transform .16s }
 }
-.wallet-node summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--muted);
-  list-style: none;
+.settings-scope, .settings-scope > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.wallet-node summary:hover { color: var(--text) }
-.wallet-node summary::-webkit-details-marker { display: none }
-.wallet-node[open] summary svg { transform: rotate(90deg) }
-.wallet-ens { margin: 16px 0 }
-.wallet-ens span { margin-left: auto; color: var(--muted) }
-.wallet-node p, .wallet-node-actions span {
-  color: var(--muted);
-  font-size: 13px;
+.settings-scope {
+  justify-content: space-between;
+  margin-bottom: -10px;
 }
-.wallet-node p {
-  margin: 6px 0 0;
-}
-.wallet-node p[role="alert"] {
-  color: var(--danger);
-}
-.wallet-node input {
-  width: 100%;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  border-radius: 10px;
-  font: 14px/1.5 var(--mono);
-  margin-top: 16px;
-  padding: 11px 14px;
-}
-.wallet-node input[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-.wallet-node-actions {
-  justify-content: end;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-.wallet-node-actions span {
-  margin-right: auto;
-}
-.wallet-node-actions button {
-  background: var(--surface-hover);
-  padding: 9px 16px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 500;
-  border: 0;
-  border-radius: 9px;
-}
-.wallet-node-actions button[type="submit"] {
-  color: var(--bg);
-  background: var(--text);
-}
-.wallet-node-actions button:enabled:hover {
-  opacity: .85;
-}
+.settings-scope > span { font-size: 13px; color: var(--muted) }
+.settings-scope .account-mark { width: 18px; height: 18px }
 @media (max-width: 640px) {
   .wallet-settings { gap: 24px; margin-top: 22px }
   .wallet-settings section > h2 { margin-bottom: 12px }
@@ -179,13 +130,6 @@ dl.wallet-details > div {
     grid-template-columns: minmax(0, 1fr);
   }
   .wallet-details dd .copy { margin-left: auto }
-  .wallet-node input {
-    font-size: 16px;
-    padding-inline: 10px;
-  }
-  .wallet-node-actions span:not(:empty) {
-    flex-basis: 100%;
-  }
 }
 
 .wallet-settings .wallet-fee-note {

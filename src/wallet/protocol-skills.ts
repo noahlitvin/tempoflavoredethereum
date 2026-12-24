@@ -1,6 +1,19 @@
+export type ProtocolOperation = {
+  title: string
+  detail: string
+  recipient: string
+  amount: number
+  symbol: 'ETH' | 'USDC'
+}
+
 type ProtocolSkill = {
   instruction: string
-  examples: { label: string; question: string; answer: string }[]
+  examples: {
+    label: string
+    question: string
+    answer: string
+    operation?: ProtocolOperation
+  }[]
 }
 
 export const protocolSkills: Record<string, ProtocolSkill> = {
@@ -23,28 +36,33 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Compare LlamaSwap routes for the same input amount. Show network fees separately and rank routes by the amount received after costs.',
     examples: [
       {
-        label: 'Compare quotes',
-        question: 'Compare two LlamaSwap quotes for 500 USDC to ETH.',
-        answer: 'In this example, route A returns 0.156 ETH with 0.001 ETH in network fees. Route B returns 0.1558 ETH with 0.0003 ETH in network fees. B leaves you with 0.1555 ETH, or 0.0005 ETH more.',
+        label: 'Swap ETH for USDC',
+        question: 'Swap 0.1 ETH for USDC on LlamaSwap.',
+        answer: 'At a sample price of 3,200 USDC per ETH, the proposed swap would return 320 USDC before fees.',
       },
       {
         label: 'Understand routing',
-        question: 'Why might a swap take more than one route?',
+        question: 'Why might LlamaSwap split a swap across routes?',
         answer: 'A single pool might have little ETH available near the quoted price. Splitting an order across two pools can reduce price impact, though the extra steps can increase network fees.',
       },
     ],
   },
   Aave: {
-    instruction: 'Explain Aave supply interest, collateral and borrowing. State the assumed rate, time horizon and any liquidation risk in examples.',
+    instruction: 'Preview Aave deposits separately from borrowing. State the assumed rate and time horizon for interest estimates and explain liquidation risk for loans.',
     examples: [
       {
-        label: 'Estimate interest',
-        question: 'What could 1,000 USDC earn in a year on Aave?',
-        answer: 'At an illustrative 3% supply APY held constant for a year, 1,000 USDC would grow to 1,030 USDC before fees. The supply rate can change as borrowing demand changes.',
+        label: 'Supply USDC',
+        question: 'Supply 500 USDC on Aave V3.',
+        answer: 'The proposed 500 USDC deposit would earn about 15 USDC before fees over a year if the sample 3% APY held steady. The rate can change.',
+        operation: {
+          title: 'Supply USDC',
+          detail: 'Supply 500 USDC to the Aave V3 lending pool.',
+          recipient: 'Aave V3', amount: 500, symbol: 'USDC',
+        },
       },
       {
         label: 'Explain collateral',
-        question: 'What happens if the ETH backing a USDC loan falls in value?',
+        question: 'What happens if the ETH backing my USDC loan on Aave falls in value?',
         answer: 'The same USDC debt is backed by less value. That lowers the account’s health factor. If it falls below the liquidation threshold, some collateral can be sold to cover debt.',
       },
     ],
@@ -53,13 +71,18 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Explain how Morpho vaults distribute deposits across lending markets. Compare collateral, fee assumptions and withdrawal liquidity.',
     examples: [
       {
-        label: 'Compare vaults',
-        question: 'How can two Morpho USDC vaults differ?',
-        answer: 'Suppose vault A lends only against ETH and vault B also accepts another collateral token. Both take USDC deposits, but B depends on the prices and liquidity of both collateral assets.',
+        label: 'Deposit in a vault',
+        question: 'Deposit 250 USDC into a Morpho vault.',
+        answer: 'This proposal would put 250 USDC in a sample vault. The curator would allocate the funds across Morpho lending markets.',
+        operation: {
+          title: 'Deposit in Morpho vault',
+          detail: 'Deposit 250 USDC into the sample Morpho vault.',
+          recipient: 'Morpho USDC Vault', amount: 250, symbol: 'USDC',
+        },
       },
       {
         label: 'Calculate fees',
-        question: 'How does a performance fee affect my earnings?',
+        question: 'How does a Morpho vault’s performance fee affect my earnings?',
         answer: 'If a sample vault earns 40 USDC on your deposit and charges 10% of earnings, the fee is 4 USDC. That leaves 36 USDC in earnings before other costs.',
       },
     ],
@@ -68,13 +91,18 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Describe Privacy Pools deposit screening and public transaction data. Distinguish what a proof establishes from what remains visible.',
     examples: [
       {
-        label: 'Explain screening',
-        question: 'What does deposit screening mean in Privacy Pools?',
-        answer: 'A provider evaluates deposits against its criteria and groups eligible deposits into a set. A proof can show that a deposit belongs to the set without identifying which one it is.',
+        label: 'Preview an ETH deposit',
+        question: 'Can you propose a demo deposit of 0.2 ETH into Privacy Pools?',
+        answer: 'The proposed 0.2 ETH deposit would be public. Screening would determine whether it joins the set of eligible deposits.',
+        operation: {
+          title: 'Deposit in Privacy Pools',
+          detail: 'Simulate a public deposit of 0.2 ETH subject to screening.',
+          recipient: 'Privacy Pools', amount: 0.2, symbol: 'ETH',
+        },
       },
       {
         label: 'Review public data',
-        question: 'What can someone see when a withdrawal is recorded?',
+        question: 'What can someone see when a Privacy Pools withdrawal is recorded?',
         answer: 'The withdrawal transaction is public. An observer can see the recipient, amount and block time. A proof does not make the recipient’s future account activity private.',
       },
     ],
@@ -83,24 +111,34 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Explain pooled deposits and the limits of transaction privacy at a conceptual level. Describe what observers can read on Ethereum.',
     examples: [
       {
-        label: 'Explain pooled deposits',
-        question: 'What is a pooled deposit?',
-        answer: 'Several deposits share a contract. A withdrawal proof can establish that someone controls a valid deposit without explicitly naming the corresponding deposit transaction.',
+        label: 'Preview a pool deposit',
+        question: 'Can you propose a demo deposit of 0.1 ETH into Tornado Cash?',
+        answer: 'This proposal models a 0.1 ETH deposit into a shared pool. The deposit amount and sending address would remain public.',
+        operation: {
+          title: 'Deposit in Tornado Cash',
+          detail: 'Simulate a 0.1 ETH deposit into a shared pool.',
+          recipient: 'Tornado Cash', amount: 0.1, symbol: 'ETH',
+        },
       },
       {
         label: 'Review visibility',
-        question: 'Which transaction details remain public?',
+        question: 'Which Tornado Cash transaction details remain public?',
         answer: 'Deposits and withdrawals leave public records. Observers can see the contract, transaction times and addresses involved in each interaction. Those records remain part of Ethereum’s history.',
       },
     ],
   },
   Meridian: {
-    instruction: 'Distinguish Meridian perpetual futures from event contracts. Explain the demo Predict smart account and separate available funds from open positions.',
+    instruction: 'Distinguish Meridian perpetual futures from event contracts. Keep sample collateral deposits separate from open positions and the Predict smart account.',
     examples: [
       {
-        label: 'Review Predict account',
-        question: 'What makes up my Meridian Predict balance?',
-        answer: 'Your sample Predict smart account on Robinhood Chain holds $85 available and $40 in open positions. Its $125 total is separate from the main wallet balance.',
+        label: 'Add USDC collateral',
+        question: 'Add 100 USDC as collateral on Meridian.',
+        answer: 'The proposed deposit would set aside 100 USDC as demo collateral on Meridian. Opening a position would be a separate step.',
+        operation: {
+          title: 'Add Meridian collateral',
+          detail: 'Set aside 100 USDC as collateral without opening a position.',
+          recipient: 'Meridian', amount: 100, symbol: 'USDC',
+        },
       },
       {
         label: 'Explore high vol contracts',
@@ -110,16 +148,21 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     ],
   },
   Derive: {
-    instruction: 'Explain Derive options using strike, premium and expiry. Show the difference between an option’s payout and the buyer’s profit.',
+    instruction: 'Separate Derive collateral deposits from options orders. Explain how strike, premium and expiry affect the buyer’s profit.',
     examples: [
       {
-        label: 'Model a call',
-        question: 'What happens if ETH expires above my call’s strike?',
-        answer: 'For a sample call on 1 ETH with a $3,000 strike and a $120 premium, a $3,200 settlement price gives a $200 payout. Subtracting the premium leaves $80 before fees.',
+        label: 'Fund a margin account',
+        question: 'Deposit 200 USDC as collateral on Derive.',
+        answer: 'This proposal would add 200 USDC to a sample Derive margin account. It would leave your options positions unchanged.',
+        operation: {
+          title: 'Fund Derive account',
+          detail: 'Add 200 USDC as margin without placing an order.',
+          recipient: 'Derive', amount: 200, symbol: 'USDC',
+        },
       },
       {
         label: 'Model a put',
-        question: 'How does a put option respond to a lower ETH price?',
+        question: 'How would a lower ETH price affect a put option on Derive?',
         answer: 'A sample put on 1 ETH with a $3,000 strike pays $200 if ETH settles at $2,800. With a $90 premium, the buyer’s gain is $110 before fees.',
       },
     ],
@@ -128,13 +171,18 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Explain OpenSea collections, listings and completed sales. Distinguish asking prices from proceeds after marketplace fees.',
     examples: [
       {
-        label: 'Compare NFT prices',
-        question: 'How does a collection floor differ from the last sale?',
-        answer: 'If the lowest active listing is 2 ETH and the latest completed sale was 1.8 ETH, the floor is 2 ETH. The two numbers may refer to different pieces in the collection.',
+        label: 'Preview an NFT purchase',
+        question: 'Buy Night Garden #12 for 0.05 ETH on OpenSea.',
+        answer: 'The proposed purchase uses a fictional listing for Night Garden #12 at 0.05 ETH. Network fees would be extra.',
+        operation: {
+          title: 'Buy Night Garden #12',
+          detail: 'Buy the sample NFT on OpenSea for 0.05 ETH.',
+          recipient: 'OpenSea', amount: 0.05, symbol: 'ETH',
+        },
       },
       {
         label: 'Estimate proceeds',
-        question: 'How much might a seller receive from a 2 ETH sale?',
+        question: 'How much might a seller receive from a 2 ETH sale on OpenSea?',
         answer: 'With hypothetical combined fees of 3%, 0.06 ETH would go to fees and the seller would receive 1.94 ETH before any network costs.',
       },
     ],
@@ -143,13 +191,18 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Explain ENS address records, ownership and renewals for .eth names. Treat all sample name records and dates as fictional.',
     examples: [
       {
-        label: 'Inspect my name',
-        question: 'What does atlas.eth point to in this wallet?',
-        answer: 'In this demo, atlas.eth represents the account 0x7b18…c97e. An ENS address record lets a compatible app look up the full address from the name.',
+        label: 'Renew atlas.eth',
+        question: 'Renew atlas.eth on ENS for one year.',
+        answer: 'The proposed renewal would extend atlas.eth by one year at a sample cost of 0.0016 ETH plus network fees.',
+        operation: {
+          title: 'Renew atlas.eth',
+          detail: 'Extend the ENS registration by one year for 0.0016 ETH.',
+          recipient: 'ENS', amount: 0.0016, symbol: 'ETH',
+        },
       },
       {
         label: 'Explain renewals',
-        question: 'What would a one-year renewal do to my expiry date?',
+        question: 'What would a one-year ENS renewal do to my expiry date?',
         answer: 'If a sample registration expires March 1, 2028, adding a year moves the expiry to March 1, 2029. The registration fee and network cost are separate.',
       },
     ],
@@ -158,13 +211,18 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Preview .gwei names and address records. Keep registration availability and support in other wallets explicitly hypothetical.',
     examples: [
       {
-        label: 'Preview a name',
-        question: 'How would tempoflavoredethereum.gwei look in my wallet?',
-        answer: 'A sample recipient entry could show tempoflavoredethereum.gwei above 0x7b18…c97e. This preview does not check whether the name is available.',
+        label: 'Register a .gwei name',
+        question: 'Register atlas.gwei for one year with Gwei Name Service.',
+        answer: 'This proposal assumes atlas.gwei is available for 0.002 ETH for one year. Both availability and price are hypothetical.',
+        operation: {
+          title: 'Register atlas.gwei',
+          detail: 'Simulate a one-year registration for 0.002 ETH.',
+          recipient: 'Gwei Name Service', amount: 0.002, symbol: 'ETH',
+        },
       },
       {
         label: 'Explain resolution',
-        question: 'How would a wallet resolve a .gwei name?',
+        question: 'How would a wallet look up an address with Gwei Name Service?',
         answer: 'A wallet with support for the name service could look up its address record and display the resulting account. Another wallet might only recognize the full address.',
       },
     ],
@@ -173,13 +231,18 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Explain Ethereum Attestation Service schemas, issuers and recipients. Use fictional attestations and distinguish a signed claim from proof of its truth.',
     examples: [
       {
-        label: 'Draft a schema',
-        question: 'What fields would describe attendance at a meetup?',
-        answer: 'A simple sample schema has an event name, event date and attendance flag. The organizer signs the claim and the attendee’s address identifies the recipient.',
+        label: 'Attest attendance',
+        question: 'Attest with EAS that atlas.eth attended Demo Day.',
+        answer: 'The proposed attestation would record your claim that atlas.eth attended a fictional Demo Day. Only the network fee would apply.',
+        operation: {
+          title: 'Attest attendance',
+          detail: 'Record Demo Day attendance for atlas.eth on EAS.',
+          recipient: 'EAS', amount: 0, symbol: 'ETH',
+        },
       },
       {
         label: 'Read an attestation',
-        question: 'What does an organizer’s signature tell me?',
+        question: 'What does an organizer’s signature on an EAS attestation tell me?',
         answer: 'The signature ties a specific claim to the organizer’s account. Whether the attendee actually showed up still depends on how the organizer checked attendance.',
       },
     ],

@@ -1,3 +1,4 @@
+import { sameProposal, type ProtocolProposal } from './protocol-proposals'
 import { useEffect, useState } from 'react'
 import { policyName, policyTarget, restorePolicies, requiresTwo, type Assignment, type Assignments } from './address-policies'
 import { ownerOnlyImplementation } from './policy-compatibility'
@@ -10,11 +11,6 @@ import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, simulate
 
 const privateNotes = [200, 100, 50]
 export const privateTotal = privateNotes.reduce((sum, note) => sum + note, 0)
-
-export const swapRate = 3200
-export function quoteSwap(symbol: 'ETH' | 'USDC', amount: number) {
-  return symbol === 'ETH' ? amount * swapRate : amount / swapRate
-}
 
 export type StagedTransfer = Exclude<Transfer, { kind: 'Receive' }> & {
   id: string
@@ -235,7 +231,7 @@ export function useDemoWallet() {
 
   // A reconnection must never revive requests from an older grant.
   const queue = session.staged.filter(tx => tx?.kind === 'Swap' || tx?.account === 'treasury' ||
-    (tx?.kind === 'Send' && (tx.app === 'You' || tx.app === 'Venice')) ||
+    (tx?.kind === 'Send' && (tx.operation || tx.app === 'You' || tx.app === 'Venice')) ||
     (tx?.kind === 'Send' && tx.connectionTime !== undefined && tx.connectionTime === connected(tx.app)?.time))
 
   const staged = queue.filter(matches).map(tx => {
@@ -301,18 +297,18 @@ export function useDemoWallet() {
     return true
   }
 
-  function stageSwap(symbol: 'ETH' | 'USDC', amount: number) {
-    const toSymbol = symbol === 'ETH' ? 'USDC' : 'ETH'
-    const toAmount = quoteSwap(symbol, amount)
-    if (accountId === 'meridian' || !Number.isFinite(toAmount) || toAmount < 1e-8 || amount < 1e-8) return false
-    if (staged.some(tx => owner(tx) === accountId && tx.kind === 'Swap' && tx.symbol === symbol && tx.amount === amount)) return false
-    return propose({
-      account: accountId, app: 'CoW Swap', kind: 'Swap', symbol, amount, toSymbol, toAmount: Number(toAmount.toFixed(8)),
-    })
+  function pendingProposal(tx: ProtocolProposal) {
+    return staged.find(item => sameProposal(item, tx, accountId))
+  }
+
+  function stageProtocol(tx: ProtocolProposal) {
+    if (accountId === 'meridian' || pendingProposal(tx)) return false
+    return propose({ ...tx, account: accountId })
   }
 
   function errorFor(tx: Transfer, source?: FeeSource) {
-    if (!Number.isFinite(tx.amount) || tx.amount <= 0 || owner(tx) === 'meridian') return 'Invalid transfer.'
+    const feeOnly = tx.kind === 'Send' && tx.operation && tx.app === 'EAS' && tx.amount === 0
+    if (!Number.isFinite(tx.amount) || (tx.amount <= 0 && !feeOnly) || owner(tx) === 'meridian') return 'Invalid transfer.'
     if (tx.kind === 'Receive') return
     const balance = accounts.find(a => a.id === owner(tx))!.assets
       .find(asset => asset.symbol === tx.symbol && asset.network === tx.network)?.amount ?? 0
@@ -522,7 +518,7 @@ export function useDemoWallet() {
       setSession({ ...session, preferences: { ...preferences, [id]: { ...feePreferences(id), ...changes } } }),
     showUnverified: session.showUnverified === true,
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
-    access, staged, pendingApps, openAppProposal, stageSwap, stagedError, signStaged, rejectStaged, spentToday,
+    access, staged, pendingApps, openAppProposal, pendingProposal, stageProtocol, stagedError, signStaged, rejectStaged, spentToday,
     chat, buyChatEth, authorizeChat, revokeChat, bridgeChat, fundChat, sendChat,
     payCloudflare, bridgeCloudflare, cloudflareBridgeError,
     confirm, credits, baseUSDC, loginUSDC, topUp, sessionError, sessionFee, runSession,

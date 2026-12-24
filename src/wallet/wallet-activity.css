@@ -143,10 +143,29 @@
 .wallet-tx-description i, .wallet-tx-empty > svg {
   display: grid;
   place-items: center;
+  flex: none;
   width: 32px;
   height: 32px;
   background: #353535;
   border-radius: 6px;
+}
+.wallet-tx-description .wallet-protocol-mark {
+  width: 100%;
+  height: 100%;
+  background: none;
+}
+.wallet-tx-description > span {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.portfolio-entry .wallet-tx-description small { margin: 3px 12px 0 0 }
+.portfolio-entry td:last-child small { white-space: normal }
+.wallet-operation-detail {
+  margin: 0 4px 8px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .wallet-tx-description svg { width: 16px; height: 16px; stroke-width: 1.4 }
 .wallet-tx-party, .wallet-tx-amount {
