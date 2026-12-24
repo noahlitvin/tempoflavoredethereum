@@ -234,8 +234,7 @@ export default function Wallet({ demo, view, protocol, quickActions }: {
       {view === 'home' && (
         <>
           {demo.staged.length > 0 && <Link className="wallet-pending demo-glow" to="/terminal/activity?proposed=1">
-            <span>{demo.staged.length}</span>
-            {reviewLabel(demo.staged.length)}
+            {demo.staged.length} {reviewLabel(demo.staged.length)}
             <ChevronRight size={16} />
           </Link>}
           {personal && <ChatFunding demo={demo} open={fundChat} />}

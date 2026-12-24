@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { ChevronRight, Plus, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import Draft from './Draft'
+import AccountFees from './AccountFees'
+import { Selector } from './WalletChart'
 import { Copy } from '../shared'
 import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
 import { useWalletAnchor } from './useWalletAnchor'
@@ -24,11 +26,9 @@ function recipientError(address: string, demo: Demo) {
     return 'This account already has a sponsorship.'
 }
 
-function GrantDialog({ demo, initial, close }: { demo: Demo; initial: string; close: () => void }) {
+function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string; close: () => void }) {
   const grant = demo.sponsorships.find(g => g.address === initial)
   const fees = demo.sponsoredFees.filter(fee => fee.address === initial)
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => openDialog(ref.current), [])
   const [recipient, setRecipient] = useState(initial)
   const [amount, setAmount] = useState(String(grant?.limit ?? 5))
   const [cap, setCap] = useState(grant ? grant.maxFeeEth?.toFixed(8).replace(/\.?0+$/, '') ?? '' : '0.0001')
@@ -44,100 +44,123 @@ function GrantDialog({ demo, initial, close }: { demo: Demo; initial: string; cl
   const valid = /^\d*\.?\d{0,2}$/.test(amount) && limit >= 0.01 && limit <= 10000
   const maxFeeEth = cap ? Number(cap) : undefined
   const validCap = !cap || (/^\d*\.?\d{0,8}$/.test(cap) && Number.isFinite(maxFeeEth) && Number(cap) > 0)
-  const title = removing ? 'Remove sponsorship?' : grant ? 'Sponsorship settings' : 'Add sponsorship'
 
   return (
-    <dialog ref={ref} className="wallet-action sponsor-dialog" aria-labelledby="sponsor-title" onClose={close}
+    <form onSubmit={event => {
+      event.preventDefault()
+      if (removing) demo.removeSponsorship(address)
+      else {
+        if (error || !valid || !validCap) return
+        demo.saveSponsorship({ address, name, limit, maxFeeEth, active: grant?.active ?? true })
+      }
+      close()
+    }}>
+      {initial ? (
+        <div className="sponsor-recipient">
+          <span>{known ? 'Approval' : name}</span>
+          {known ? <strong>{demo.assignments[known.id].preset} owners</strong> : <Copy value={address} />}
+          {grant && !removing && <button className="sponsor-toggle" type="button"
+            onClick={() => demo.saveSponsorship({ address, name, limit: grant.limit, maxFeeEth: grant.maxFeeEth, active: !grant.active })}>
+            {grant.active ? 'Pause' : 'Resume'}
+          </button>}
+        </div>
+      ) : <>
+        <label className="wa-field">
+          Address or ENS name
+          <input value={recipient} placeholder="0x… or alice.eth" autoComplete="off" autoCapitalize="none"
+            spellCheck={false} maxLength={255} aria-invalid={!!address && !!error}
+            onChange={event => setRecipient(event.target.value)} />
+        </label>
+        {address && error && <div className="wa-error" role="alert">{error}</div>}
+      </>}
+      {!removing && <div className="sponsor-payer">
+        Fee payer <Draft topic="fees" /><span>{accountName} · Ethereum</span>
+      </div>}
+      {grant && !removing && <div className="sponsor-usage">
+        <div className="sponsor-budget">
+          <span><strong>{usd(grant.spent)}</strong> of {usd(grant.limit)} this month</span>
+          <span>{usd(Math.max(0, grant.limit - grant.spent))} left</span>
+        </div>
+        <progress value={Math.min(grant.spent, grant.limit)} max={grant.limit} aria-label="Monthly spending" />
+      </div>}
+      {removing ? (
+        <p>Remove sponsorship? {accountName} will stop paying network fees for this account. Past fees will stay in recent activity.</p>
+      ) : <>
+        <label className="wa-field">
+          Monthly limit (USD)
+          <input className="wa-amount" value={amount} inputMode="decimal" placeholder="0.00" maxLength={12}
+            aria-invalid={!valid} onChange={event => setAmount(event.target.value.replace(',', '.'))} />
+        </label>
+        {!valid && <div className="wa-error" role="alert">Use $0.01 to $10,000 with up to two decimals.</div>}
+        {grant && valid && limit <= grant.spent && <p>This limit leaves no funds for fees this month.</p>}
+        <label className="wa-field">
+          Max fee per transaction (ETH)
+          <input className="wa-amount" value={cap} inputMode="decimal" placeholder="Up to remaining budget"
+            aria-invalid={!validCap} onChange={event => setCap(event.target.value.replace(',', '.'))} />
+        </label>
+        {!validCap && <div className="wa-error" role="alert">Enter a positive ETH amount with up to eight decimals.</div>}
+        <p>The sender approves the actions. As fee payer, {accountName} covers gas even if execution fails.</p>
+      </>}
+      <button className="btn wa-submit" disabled={!removing && (!!error || !valid || !validCap)}>
+        {removing ? 'Confirm removal' : grant ? 'Save changes' : 'Add sponsorship'}
+      </button>
+      {grant && <button className="sponsor-remove" type="button" onClick={() => setRemoving(!removing)}>
+        {removing ? 'Cancel' : 'Remove sponsorship'}
+      </button>}
+      {fees.length > 0 && !removing && <details className="sponsor-history" open>
+        <summary>Fees paid for this account</summary>
+        {fees.map(({ time, cost, eth }, index) => (
+          <div className="sponsor-fee" key={time + '-' + index}>
+            <time dateTime={new Date(time).toISOString()}>{feeTime.format(time)}</time>
+            <span>{units(eth)} ETH</span>
+            <small>{usd(cost)}</small>
+          </div>
+        ))}
+      </details>}
+      {initial && changes.length > 0 && !removing && <details className="sponsor-history">
+        <summary>Sponsorship history</summary>
+        {changes.map(({ time, detail }, index) => (
+          <div className="sponsor-fee" key={time + '-' + index}>
+            <time dateTime={new Date(time).toISOString()}>{feeTime.format(time)}</time>
+            <span>{detail}</span>
+          </div>
+        ))}
+      </details>}
+    </form>
+  )
+}
+
+function AccountFeeDialog({ demo, initial, close }: { demo: Demo; initial: string; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => openDialog(ref.current), [])
+  const account = demo.accounts.find(a => a.address === initial)
+  const [tab, setTab] = useState<'Payment' | 'Sponsorship'>(account ? 'Payment' : 'Sponsorship')
+  const title = account?.name ?? (initial ? 'Sponsorship settings' : 'Add sponsorship')
+  return (
+    <dialog ref={ref} className="wallet-action sponsor-dialog" aria-labelledby="fee-title" onClose={close}
       onClick={event => { if (event.currentTarget === event.target) ref.current?.close() }}>
-      <form onSubmit={event => {
-        event.preventDefault()
-        if (removing) demo.removeSponsorship(address)
-        else {
-          if (error || !valid || !validCap) return
-          demo.saveSponsorship({ address, name, limit, maxFeeEth, active: grant?.active ?? true })
-        }
-        ref.current?.close()
-      }}>
+      <div className="account-fee-heading">
         <header>
-          <h2 id="sponsor-title">{title}</h2>
+          {account && <AccountMark id={account.id} />}
+          <h2 id="fee-title">{title}</h2>
+          {account && <Copy value={account.address} />}
           <button className="icon" type="button" aria-label="Close" onClick={() => ref.current?.close()}><X size={18} /></button>
         </header>
-        {initial ? (
-          <div className="sponsor-recipient">
-            {known ? <AccountMark id={known.id} /> : <Wallet className="account-mark" />}
-            <div>
-              <strong>{name}</strong>
-              {name !== address && <small>{shortAccount(address)}</small>}
-            </div>
-            <Copy value={address} />
-            {grant && !removing && <button className="sponsor-toggle" type="button"
-              onClick={() => demo.saveSponsorship({ address, name, limit: grant.limit, maxFeeEth: grant.maxFeeEth, active: !grant.active })}>
-              {grant.active ? 'Pause' : 'Resume'}
-            </button>}
-          </div>
-        ) : <>
-          <label className="wa-field">
-            Address or ENS name
-            <input value={recipient} placeholder="0x… or alice.eth" autoComplete="off" autoCapitalize="none"
-              spellCheck={false} maxLength={255} aria-invalid={!!address && !!error}
-              onChange={event => setRecipient(event.target.value)} />
-          </label>
-          {address && error && <div className="wa-error" role="alert">{error}</div>}
-        </>}
-        {!removing && <div className="sponsor-payer">
-          Fee payer <Draft topic="fees" /><span>{accountName} · Ethereum</span>
-        </div>}
-        {grant && !removing && <div className="sponsor-usage">
-          <div className="sponsor-budget">
-            <span><strong>{usd(grant.spent)}</strong> of {usd(grant.limit)} this month</span>
-            <span>{usd(Math.max(0, grant.limit - grant.spent))} left</span>
-          </div>
-          <progress value={Math.min(grant.spent, grant.limit)} max={grant.limit} aria-label="Monthly spending" />
-        </div>}
-        {removing ? (
-          <p>{accountName} will stop paying network fees for this account. Past fees will stay in recent activity.</p>
-        ) : <>
-          <label className="wa-field">
-            Monthly limit (USD)
-            <input className="wa-amount" value={amount} inputMode="decimal" placeholder="0.00" maxLength={12}
-              aria-invalid={!valid} onChange={event => setAmount(event.target.value.replace(',', '.'))} />
-          </label>
-          {!valid && <div className="wa-error" role="alert">Use $0.01 to $10,000 with up to two decimals.</div>}
-          {grant && valid && limit <= grant.spent && <p>This limit leaves no funds for fees this month.</p>}
-          <label className="wa-field">
-            Max fee per transaction (ETH)
-            <input className="wa-amount" value={cap} inputMode="decimal" placeholder="Up to remaining budget"
-              aria-invalid={!validCap} onChange={event => setCap(event.target.value.replace(',', '.'))} />
-          </label>
-          {!validCap && <div className="wa-error" role="alert">Enter a positive ETH amount with up to eight decimals.</div>}
-          <p>You pay only the network fee in ETH, even if the transaction fails.</p>
-        </>}
-        <button className="btn wa-submit" disabled={!removing && (!!error || !valid || !validCap)}>
-          {removing ? 'Confirm removal' : grant ? 'Save changes' : 'Add sponsorship'}
-        </button>
-        {grant && <button className="sponsor-remove" type="button" onClick={() => setRemoving(!removing)}>
-          {removing ? 'Cancel' : 'Remove sponsorship'}
-        </button>}
-        {fees.length > 0 && !removing && <details className="sponsor-history" open>
-          <summary>Fees paid for this account</summary>
-          {fees.map(({ time, cost, eth }, index) => (
-            <div className="sponsor-fee" key={time + '-' + index}>
-              <time dateTime={new Date(time).toISOString()}>{feeTime.format(time)}</time>
-              <span>{units(eth)} ETH</span>
-              <small>{usd(cost)}</small>
-            </div>
-          ))}
-        </details>}
-        {initial && changes.length > 0 && !removing && <details className="sponsor-history">
-          <summary>Sponsorship history</summary>
-          {changes.map(({ time, detail }, index) => (
-            <div className="sponsor-fee" key={time + '-' + index}>
-              <time dateTime={new Date(time).toISOString()}>{feeTime.format(time)}</time>
-              <span>{detail}</span>
-            </div>
-          ))}
-        </details>}
-      </form>
+        {account && <Selector name="Account fees" options={['Payment', 'Sponsorship']} value={tab} select={setTab} />}
+      </div>
+      {account?.id === 'meridian' ? (
+        <div className="subaccount-fees">
+          <div className="wa-row">Network<span>Robinhood Chain</span></div>
+          {tab === 'Payment'
+            ? <>
+                <div className="wa-row">Implementation<span>{demo.implementations[account.id].name}</span></div>
+                <p>This subaccount is read-only in Terminal.</p>
+              </>
+            : <p>Sponsorship from {accountName} covers Ethereum Mainnet only. It does not cover Robinhood Chain.</p>}
+        </div>
+      ) : account && tab === 'Payment'
+        ? <AccountFees demo={demo} account={account} />
+        : <SponsorshipForm demo={demo} initial={initial} close={() => ref.current?.close()} />}
     </dialog>
   )
 }
@@ -149,8 +172,7 @@ function RecipientRow({ account, grant, edit }: { account: Recipient; grant?: Gr
   const status = readOnly ? 'Read-only' : !grant ? 'Sponsor' :
     !grant.active ? 'Paused' : grant.spent >= grant.limit ? 'Limit reached' : 'Active'
   return (
-    <button className="sponsor-grant" aria-label={name} disabled={readOnly}
-      aria-haspopup={readOnly ? undefined : 'dialog'} onClick={edit}>
+    <button className="sponsor-grant" aria-label={name} aria-haspopup="dialog" onClick={edit}>
       {id ? <AccountMark id={id} /> : <Wallet className="account-mark" />}
       <span className="sponsor-identity">
         {name}
@@ -158,7 +180,7 @@ function RecipientRow({ account, grant, edit }: { account: Recipient; grant?: Gr
       </span>
       {grant && <span className="sponsor-amount">{usd(grant.spent)} of {usd(grant.limit)} this month</span>}
       <span className="sponsor-status" data-active={status === 'Active'}>{status}</span>
-      {!readOnly && <ChevronRight size={15} />}
+      <ChevronRight size={15} />
     </button>
   )
 }
@@ -192,7 +214,7 @@ export default function Sponsorships({ demo, children }: { demo: Demo; children?
         ))}
         {!groups.length && <p>Add an address to start covering its network fees.</p>}
       </div>
-      {editor !== undefined && <GrantDialog demo={demo} initial={editor} close={() => setEditor(undefined)} />}
+      {editor !== undefined && <AccountFeeDialog demo={demo} initial={editor} close={() => setEditor(undefined)} />}
     </section>
   )
 }

@@ -76,8 +76,8 @@
 }
 .sponsor-dialog .wa-amount::placeholder { font-size: 16px }
 .sponsor-dialog header h2 { margin-right: auto }
-.sponsor-recipient { padding: 0 4px 6px }
-.sponsor-recipient strong { font-size: 14px; font-weight: 500 }
+.sponsor-recipient { padding: 0 4px 6px; flex-wrap: wrap }
+.sponsor-recipient strong { font-size: 13px; font-weight: 500 }
 .sponsor-recipient .copy { flex: none; width: 24px; height: 24px }
 .sponsor-toggle { margin-left: auto; background: var(--surface-hover) }
 .sponsor-remove { background: transparent; color: var(--danger) }
@@ -123,3 +123,24 @@
   color: var(--muted);
 }
 .sponsor-payer > span:last-child { margin-left: auto; color: var(--text) }
+
+.account-fee-heading {
+  padding: clamp(14px, 4vw, 20px) clamp(14px, 4vw, 20px) 0;
+}
+.account-fee-heading header:only-child { padding-bottom: 0 }
+.account-fee-heading header { padding-left: 0; padding-bottom: 16px }
+.account-fee-heading .wallet-chart-options button { flex: 1; height: 32px; font-size: 13px }
+.sponsor-dialog .wallet-account-fees,
+.subaccount-fees {
+  display: grid;
+  gap: 16px;
+  padding: clamp(14px, 4vw, 20px);
+}
+.sponsor-dialog .wallet-account-fees header { margin: 0; padding: 0 }
+.sponsor-dialog .wallet-account-fees h3 { font: inherit; margin: 0 }
+.sponsor-dialog .fee-sponsor-choice { padding-bottom: 14px }
+.sponsor-dialog .fee-tokens button { padding: 11px; gap: 8px }
+.sponsor-dialog .wallet-account-fees small { font-size: 12px }
+.sponsor-recipient > span { color: var(--muted); overflow-wrap: anywhere }
+.subaccount-fees .wa-row { border-bottom: 1px solid var(--border); padding-bottom: 14px }
+.subaccount-fees .wa-row span { margin-left: auto }

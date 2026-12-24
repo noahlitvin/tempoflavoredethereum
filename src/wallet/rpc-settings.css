@@ -66,3 +66,33 @@
 @container rpc (width < 316px) {
   .rpc-actions { grid-column: 1 / -1; grid-row: auto; justify-content: end }
 }
+.rpc-settings label span { min-width: 0; overflow-wrap: anywhere }
+.rpc-settings label small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.rpc-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 14px;
+  border-top: 1px solid var(--border);
+}
+.rpc-add-actions .btn {
+  font-size: 13px;
+  height: 38px;
+  padding-inline: 12px;
+}
+.rpc-add-actions .btn:last-child {
+  background: transparent;
+  color: var(--muted);
+}
+.rpc-add-actions .btn:last-child:hover { color: var(--text) }
+.rpc-add header .icon { margin-left: auto }
+.rpc-add header h2 { font-size: 18px; font-weight: 520 }
+.rpc-add .wa-submit:hover { background: var(--text) }
+@container rpc (width < 316px) {
+  .rpc-add-actions .btn { flex-basis: 100% }
+}

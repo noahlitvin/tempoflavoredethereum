@@ -7,7 +7,7 @@ import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
 import { tokens, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
-import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, initialActivity, initialGrants, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
+import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, initialActivity, initialGrants, personalFeeHistory, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
 const privateNotes = [200, 100, 50]
 export const privateTotal = privateNotes.reduce((sum, note) => sum + note, 0)
@@ -504,7 +504,7 @@ export function useDemoWallet() {
     selectAccount: (scope: Scope) => setSession({ ...session, scope }),
     simulation, exitSimulation, activity: entries, feesFor, payerFor, defaultPayer, veniceFee,
     policyChanges: session.policyChanges, sponsorshipChanges: session.sponsorshipChanges,
-    sponsorships, sponsoredFees,
+    sponsorships, sponsoredFees, personalFees: () => personalFeeHistory(activity),
     saveSponsorship: (grant: Sponsorship) => changeSponsorship(grant.address, grant),
     removeSponsorship: (address: string) => changeSponsorship(address),
     feePreferences,
