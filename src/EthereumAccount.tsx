@@ -115,7 +115,7 @@ export default function EthereumAccount() {
           <li><strong>Require that threshold</strong> for unrestricted transfers and contract calls.</li>
         </ul>
         <ul>
-          <li><strong>Limit each session key</strong> to specific contracts, functions and recipients. Set an expiry or revoke the key early.</li>
+          <li><strong>Issue session keys</strong> limited to specific contracts, functions and recipients. Set an expiry or revoke a key early.</li>
           <li><strong>Set one-time or recurring limits</strong> per token, like 25 USDC every 24 hours. The account checks balances and clears temporary approvals.</li>
           <li><strong>Choose a fee sponsor</strong> to pay for session transactions in a separate frame.</li>
         </ul>
