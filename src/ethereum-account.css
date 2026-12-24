@@ -1,29 +1,39 @@
 .ethereum-account {
   width: min(1120px, 100% - 48px);
   margin: auto;
-  padding: clamp(48px, 8svh, 96px) 0 56px;
+  padding: clamp(22px, 4svh, 52px) 0 72px;
   letter-spacing: -0.012em;
 }
-.ethereum-account h1 {
+.account-hero img {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 30svh, 310px);
+  object-fit: contain;
+  margin: 0 auto 14px;
+}
+.account-hero h1 {
   margin: 0;
   text-align: center;
-  font-size: clamp(30px, 4.5vw, 48px);
-  font-weight: 590;
-  line-height: 1.1;
-  letter-spacing: -0.045em;
+  font-size: clamp(30px, 10vw, 80px);
+  font-weight: 570;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  color: #191a20;
 }
 .ethereum-account p {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
   text-align: center;
   text-wrap: balance;
-  font-size: clamp(16px, 2vw, 19px);
+  font-size: clamp(16px, 2.2vw, 24px);
+  letter-spacing: -0.026em;
 }
 .ethereum-account .account-intro {
-  max-width: 670px;
-  margin: 18px auto 0;
+  max-width: 768px;
+  margin: 24px auto 0;
   padding-inline: 8px;
-  font-size: 15px;
+  font-size: 16px;
+  letter-spacing: -0.012em;
   line-height: 1.55;
 }
 .account-features {
@@ -31,7 +41,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 6%;
   max-width: 860px;
-  margin: 32px auto 0;
+  margin: 44px auto 0;
   color: color-mix(in srgb, var(--muted) 70%, var(--text));
   text-wrap: pretty;
 }
@@ -71,7 +81,7 @@
   background: var(--surface);
 }
 .rotation-flow span:last-child {
-  color: var(--primary-hover);
+  color: var(--primary);
   background: var(--primary-soft);
 }
 @media (max-width: 810px) {
@@ -81,17 +91,15 @@
   }
   .rotation-flow span { padding-inline: 5px; }
 }
-.ethereum-account .account-draft {
-  margin: 28px 0 22px;
-  font-size: 13px;
-  letter-spacing: -0.005em;
-}
 .account-intro a,
 .account-draft a {
   text-underline-offset: 3px;
 }
 .account-editor {
+  margin-top: 36px;
+  color: var(--text);
   overflow: hidden;
+  box-shadow: 0 16px 50px -18px rgb(22 19 48 / 22%);
   border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -112,12 +120,14 @@
 .account-editor-bar > svg {
   color: var(--primary-hover);
 }
-.account-editor-bar > span {
+.account-draft {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
+  letter-spacing: -0.005em;
 }
+.account-draft a { white-space: nowrap; }
 .account-editor-bar button {
   justify-content: center;
   margin-left: auto;
@@ -168,10 +178,32 @@
 .sol-string { color: #b4d8a5 }
 .sol-literal { color: #fac18f }
 
+@media (max-width: 810px) {
+  .account-editor-bar { flex-wrap: wrap; }
+  .account-draft {
+    order: 1;
+    flex: 0 0 100%;
+    margin: 0;
+    padding: 0 8px 6px 0;
+    font-size: 12px;
+    text-wrap: balance;
+  }
+}
 @media (max-width: 740px) {
   .ethereum-account {
     width: calc(100% - 24px);
-    padding-block: 36px 24px;
+    padding-block: 20px 24px;
+  }
+  .account-hero img {
+    height: clamp(172px, 24svh, 226px);
+    margin-bottom: 12px;
+  }
+  .account-hero p {
+    margin-top: 10px;
+  }
+  .ethereum-account .account-intro {
+    margin-top: 18px;
+    font-size: 15px;
   }
   .account-features {
     grid-template-columns: 1fr;
@@ -182,9 +214,7 @@
     row-gap: 10px;
   }
   .account-features ul { gap: 10px; }
-  .ethereum-account .account-draft {
-    margin: 22px 0 18px;
-  }
+  .account-editor { margin-top: 24px; }
   .account-editor-bar {
     padding: 7px 4px 7px 12px;
     font-size: 13px;
@@ -196,10 +226,5 @@
   .account-editor pre > span,
   .account-editor code {
     padding: 14px 10px;
-  }
-}
-@media (max-width: 460px) {
-  .account-editor-bar > span {
-    display: none;
   }
 }

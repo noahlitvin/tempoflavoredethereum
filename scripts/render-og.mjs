@@ -51,6 +51,21 @@ function homeCard(headline) {
   <h1>${headline}</h1>`
 }
 
+async function accountCard(title, description) {
+  const crystal = await asset('account-diamond.webp')
+  return `<!doctype html><meta charset="utf-8">
+  <style>
+    ${inter}
+    body {margin:0; height:100vh; background:white; font-family:Inter; color:#191a20; display:flex;
+      flex-direction:column; justify-content:center; align-items:center; font-feature-settings:'cv01','ss03'}
+    img {height:330px}
+    h1 {font-size:88px; font-weight:570; letter-spacing:-.05em; line-height:1.05; margin:18px 0}
+    p {margin:0 0 28px; font-size:30px; color:#65646d; letter-spacing:-.026em}
+  </style>
+  <img src="data:image/webp;base64,${crystal}" alt="">
+  <h1>${title}</h1><p>${description}</p>`
+}
+
 async function terminalCard(title) {
   // Use the checked-in demo dashboard so account data and dates stay deterministic.
   const screen = (await readFile('docs/screenshots/wallet.png')).toString('base64')
@@ -96,6 +111,7 @@ async function terminalCard(title) {
 }
 
 function template(key, [title, description]) {
+  if (key === 'ethereum-account') return accountCard(title, description)
   if (key === 'terminal') return terminalCard(title)
   if (key === 'home') return homeCard(description)
   return `<!doctype html><meta charset="utf-8">

@@ -68,13 +68,17 @@ function CopyCode() {
 export default function EthereumAccount() {
   return (
     <main id="explorer-content" className="ethereum-account">
-      <h1>Ethereum Account</h1>
-      <p>The default code for your Ethereum Account</p>
+      <header className="account-hero">
+        <img src="/brand/account-diamond.webp" alt="" fetchPriority="high" />
+        <h1>Ethereum Account</h1>
+        <p>The default code for every Ethereum Account</p>
+      </header>
       <p className="account-intro">
         This draft adds <a href="https://tips.sh/1011">Tempo-style session keys</a> to{' '}
         <a href="https://github.com/ethereum/EIPs/pull/13025">Lightclient’s proposal</a>.
-        You choose which calls a key can make, who it can pay, how much it can spend per token,
-        and when it expires.
+        We further propose a single protocol-level account implementation that users can’t
+        replace, so offchain integrations can rely on its behavior. Anyone can still deploy
+        a custom account as an ordinary smart contract.
       </p>
       <div className="account-features">
         <ul>
@@ -97,15 +101,14 @@ export default function EthereumAccount() {
           <li><strong>Choose a fee sponsor</strong> to pay for session transactions in a separate frame.</li>
         </ul>
       </div>
-      <p className="account-draft">
-        Based on <a href="https://eips.ethereum.org/EIPS/eip-8141">Frames (EIP-8141)</a> and
-        the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore (EIP-8571)</a>.
-      </p>
       <section className="account-editor" aria-label="Account source code">
         <div className="account-editor-bar">
           <FileCode2 size={17} aria-hidden />
           EthereumAccount.sol
-          <span>Read-only</span>
+          <span className="account-draft">
+            Based on <a href="https://eips.ethereum.org/EIPS/eip-8141">Frames (EIP-8141)</a> and
+            the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore (EIP-8571)</a>.
+          </span>
           <CopyCode />
         </div>
         <pre tabIndex={0} aria-label="EthereumAccount.sol, read-only Solidity source">

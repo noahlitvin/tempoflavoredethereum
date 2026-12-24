@@ -12,7 +12,8 @@
   font-display: swap;
   src: url('/brand/ibm-plex-mono.woff2') format('woff2');
 }
-:root {
+:root,
+.account-editor {
   background: var(--bg);
   --mono: 'IBM Plex Mono', Courier, monospace;
   --bg: #08090a;
@@ -32,7 +33,7 @@
   --shadow: 0 4px 16px rgb(0 0 0 / 45%);
   color-scheme: dark;
 }
-:root:has(.home) {
+:root:has(.home, .ethereum-account) {
   --bg: #fff;
   --panel: #fff;
   --surface: #f4f2f4;

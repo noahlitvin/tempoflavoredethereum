@@ -31,7 +31,7 @@ export default function App() {
     document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
   if (pathname === '/ethereum-account' || pathname === '/ethereum-account/') {
-    return <Suspense fallback={null}><EthereumAccount /></Suspense>
+    return <Suspense fallback={<main className="ethereum-account" />}><EthereumAccount /></Suspense>
   }
   if (pathname === '/wallet' || pathname.startsWith('/wallet/')) {
     return <Navigate replace to={{ pathname: pathname.replace('/wallet', '/terminal'), search, hash }} />

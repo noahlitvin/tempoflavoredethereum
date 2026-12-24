@@ -6,19 +6,20 @@
     <meta name="robots" content="noindex,nofollow" />
     <link rel="preload" href="/brand/inter.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      if (location.pathname !== '/') {
-        document.documentElement.style.backgroundColor = '#08090a'
-      } else if (
+      const accountPage = /^\/ethereum-account\/?$/.test(location.pathname)
+      const portraitHome = location.pathname === '/' &&
         matchMedia('(max-aspect-ratio: 3/4)').matches &&
         !['1', 'original', 'still'].includes(new URLSearchParams(location.search).get('motion'))
-      ) {
-        // Start the portrait poster before the application bundle arrives.
+      if (accountPage || portraitHome) {
+        // Start the hero image before the application bundle arrives.
         const poster = document.createElement('link')
         poster.rel = 'preload'
         poster.as = 'image'
         poster.fetchPriority = 'high'
-        poster.href = '/brand/atelier-portrait.webp'
+        poster.href = accountPage ? '/brand/account-diamond.webp' : '/brand/atelier-portrait.webp'
         document.head.append(poster)
+      } else if (location.pathname !== '/') {
+        document.documentElement.style.backgroundColor = '#08090a'
       }
     </script>
     <link rel="icon" href="/brand/eth.svg" />
