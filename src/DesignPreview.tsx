@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useMatch } from 'react-router-dom'
 import { Info, X } from 'lucide-react'
 import { projectTitle } from './project'
 import { openDialog } from './openDialog'
@@ -6,6 +7,7 @@ import './design-preview.css'
 
 export default function DesignPreview() {
   const dialog = useRef<HTMLDialogElement>(null)
+  if (useMatch('/ethereum-account')) return null
   return (
     <>
       <button

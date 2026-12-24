@@ -1,0 +1,104 @@
+import { Check, Copy, FileCode2 } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import source from './ethereum-account/EthereumAccount.sol?raw'
+import './ethereum-account.css'
+
+// Keep the source selectable as one continuous string, separate from the gutter.
+const lineNumbers = source.trimEnd().split('\n').map((_, i) => i + 1).join('\n')
+const keywords = new Set(`
+  pragma solidity import abstract contract interface library is using for struct enum
+  function constructor receive fallback modifier event error emit revert
+  external internal public private virtual override view pure payable constant require
+  immutable memory storage calldata indexed mapping returns return if else
+  while break continue delete new unchecked assembly let switch case default
+`.trim().split(/\s+/))
+
+function highlightSolidity(text: string) {
+  const tokens = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:0x[\da-fA-F_]+|[\d_]+(?:\.[\d_]+)*)\b|[\w$]+/g
+  const result: ReactNode[] = []
+  let end = 0
+  for (const match of text.matchAll(tokens)) {
+    const word = match[0]
+    const start = match.index
+    const next = start + word.length
+    let kind
+    if (word.startsWith('/')) kind = 'comment'
+    else if (/^["']/.test(word)) kind = 'string'
+    else if (/^(\d|true$|false$)/.test(word)) kind = 'literal'
+    else if (keywords.has(word)) kind = 'keyword'
+    else if (/^(address|bool|string|u?int\d*|bytes\d*)$/.test(word)) kind = 'type'
+    else if (text[next] === '(') kind = 'call'
+    else if (/^[A-Z]/.test(word)) kind = 'type'
+    else continue
+    result.push(text.slice(end, start), <span className={`sol-${kind}`} key={start}>{word}</span>)
+    end = next
+  }
+  result.push(text.slice(end))
+  return result
+}
+
+const highlightedSource = highlightSolidity(source)
+
+function CopyCode() {
+  const [label, setLabel] = useState('Copy code')
+  useEffect(() => {
+    if (label === 'Copy code') return
+    const timer = setTimeout(() => setLabel('Copy code'), 2500)
+    return () => clearTimeout(timer)
+  }, [label])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(source)
+      setLabel('Copied')
+    } catch {
+      setLabel('Copy failed')
+    }
+  }
+
+  const Icon = label === 'Copied' ? Check : Copy
+  return (
+    <button type="button" onClick={copy}>
+      <Icon size={15} aria-hidden />
+      <span aria-live="polite">{label}</span>
+    </button>
+  )
+}
+
+export default function EthereumAccount() {
+  return (
+    <main id="explorer-content" className="ethereum-account">
+      <h1>Ethereum Account</h1>
+      <p>The default code for your Ethereum Account</p>
+      <div className="account-features">
+        <ul>
+          <li><strong>Rotate signing keys</strong> without changing your Ethereum address.</li>
+          <li><strong>Choose a signing threshold</strong> such as two out of three owners.</li>
+          <li><strong>Require owner approval</strong> for unrestricted transfers and contract calls.</li>
+        </ul>
+        <ul>
+          <li><strong>Limit a session key</strong> to one token and recipient. Set an expiry or revoke access early.</li>
+          <li><strong>Set a daily spending limit</strong> like 25 USDC per key. It resets at midnight UTC.</li>
+          <li><strong>Choose a fee sponsor</strong> to pay for session transactions in a separate frame.</li>
+        </ul>
+      </div>
+      <p className="account-draft">
+        A draft based on <a href="https://github.com/ethereum/EIPs/pull/13025">Frames (EIP-8141)</a> and
+        the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore (EIP-8571)</a>.
+        This design adds limited session keys.
+      </p>
+      <section className="account-editor" aria-label="Account source code">
+        <div className="account-editor-bar">
+          <FileCode2 size={17} aria-hidden />
+          EthereumAccount.sol
+          <span>Read-only</span>
+          <CopyCode />
+        </div>
+        <pre tabIndex={0} aria-label="EthereumAccount.sol, read-only Solidity source">
+          <span aria-hidden>{lineNumbers}</span>
+          <code>{highlightedSource}</code>
+        </pre>
+      </section>
+    </main>
+  )
+}

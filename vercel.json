@@ -9,7 +9,7 @@
     { "source": "/terminal/:path*", "destination": "/terminal.html" },
     { "source": "/wallet/:path*", "destination": "/terminal.html" },
     { "source": "/markets", "destination": "/protocols.html" },
-    { "source": "/:page(blocks|activity|tokens|protocols|login)", "destination": "/:page.html" },
+    { "source": "/:page(blocks|activity|tokens|protocols|login|ethereum-account)", "destination": "/:page.html" },
     { "source": "/:page(address|block|tx|token)/:id", "destination": "/:page.html" }
   ],
   "headers": [

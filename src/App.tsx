@@ -12,6 +12,7 @@ import AddressPage from './Address'
 import Search from './Search'
 
 const WalletApp = lazy(() => import('./wallet/WalletApp'))
+const EthereumAccount = lazy(() => import('./EthereumAccount'))
 
 // Only a new pathname swaps the page. Keep polling, pagination and filters local.
 export default function App() {
@@ -26,9 +27,12 @@ export default function App() {
     }
     window.scrollTo(0, 0)
     const segment = pathname.split('/')[1]
-    const title = segment === 'login' ? 'Log in' : segment
+    const title = segment === 'login' || segment === 'ethereum-account' ? cards[segment][0] : segment
     document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
+  if (pathname === '/ethereum-account' || pathname === '/ethereum-account/') {
+    return <Suspense fallback={null}><EthereumAccount /></Suspense>
+  }
   if (pathname === '/wallet' || pathname.startsWith('/wallet/')) {
     return <Navigate replace to={{ pathname: pathname.replace('/wallet', '/terminal'), search, hash }} />
   }
