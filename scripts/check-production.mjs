@@ -683,7 +683,10 @@ try {
       const picker = policies.locator('.security-picker')
       assert.equal(await picker.getByRole('button', { name: 'Single signer' }).count(), 0)
       const privacy = policies.getByRole('button', { name: 'About private policies' })
-      assert.deepEqual(await privacy.locator('.draft-mark').allTextContents(), ['Private', 'Post-Hegotá'])
+      const privatePost = policies.getByRole('link', { name: /Post-Hegotá.*Vitalik/ })
+      assert.equal(await privatePost.getAttribute('href'), 'https://x.com/VitalikButerin/status/2135393806660833338')
+      assert.equal(await privatePost.getAttribute('target'), '_blank')
+      assert.equal(await privacy.textContent(), 'Private')
       assert.equal(await policies.getByRole('switch', { name: 'Private approvals' }).count(), 0)
       await picker.getByRole('button', { name: 'Escalating', exact: true }).click()
       await policies.getByRole('button', { name: 'Manage guardians' }).waitFor()
@@ -708,7 +711,8 @@ try {
       for (const choice of ['Vault', 'Custom', 'Default Policy']) {
         await picker.getByRole('button', { name: choice }).click()
         await picker.getByRole('button', { name: choice, pressed: true }).waitFor()
-        assert.deepEqual(await privacy.locator('.draft-mark').allTextContents(), ['Private', 'Post-Hegotá'], choice)
+        assert.equal(await privacy.textContent(), 'Private', choice)
+        assert.equal(await privatePost.textContent(), 'Post-Hegotá', choice)
       }
       assert.equal(await page.getByRole('heading', { name: /^(Account keys|Session Keys|Original key)$/i }).count(), 0)
       await switchAccount('Treasury Safe')

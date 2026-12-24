@@ -106,10 +106,10 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
   }, [])
 
   return (
-    <span className="draft-info" onPointerLeave={leave} onBlur={event => {
+    <span className={privacy ? 'draft-info draft-pair' : 'draft-info'} onPointerLeave={leave} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) panel.current?.hidePopover()
     }}>
-      <button type="button" ref={anchor} className={privacy ? 'draft-pair' : 'draft-mark'} data-stage={stage} aria-describedby={id} popoverTarget={id}
+      <button type="button" ref={anchor} className="draft-mark" data-stage={stage} aria-describedby={id} popoverTarget={id}
         aria-label={privacy ? 'About private policies' : stage + ' · ' + sources[links[0]][0]}
         onPointerEnter={event => { if (event.pointerType === 'mouse') show() }}
         onFocus={event => { if (event.target.matches(':focus-visible')) show() }}
@@ -118,11 +118,16 @@ export default function Draft({ topic }: { topic: keyof typeof topics }) {
           if (pinned.current) panel.current?.hidePopover()
           else { show(); pinned.current = true }
         }}>
-        {privacy ? <>
-          <span className="draft-mark"><LockKeyhole size={12} aria-hidden="true" />Private</span>
-          <span className="draft-mark draft-stage" data-stage={stage}>{stageBadge}</span>
-        </> : stageBadge}
+        {privacy ? <><LockKeyhole size={12} aria-hidden="true" />Private</> : stageBadge}
       </button>
+      {privacy && (
+        <a className="draft-mark draft-stage" data-stage={stage}
+          href="https://x.com/VitalikButerin/status/2135393806660833338"
+          aria-label="Post-Hegotá · Vitalik Buterin on private account abstraction on X"
+          target="_blank" rel="noopener noreferrer">
+          <ArrowUpRight size={12} aria-hidden="true" />{stage}
+        </a>
+      )}
       <span ref={panel} id={id} popover="auto" className="draft-tip" role="group" aria-label={privacy ? 'Private policy' : stage}
         onPointerEnter={() => clearTimeout(timer.current)}
         onToggle={event => { if (event.newState === 'closed') pinned.current = false }}>
