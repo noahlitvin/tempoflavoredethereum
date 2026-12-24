@@ -93,10 +93,10 @@ export default function EthereumAccount() {
         <p>{cards['ethereum-account'][1]}</p>
       </header>
       <p className="account-intro">
-        We took <a href="https://github.com/ethereum/EIPs/pull/13025">lightclient’s proposal</a> and
-        added <a href="https://tips.sh/1011">Tempo-style session keys</a>. We’d keep the built-in
-        code the same for every account so any wallet could show you what each key can do.
-        Want a custom account? You can still deploy one as a smart contract.
+        This is a variation on <a href="https://github.com/ethereum/EIPs/pull/13025">lightclient’s proposal</a>{' '}
+        with <a href="https://tips.sh/1011">Tempo-style session keys</a>. Every account would use
+        the same built-in code, so wallets could reliably display each key’s permissions.
+        Anyone could still deploy a custom account as a smart contract.
       </p>
       <div className="account-features">
         <ul>
