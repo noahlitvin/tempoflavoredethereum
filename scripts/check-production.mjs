@@ -97,7 +97,7 @@ try {
   await page.getByRole('link', { name: 'Continue with email' }).click()
   await page.waitForURL(origin + '/terminal')
   await page.getByRole('heading', { name: 'Wallet balance' }).waitFor()
-  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), origin + '/og/terminal.png')
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), origin + '/og/terminal.png?v=2')
   assert.equal(await page.locator('.preview-toast > div').count(), 0)
   await page.goBack()
   await page.waitForURL(origin + '/login')

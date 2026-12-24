@@ -58,27 +58,29 @@ async function terminalCard(title) {
   <style>
     ${inter}
     body {
-      margin:0; overflow:hidden; font-family:Inter; color:#17142a; height:100vh;
+      margin:0; overflow:hidden; font-family:Inter; color:#fcfbff; height:100vh;
       background:
-        radial-gradient(ellipse 38% 61% at 1% -7%, #fff1bd, #ffc9c5 38%, transparent 87%),
-        radial-gradient(ellipse 58% 48% at 79% -5%, #c2fffa, transparent 79%),
-        radial-gradient(ellipse 35% 69% at 0% 100%, #b6fff1, #86cffe 43%, transparent 95%),
-        radial-gradient(ellipse 43% 81% at 100% 92%, #ffe8bb, #ffb5d4 45%, transparent 90%),
-        linear-gradient(133deg, #a087ff, #d6c5ff 38%, #95acff 72%, #7858db);
+        radial-gradient(ellipse 67% 53% at 51% -3%, #070810 8%, #100f22 40%, transparent 85%),
+        radial-gradient(ellipse 32% 60% at -7% 86%, #bafff4, #5ca5fb 40%, transparent 89%),
+        radial-gradient(ellipse 33% 70% at 106% 81%, #ffceb3, #eb90da 35%, transparent 86%),
+        radial-gradient(ellipse 37% 50% at 97% 13%, #295993, transparent 80%),
+        radial-gradient(ellipse 45% 60% at 8% 19%, #523792, transparent 75%),
+        linear-gradient(177deg, #0b0e1d, #423781 33%, #9885ff 55%, #4327ac);
     }
     body::before, body::after {
-      content:''; position:absolute; width:820px; height:700px; border-radius:48%;
-      border:2px solid #ffffff87; filter:blur(1.8px);
-      box-shadow:inset 0 6px 40px #fff8, 0 -10px 58px #ffffffa1, 0 16px 76px 14px #6651dc9c;
+      content:''; position:absolute; width:900px; height:660px; border-radius:48%;
+      border:2px solid #e7e1ff99; filter:blur(1.8px);
+      box-shadow:inset 0 8px 36px #eeeaff65, inset 0 34px 100px #9379ff9e,
+        0 -5px 26px #bcecff78, 0 18px 72px #9876ffcc;
     }
-    body::before { top:66px; left:76px; transform:rotate(-31deg) skewX(-15deg) }
-    body::after { right:-625px; top:85px; transform:rotate(20deg) skewX(22deg) }
+    body::before { top:162px; left:-660px; transform:rotate(39deg) skewX(18deg) }
+    body::after { right:-583px; top:164px; transform:rotate(-38deg) skewX(-9deg) }
     h1 {
       position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
-      height:201px; margin:0; gap:20px; font-weight:550; font-size:75px; line-height:1;
+      height:201px; margin:0; gap:20px; font-weight:510; font-size:75px; line-height:1;
       letter-spacing:-.044em; word-spacing:.02em; font-feature-settings:'cv01','ss03';
     }
-    h1 img { height:84px; filter:drop-shadow(0 3px 5px #5545ad24) }
+    h1 img { height:84px; filter:drop-shadow(0 0 17px #9181ff66) }
     main {
       position:relative; z-index:1; width:1024px; margin:auto; overflow:hidden; background:#252529;
       border-radius:20px; border:1px solid #19191b; outline:1px solid #ffffff8a;

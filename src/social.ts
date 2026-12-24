@@ -26,14 +26,15 @@ export function cardFor(pathname: string): keyof typeof cards {
 export function socialTags(url: URL) {
   const card = cardFor(url.pathname)
   const [heading, description, alt = heading + ' — ' + description] = cards[card]
-  const image = new URL('/og/' + card + '.png', url.origin).href
+  const image = new URL('/og/' + card + '.png', url.origin)
+  if (card === 'terminal') image.searchParams.set('v', '2')
   const metadata = {
     'og:type': 'website',
     'og:site_name': 'Ethereum',
     'og:title': 'Ethereum',
     'og:description': description,
     'og:url': url.origin + (card === 'terminal' ? '/terminal' : url.pathname),
-    'og:image': image,
+    'og:image': image.href,
     'og:image:type': 'image/png',
     'og:image:width': '1200',
     'og:image:height': '630',
@@ -41,7 +42,7 @@ export function socialTags(url: URL) {
     'twitter:card': 'summary_large_image',
     'twitter:title': 'Ethereum',
     'twitter:description': description,
-    'twitter:image': image,
+    'twitter:image': image.href,
     'twitter:image:alt': alt,
   }
   return Object.entries(metadata).map(([key, content]) => ({
