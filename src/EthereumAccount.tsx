@@ -96,7 +96,7 @@ export default function EthereumAccount() {
       </header>
       <p className="account-intro">
         This is a variation on <a href="https://github.com/ethereum/EIPs/pull/13025">lightclient’s proposal</a>{' '}
-        that adds <a href="https://tips.sh/1011">Tempo-style session keys</a>. Every account would use
+        that adds <a href="https://tips.sh/1011">Tempo-style session keys</a>. Every account would always use
         the same built-in code, so wallets could reliably display each key’s permissions.
         Anyone could still deploy a custom account as a smart contract.
       </p>
