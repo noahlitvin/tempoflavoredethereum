@@ -120,38 +120,116 @@ abstract contract EthereumAccount {
         emit OwnersSet(id, threshold, members);
     }
 
-    // Example grant for an agent paying one vendor up to 25 USDC per UTC day.
-    // The owner selects a trusted ERC-20, a recipient and an independent payer.
-    struct Grant {
+    // A session owns no funds. It can use only the routes its owners approved.
+    // Like Tempo's access keys (https://tips.sh/1011), each token has one
+    // budget across all routes for this key. A zero budget protects a token
+    // against net outflows even when a different protocol spends on our behalf.
+    // Periods start at grant time. A zero period makes the limit nonrenewable.
+    struct TokenLimit {
         address token;
+        uint256 amount;   // 25_000_000 for 25 USDC
+        uint64 period;    // 1 days for a recurring 24-hour allowance
+    }
+
+    // One row per allowed (token, function, recipient or spender). No wildcards.
+    // For transfer, recipient gets the funds and protocolCall is empty.
+    // For approve, recipient is a trusted protocol. Pin its entire call,
+    // including the beneficiary. Never give the session arbitrary calldata.
+    struct CallScope {
+        uint256 tokenIndex;
+        bytes4 selector;
         address recipient;
+        bytes protocolCall;
+    }
+
+    struct Session {
         address sponsor;
-        uint256 dailyLimit; // 25_000_000 base units for USDC
-        uint256 expires;    // exclusive Unix timestamp
-        uint256 version;
-        uint256 day;
+        uint64 expiresAt;
+        TokenLimit[] limits;
+        CallScope[] allowedCalls;
+    }
+
+    struct Usage {
+        uint256 window;
         uint256 spent;
     }
-    mapping(bytes32 => Grant) public grants;
 
-    function grant(
-        bytes32 id, address authenticator, address token, address recipient,
-        address sponsor, uint256 dailyLimit, uint256 expires
-    ) external onlySelf {
-        require(token.code.length > 0 && recipient != address(0));
-        require(sponsor != address(0) && sponsor != address(this));
-        require(dailyLimit > 0 && expires > block.timestamp);
-        uint256 version = grants[id].version + 1;
+    mapping(bytes32 => Session) private sessions;
+    mapping(bytes32 => uint256) public version;
+    mapping(bytes32 => uint256) public startedAt;
+    mapping(bytes32 => mapping(uint256 => Usage)) private usage;
+
+    // Read the full policy for the Keys table. The Keystore supplies the
+    // list of key IDs via SignerAdded / SignerRemoved and signer(account,id).
+    function session(bytes32 id) external view returns (Session memory) {
+        return sessions[id];
+    }
+
+    function grant(bytes32 id, address authenticator, Session calldata policy)
+        external onlySelf
+    {
+        require(policy.sponsor != address(0) && policy.sponsor != address(this));
+        require(policy.expiresAt > block.timestamp && policy.allowedCalls.length > 0);
+        Session storage s = sessions[id];
+        require(s.sponsor == address(0)); // revoke before replacing a grant
+
+        // Sorting token addresses prevents duplicate budgets for the same asset.
+        address previous;
+        for (uint256 i; i < policy.limits.length; ++i) {
+            TokenLimit calldata limit = policy.limits[i];
+            require(limit.token > previous);
+            require(externalTarget(limit.token));
+            previous = limit.token;
+            s.limits.push(limit);
+            delete usage[id][i];
+        }
+
+        for (uint256 i; i < policy.allowedCalls.length; ++i) {
+            CallScope calldata rule = policy.allowedCalls[i];
+            require(rule.tokenIndex < s.limits.length && rule.recipient != address(0));
+            if (rule.selector == IERC20.transfer.selector) {
+                require(rule.protocolCall.length == 0);
+            } else {
+                require(rule.selector == IERC20.approve.selector);
+                require(externalTarget(rule.recipient) && rule.protocolCall.length >= 4);
+                // A protocol call cannot be a second, unmetered token command.
+                for (uint256 j; j < s.limits.length; ++j) {
+                    require(rule.recipient != s.limits[j].token);
+                }
+            }
+            s.allowedCalls.push(rule);
+        }
+
+        s.sponsor = policy.sponsor;
+        s.expiresAt = policy.expiresAt;
+        startedAt[id] = block.timestamp;
+        ++version[id]; // signatures from an earlier grant cannot select a new rule
         KEYS.addSigner(id, SESSION, authenticator);
-        grants[id] = Grant(token, recipient, sponsor, dailyLimit, expires, version, 0, 0);
+    }
+
+    function externalTarget(address target) private view returns (bool) {
+        return target != address(this) && target != address(KEYS)
+            && target.code.length > 0;
     }
 
     function revoke(bytes32 id) external onlySelf {
-        uint256 version = grants[id].version;
-        require(grants[id].sponsor != address(0));
+        require(sessions[id].sponsor != address(0));
         KEYS.removeSigner(id);
-        delete grants[id];
-        grants[id].version = version; // never reuse a signed grant version
+        delete sessions[id];
+        delete startedAt[id];
+    }
+
+    function windowOf(bytes32 id, uint64 period) private view returns (uint256) {
+        return period == 0 ? 0 : (block.timestamp - startedAt[id]) / period;
+    }
+
+    function remaining(bytes32 id, uint256 tokenIndex) public view returns (uint256) {
+        Session storage s = sessions[id];
+        if (block.timestamp >= s.expiresAt) return 0;
+        TokenLimit storage limit = s.limits[tokenIndex];
+        Usage storage meter = usage[id][tokenIndex];
+        if (meter.window != windowOf(id, limit.period)) return limit.amount;
+        return limit.amount - meter.spent;
     }
 
     // Execution approval covers ALL subsequent SENDER frames. Accept only
@@ -165,39 +243,94 @@ abstract contract EthereumAccount {
             require(FRAMEPARAM(p, 8) == 0);
         }
 
-        Grant storage g = grants[id];
         // A dedicated sponsor checks its own proof and needs no calldata.
         uint256 payer = i + 1;
-        require(FRAMEPARAM(payer, 0) == uint160(g.sponsor));
+        require(FRAMEPARAM(payer, 0) == uint160(sessions[id].sponsor));
         require(FRAMEPARAM(payer, 2) == VERIFY && FRAMEPARAM(payer, 3) == PAYMENT);
         require(FRAMEPARAM(payer, 8) == 0 && FRAMEPARAM(payer, 4) == 0);
 
-        // Only spend(id, version, amount). No ETH, extra flags or trailing data.
-        uint256 callIndex = i + 2;
-        require(FRAMEPARAM(callIndex, 0) == uint160(address(this)));
-        require(FRAMEPARAM(callIndex, 2) == SENDER && FRAMEPARAM(callIndex, 3) == 0);
-        require(FRAMEPARAM(callIndex, 8) == 0 && FRAMEPARAM(callIndex, 4) == 100);
-        require(bytes4(FRAMEDATALOAD(callIndex, 0)) == this.spend.selector);
-        require(FRAMEDATALOAD(callIndex, 4) == id);
-        require(uint256(FRAMEDATALOAD(callIndex, 36)) == g.version);
-        checkAmount(g, uint256(FRAMEDATALOAD(callIndex, 68)));
+        // Only spend(id, version, ruleIndex, amount). The key chooses a rule
+        // and amount, never a new token, recipient or function at signing time.
+        uint256 action = i + 2;
+        require(FRAMEPARAM(action, 0) == uint160(address(this)));
+        require(FRAMEPARAM(action, 2) == SENDER && FRAMEPARAM(action, 3) == 0);
+        require(FRAMEPARAM(action, 8) == 0 && FRAMEPARAM(action, 4) == 132);
+        require(bytes4(FRAMEDATALOAD(action, 0)) == this.spend.selector);
+        require(FRAMEDATALOAD(action, 4) == id);
+        require(uint256(FRAMEDATALOAD(action, 36)) == version[id]);
+        uint256 ruleIndex = uint256(FRAMEDATALOAD(action, 68));
+        uint256 amount = uint256(FRAMEDATALOAD(action, 100));
+        checkSpend(id, ruleIndex, amount);
     }
 
-    function checkAmount(Grant storage g, uint256 amount) private view returns (uint256) {
-        require(block.timestamp < g.expires && amount > 0);
-        uint256 used = g.day == block.timestamp / 1 days ? g.spent : 0;
-        require(used + amount <= g.dailyLimit);
-        return used + amount;
+    function checkSpend(bytes32 id, uint256 ruleIndex, uint256 amount)
+        private view returns (uint256)
+    {
+        uint256 index = sessions[id].allowedCalls[ruleIndex].tokenIndex;
+        require(amount > 0 && amount <= remaining(id, index));
+        return index;
     }
 
-    // VERIFY is static. Charge here, in the same call as the transfer.
-    // A revert or a false return rolls the allowance back with the transfer.
-    function spend(bytes32 id, uint256 version, uint256 amount) external onlySelf {
-        Grant storage g = grants[id];
-        require(g.version == version);
-        g.spent = checkAmount(g, amount);
-        g.day = block.timestamp / 1 days;
-        require(IERC20(g.token).transfer(g.recipient, amount));
+    // VERIFY is static. Debit the shared budget in execution, immediately
+    // before the call. Any failed postcondition rolls the entire action back.
+    function spend(bytes32 id, uint256 grantVersion, uint256 ruleIndex, uint256 amount)
+        external onlySelf
+    {
+        require(grantVersion == version[id]);
+        uint256 index = checkSpend(id, ruleIndex, amount);
+        Session storage s = sessions[id];
+        TokenLimit storage limit = s.limits[index];
+        uint256 window = windowOf(id, limit.period);
+        Usage storage meter = usage[id][index];
+        if (meter.window != window) {
+            meter.window = window;
+            meter.spent = 0;
+        }
+        meter.spent += amount;
+
+        executeChecked(s, index, ruleIndex, amount);
+    }
+
+    // Only trusted ERC-20s with exact debits and boolean returns. Check all
+    // listed assets, since a protocol might draw on a pre-existing allowance.
+    function executeChecked(
+        Session storage s, uint256 index, uint256 ruleIndex, uint256 amount
+    ) private {
+        uint256[] memory balances = new uint256[](s.limits.length);
+        for (uint256 i; i < balances.length; ++i) {
+            balances[i] = IERC20(s.limits[i].token).balanceOf(address(this));
+        }
+
+        IERC20 token = IERC20(s.limits[index].token);
+        CallScope storage rule = s.allowedCalls[ruleIndex];
+        if (rule.selector == IERC20.transfer.selector) {
+            require(token.transfer(rule.recipient, amount));
+        } else {
+            payProtocol(token, rule, amount);
+        }
+
+        // Exactly the requested debit, no net loss of other listed tokens.
+        for (uint256 i; i < balances.length; ++i) {
+            uint256 current = IERC20(s.limits[i].token).balanceOf(address(this));
+            if (i == index) require(current == balances[i] - amount);
+            else require(current >= balances[i]);
+        }
+    }
+
+    // A balance check cannot see permission to spend later. Start and end
+    // with zero allowance. Unlisted tokens, other approvals and changes to
+    // positions are outside this check. Only grant trusted protocol calls.
+    function payProtocol(IERC20 token, CallScope storage rule, uint256 amount) private {
+        address spender = rule.recipient;
+        require(token.allowance(address(this), spender) == 0);
+        require(token.approve(spender, amount));
+        require(token.allowance(address(this), spender) == amount);
+        (bool ok,) = spender.call(rule.protocolCall);
+        require(ok);
+        if (token.allowance(address(this), spender) != 0) {
+            require(token.approve(spender, 0));
+            require(token.allowance(address(this), spender) == 0);
+        }
     }
 
     // Future EIP-8141 instructions, left abstract until Solidity supports them.
@@ -223,5 +356,8 @@ interface IKeystore {
 }
 
 interface IERC20 {
+    function balanceOf(address account) external view returns (uint256);
+    function allowance(address account, address spender) external view returns (uint256);
+    function approve(address spender, uint256 amount) external returns (bool);
     function transfer(address recipient, uint256 amount) external returns (bool);
 }
