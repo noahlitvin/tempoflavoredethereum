@@ -27,7 +27,7 @@ function series(entries: Entry[], total: number, range: Range, all: boolean) {
 
   let next = 0, cash = all ? 125 + privateTotal : 0, assets = 0, incoming = 0, outgoing = 0
   function change(symbol: string, amount: number) {
-    if (symbol === 'USDC') cash += amount
+    if (symbol === 'USDC' || symbol === 'USDe') cash += amount
     else assets += amount * price(symbol)
   }
   const points = []

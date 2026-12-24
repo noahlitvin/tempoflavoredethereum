@@ -6,7 +6,7 @@ import { initialImplementations, normalizeImplementation, personalTarget, target
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
-import { tokens, sampleUSDC, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
+import { tokens, sampleStablecoins, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, initialActivity, initialGrants, personalFeeHistory, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
 const privateNotes = [200, 100, 50]
@@ -89,8 +89,13 @@ function loadSession(sampleTime?: number): Session {
     : initialActivity()
   // Split the original deposit once so existing sessions keep their total value.
   const deposit = activity.findIndex(tx => tx.kind === 'Receive' && !tx.network &&
-    tx.from === 'daniel.eth' && tx.symbol === 'USDC' && tx.amount === 7295.12)
-  if (deposit >= 0) activity.splice(deposit, 1, ...sampleUSDC(activity[deposit].time))
+    tx.from === 'daniel.eth' && tx.symbol === 'USDC' && (tx.amount === 7295.12 || tx.amount === 7290.12))
+  if (deposit >= 0) {
+    const { time, amount } = activity[deposit]
+    const deposits = sampleStablecoins(time, amount === 7295.12)
+    const usdc = holdings('personal', activity).find(asset => asset.symbol === 'USDC' && !asset.network)
+    if (usdc && usdc.amount >= amount - deposits[0].amount) activity.splice(deposit, 1, ...deposits)
+  }
   const staged = Array.isArray(saved?.staged)
     ? saved.staged
     : sampleTime ? [appRequest(sampleApp, sampleTime)] : []

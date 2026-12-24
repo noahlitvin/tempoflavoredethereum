@@ -7,7 +7,7 @@ export const protocolDescriptions = {
   'Privacy Pools': 'Privacy Pools screens deposits and obscures the link to withdrawals.',
   'Tornado Cash': 'Tornado Cash obscures the link between deposits and withdrawals.',
   'Meridian': 'Meridian supports high-leverage perps and event contract combos.',
-  'Derive': 'Derive offers binary options and perps.',
+  'Derive': 'Derive offers binary options, perps, spot, and more.',
   'OpenSea': 'Browse digital art and NFT collections.',
   'EAS': 'Explore the Ethereum Attestation Service.',
   'ENS': 'Manage Ethereum Name Service domains.',

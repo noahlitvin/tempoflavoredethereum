@@ -457,6 +457,7 @@ try {
       assert.deepEqual(await group('Domains'), ['ENS', 'Gwei Name Service'])
       assert.deepEqual(await group('Collectibles & attestations'), ['OpenSea', 'EAS'])
       assert.deepEqual(await group('Derivatives'), ['Meridian', 'Derive'])
+      assert.deepEqual(await group('Privacy'), ['Tornado Cash', 'Privacy Pools'])
       assert.equal(await page.locator('.wallet-protocol-directory section > h2').last().textContent(), 'Privacy')
       assert.equal(await page.getByRole('searchbox').count(), 0)
       const protocolNames = await page.locator('.wallet-protocol-directory a').allTextContents()

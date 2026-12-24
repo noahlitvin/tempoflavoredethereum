@@ -34,8 +34,8 @@ export const groups: Record<string, Protocol[]> = {
     { name: 'Gwei Name Service', icon: 'gwei' },
   ],
   Privacy: [
-    { name: 'Privacy Pools', icon: 'privacy-pools' },
     { name: 'Tornado Cash', icon: 'tornado-cash' },
+    { name: 'Privacy Pools', icon: 'privacy-pools' },
   ],
 }
 

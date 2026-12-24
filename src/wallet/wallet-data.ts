@@ -48,6 +48,7 @@ export const units = (n: number) => quantity.format(n)
 export const tokens: Omit<Asset, 'amount'>[] = [
   { symbol: 'ETH', name: 'Ethereum', price: 3216.89, change: 2.37, icon: '/brand/eth.svg' },
   { symbol: 'USDC', name: 'USD Coin', price: 1, change: 0, icon: '/brand/tokens/USDC.png' },
+  { symbol: 'USDe', name: 'Ethena USDe', price: 1, change: 0, icon: '/brand/tokens/USDe.png' },
   { symbol: 'wstETH', name: 'Wrapped stETH', price: 3948.85, change: 2.42, icon: '/brand/tokens/wstETH.png' },
   { symbol: 'AAVE', name: 'Aave', price: 214.92, change: -1.16, icon: '/brand/tokens/AAVE.png' },
   { symbol: 'UNI', name: 'Uniswap', price: 8.27, change: 3.42, icon: '/brand/tokens/UNI.png' },
@@ -55,11 +56,13 @@ export const tokens: Omit<Asset, 'amount'>[] = [
 
 export type Entry = Transfer & { time: number; onchain?: boolean; simulatedName?: string; sponsoredFor?: { address: string; name: string; cost: number }; automated?: boolean; from?: string }
 
-export function sampleUSDC(time: number): Entry[] {
-  return [
-    { kind: 'Receive', symbol: 'USDC', amount: 7290.12, from: 'daniel.eth', time },
-    { kind: 'Receive', symbol: 'USDC', network: 'Base', amount: 5, from: 'daniel.eth', time },
+export function sampleStablecoins(time: number, includeBase = true): Entry[] {
+  const deposits: Entry[] = [
+    { kind: 'Receive', symbol: 'USDC', amount: 7090.12, from: 'daniel.eth', time },
+    { kind: 'Receive', symbol: 'USDe', amount: 200, from: 'daniel.eth', time },
   ]
+  if (includeBase) deposits.push({ kind: 'Receive', symbol: 'USDC', network: 'Base', amount: 5, from: 'daniel.eth', time })
+  return deposits
 }
 
 export function sampleActivity(now = Date.now()): Entry[] {
@@ -78,7 +81,7 @@ export function sampleActivity(now = Date.now()): Entry[] {
     { kind: 'Send', symbol: 'USDC', amount: 28, recipient: 'lucy.eth', time: ago(9 * 1440) },
     { kind: 'Send', symbol: 'USDC', amount: 250, recipient: 'alice.eth', time: ago(13 * 1440) },
     { kind: 'Send', symbol: 'USDC', amount: 125, recipient: 'bob.eth', time: ago(19 * 1440) },
-    ...sampleUSDC(ago(24 * 1440)),
+    ...sampleStablecoins(ago(24 * 1440)),
     { kind: 'Receive', symbol: 'ETH', amount: 5.579, from: 'alice.eth', time: ago(365 * 1440) },
   ]
 }

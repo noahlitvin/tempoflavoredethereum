@@ -28,6 +28,15 @@ test('every protocol offers one funded action and one read-only example', () => 
   }
 })
 
+test('Meridian collateral keeps the suggested USDe amount through review', () => {
+  const { label, question } = protocolSkills.Meridian.examples[0]
+  assert.equal(label, 'Add USDe collateral')
+  const proposal = protocolProposal('Meridian', question)
+  assert.equal(proposal.symbol, 'USDe')
+  assert.equal(proposal.amount, 100)
+  assert.equal(protocolProposal('Meridian', question.replace('USDe', 'USDC')), undefined)
+})
+
 test('non-swap previews never substitute stale terms or a different protocol', () => {
   const prompt = protocolSkills.Aave.examples[0].question
   assert.equal(protocolProposal('Aave', prompt.replace('500', '250')), undefined)

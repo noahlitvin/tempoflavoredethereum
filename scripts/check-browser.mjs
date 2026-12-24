@@ -724,7 +724,7 @@ try {
   await page.getByText('Go long or short with leverage or predict events.', { exact: true }).waitFor()
   await save('login-derivatives')
   await derivativesHelp.hover()
-  assert.match(await page.getByRole('tooltip').innerText(), /Meridian.*perps.*event contract combos\. Derive.*binary options and perps/)
+  assert.match(await page.getByRole('tooltip').innerText(), /Meridian.*perps.*event contract combos\. Derive offers binary options, perps, spot, and more\./)
   await page.keyboard.press('Escape')
   assert.equal(await page.getByRole('tooltip').count(), 0)
   await button('Next slide').click()

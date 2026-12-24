@@ -3,7 +3,7 @@ export type ProtocolOperation = {
   detail: string
   recipient: string
   amount: number
-  symbol: 'ETH' | 'USDC'
+  symbol: 'ETH' | 'USDC' | 'USDe'
 }
 
 type ProtocolSkill = {
@@ -131,13 +131,13 @@ export const protocolSkills: Record<string, ProtocolSkill> = {
     instruction: 'Distinguish Meridian perpetual futures from event contracts. Keep sample collateral deposits separate from open positions and the Predict smart account.',
     examples: [
       {
-        label: 'Add USDC collateral',
-        question: 'Add 100 USDC as collateral on Meridian.',
-        answer: 'The proposed deposit would set aside 100 USDC as demo collateral on Meridian. Opening a position would be a separate step.',
+        label: 'Add USDe collateral',
+        question: 'Add 100 USDe as collateral on Meridian.',
+        answer: 'The proposed deposit would set aside 100 USDe as demo collateral on Meridian. Opening a position would be a separate step.',
         operation: {
           title: 'Add Meridian collateral',
-          detail: 'Set aside 100 USDC as collateral without opening a position.',
-          recipient: 'Meridian', amount: 100, symbol: 'USDC',
+          detail: 'Set aside 100 USDe as collateral without opening a position.',
+          recipient: 'Meridian', amount: 100, symbol: 'USDe',
         },
       },
       {
