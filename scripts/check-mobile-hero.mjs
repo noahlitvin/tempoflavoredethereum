@@ -46,10 +46,21 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForFunction(() => document.querySelector('.atelier video')?.videoWidth === 1044)
 
+  await page.goto(origin + '/ethereum-account')
+  const diamond = page.locator('.account-diamond')
+  await page.waitForFunction(() => document.querySelector('.account-diamond video')?.currentTime > 0.15)
+  assert.ok(await diamond.locator('video').evaluate(v => v.loop && v.muted && v.playsInline))
+  const height = (await diamond.boundingBox()).height
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await diamond.locator('img').evaluate(image => image.decode())
+  assert.equal(await diamond.locator('video').count(), 0)
+  assert.equal((await diamond.boundingBox()).height, height)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
   await page.addInitScript(() => {
     HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('Autoplay blocked', 'NotAllowedError'))
   })
-  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.goto(origin, { waitUntil: 'domcontentloaded' })
   const fallback = page.locator('.atelier img')
   await fallback.waitFor()
   await fallback.evaluate((image) => image.decode())

@@ -1,7 +1,17 @@
-"""Standalone account illustration.
+r"""Standalone account illustration.
 
 blender -b --factory-startup -t 4 --python-exit-code 1 -P blender/account_diamond.py --
 cwebp -crop 4 3 1192 894 -resize 1200 900 -q 96 -sharp_yuv blender/output/account-diamond.png -o public/brand/account-diamond.webp
+
+Animation with Metal on Apple silicon. Render the closing pose for verification
+but exclude it from the video. Trim the denoiser edges as in the still above.
+
+blender -b --factory-startup -t 4 --python-exit-code 1 -P blender/account_diamond.py -- --loop
+ffmpeg -framerate 24 -start_number 1 -i blender/output/account/frame-%04d.png \
+    -frames:v 192 -an -vf "crop=954:716:3:2,scale=960:720:flags=lanczos:out_color_matrix=bt709,setsar=1" \
+    -c:v libx264 -threads 3 -crf 15 -preset slow -pix_fmt yuv420p \
+    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart \
+    public/brand/account-diamond.mp4
 """
 from math import cos, sin, tau, radians, exp
 from pathlib import Path
@@ -16,7 +26,7 @@ sys.dont_write_bytecode = True
 import miniature as mini
 import atelier_light
 import mini_light
-from studio import layer, mesh, linear
+from studio import layer, mesh, linear, loop, FRAMES
 
 
 def shadow():
@@ -53,9 +63,9 @@ def shadow():
     attr.data.foreach_set('color', shades)
 
 
-def build(preview):
+def build(preview, movie=False):
     from types import SimpleNamespace
-    args = SimpleNamespace(metal=False, samples=6 if preview else 24,
+    args = SimpleNamespace(metal=movie, samples=6 if preview else 24,
         scale=50 if preview else 100, width=9.25, elevation=20, azimuth=0,
         target=2.59, lens=96, stop=5)
     scene = mini.configure(args)
@@ -127,7 +137,40 @@ def build(preview):
     return scene
 
 
+def animate(scene):
+    # Every driver including the two light rigs repeats at FRAMES + 1.
+    scene.camera.parent.animation_data_clear()
+    scene.camera.parent.rotation_euler.z = 0
+    gem = bpy.data.objects['Ether • balance']
+    # Two rises per turn keep the crystal moving as its spin changes direction.
+    phase = f'((frame-1)*{tau/FRAMES})'
+    gem.driver_add('location', 2).driver.expression = (
+        f'{gem.location.z} + .155*sin(2*{phase})')
+    loop(gem, 'rotation_euler', 2, .129)
+    loop(gem, 'rotation_euler', 0, .024, 0)
+    for light in bpy.data.lights:
+        if light.type == 'POINT':
+            energy = light.energy
+            polarity = 1 if 'violet' in light.name else -1
+            light.driver_add('energy').driver.expression = (
+                f'{energy}*(1+{.32*polarity}*sin({phase})+.15*sin(2*{phase}))')
+    scene.render.resolution_x, scene.render.resolution_y = 960, 720
+    scene.cycles.samples = 8
+    scene.cycles.denoising_use_gpu = True
+
+
 if __name__ == '__main__':
-    scene = build('--preview' in sys.argv)
-    scene.render.filepath = str(ROOT / 'output' / 'account-diamond.png')
-    bpy.ops.render.render(write_still=True)
+    movie = '--loop' in sys.argv or '--benchmark' in sys.argv
+    scene = build('--preview' in sys.argv, movie)
+    if movie:
+        animate(scene)
+        benchmark = '--benchmark' in sys.argv
+        folder = ROOT / 'output' / ('account-test' if benchmark else 'account')
+        frames = (1, 25, 73, FRAMES + 1) if benchmark else range(1, FRAMES + 2)
+        for frame in frames:
+            scene.frame_set(frame)
+            scene.render.filepath = str(folder / f'frame-{frame:04d}.png')
+            bpy.ops.render.render(write_still=True)
+    else:
+        scene.render.filepath = str(ROOT / 'output' / 'account-diamond.png')
+        bpy.ops.render.render(write_still=True)

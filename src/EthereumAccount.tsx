@@ -1,7 +1,10 @@
 import { ArrowRight, Check, Copy, FileCode2, Plus } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { SceneLoop } from './Atrium'
 import source from './ethereum-account/EthereumAccount.sol?raw'
 import { cards } from './social'
+import { useMedia } from './useMedia'
 import './ethereum-account.css'
 
 // Keep the source selectable as one continuous string, separate from the gutter.
@@ -66,19 +69,34 @@ function CopyCode() {
   )
 }
 
+function AccountDiamond() {
+  const [params] = useSearchParams()
+  const reduce = useMedia('(prefers-reduced-motion: reduce)')
+  const poster = '/brand/account-diamond.webp'
+  return (
+    <div className="account-diamond" aria-hidden="true">
+      {reduce || params.get('motion') === 'still' ? (
+        <img src={poster} alt="" fetchPriority="high" />
+      ) : (
+        <SceneLoop file="account-diamond" poster={poster} fallback={poster} />
+      )}
+    </div>
+  )
+}
+
 export default function EthereumAccount() {
   return (
     <main id="explorer-content" className="ethereum-account">
       <header className="account-hero">
-        <img src="/brand/account-diamond.webp" alt="" fetchPriority="high" />
+        <AccountDiamond />
         <h1>Ethereum Account</h1>
         <p>{cards['ethereum-account'][1]}</p>
       </header>
       <p className="account-intro">
-        This draft adds <a href="https://tips.sh/1011">Tempo-style session keys</a> to{' '}
-        <a href="https://github.com/ethereum/EIPs/pull/13025">Lightclient’s proposal</a>.
-        We further propose one fixed protocol-level account implementation that offchain
-        integrations can rely on. Anyone can still deploy custom accounts as smart contracts.
+        We took <a href="https://github.com/ethereum/EIPs/pull/13025">lightclient’s proposal</a> and
+        added <a href="https://tips.sh/1011">Tempo-style session keys</a>. We’d keep the built-in
+        code the same for every account so any wallet could show you what each key can do.
+        Want a custom account? You can still deploy one as a smart contract.
       </p>
       <div className="account-features">
         <ul>

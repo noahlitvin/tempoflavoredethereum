@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { selectHero } from './heroQuality'
 import { useMedia } from './useMedia'
 
-function SceneLoop({ file, poster, fallback }: { file: string; poster?: string; fallback?: string }) {
+export function SceneLoop({ file, poster, fallback }: { file: string; poster?: string; fallback?: string }) {
   const video = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
