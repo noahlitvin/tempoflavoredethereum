@@ -169,7 +169,7 @@ def animate(scene, mobile=False):
     base = group('Rotunda • turntable', (0, .65, 0), trim)
     base.driver_add('rotation_euler', 2).driver.expression = f'-{phase}/24'
     gem.driver_add('location', 2).driver.expression = (
-        f'{gem.location.z} + .155*sin(2*{phase})')
+        f'{gem.location.z} + .11*sin(2*{phase})')
     loop(gem, 'rotation_euler', 2, .129)
     loop(gem, 'rotation_euler', 0, .024, 0)
     for light in bpy.data.lights:

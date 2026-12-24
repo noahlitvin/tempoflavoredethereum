@@ -80,7 +80,7 @@ function AccountDiamond() {
       {reduce || params.get('motion') === 'still' ? (
         <img src={poster} alt="" fetchPriority="high" />
       ) : (
-        <SceneLoop key={file} src={`/brand/${file}.mp4?v=2`} poster={poster} fallback={poster} />
+        <SceneLoop key={file} src={`/brand/${file}.mp4?v=3`} poster={poster} fallback={poster} />
       )}
     </div>
   )
