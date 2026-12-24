@@ -126,7 +126,7 @@ export default function EthereumAccount() {
           EthereumAccount.sol
           <span className="account-draft">
             Based on <a href="https://eips.ethereum.org/EIPS/eip-8141">Frames (EIP-8141)</a> and
-            the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore (EIP-8571)</a>.
+            the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore <span>(EIP-8571)</span></a>.
           </span>
           <CopyCode />
         </div>
