@@ -128,6 +128,7 @@
 .chat-welcome {
   margin: auto auto 28px;
   text-align: center;
+  text-wrap: balance;
   padding-top: 16px;
   font-size: 30px;
   font-weight: 520;

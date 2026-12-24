@@ -84,7 +84,7 @@ function VeniceReview({ chat, baseUSDC, fee }: Review) {
           <>
             <dt>Terminal Chat</dt><dd className="setup-connected"><Check size={16} />Connected</dd>
             <dt>Remaining on Base</dt><dd>{units(baseUSDC)} USDC</dd>
-            <dt>Per message</dt><dd>{usd(messageCost)}</dd>
+            <dt>Per reply</dt><dd>{units(messageCost)} USDC</dd>
           </>
         ) : (
           <>

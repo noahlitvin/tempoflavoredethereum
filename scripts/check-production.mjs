@@ -417,7 +417,8 @@ try {
     } else if (name === 'Protocols') {
       await page.locator('.chat-welcome img[src="/brand/eth.svg"]').waitFor()
       await page.getByPlaceholder('Generate charts about your account and prepare transactions for your approval').waitFor()
-      assert.equal(await page.locator('.chat-welcome').innerText(), 'Ask questions and use\nprotocols on Ethereum')
+      assert.equal(await page.locator('.chat-welcome').innerText(), 'Ask questions and use protocols on Ethereum')
+      assert.equal(await page.locator('.chat-welcome br').count(), 0)
       assert.equal(await page.getByText('AI agents', { exact: true }).count(), 0)
       const group = label => page.locator('.wallet-protocol-directory section')
         .filter({ has: page.getByRole('heading', { name: label, exact: true }) }).locator('a').allTextContents()
@@ -543,6 +544,8 @@ try {
         assert.equal(await chatControls.getByRole('status').count(), 0)
         await modelButton.click()
         await page.locator('#chat-models').waitFor()
+        const venice = page.locator('#chat-models section').filter({ hasText: 'Venice' })
+        assert.equal(await venice.locator('.chat-rate').innerText(), '0.01 USDC per reply')
         assert.equal(await composer.inputValue(), swapDraft)
         assert.equal(await page.getByRole('log').count(), 0)
         if (width === 390) await page.keyboard.press('Escape')

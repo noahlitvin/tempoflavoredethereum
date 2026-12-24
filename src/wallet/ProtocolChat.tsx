@@ -209,7 +209,7 @@ export default function ProtocolChat({ protocol, demo, actions }: {
                       <img src={'/brand/models/' + group.icon + '.svg'} alt="" />
                       <span>{group.name}</span>
                       <span className="chat-rate">{group.name === 'Venice'
-                        ? usd(chatPlan.messageCost) + ' per reply'
+                        ? units(chatPlan.messageCost) + ' USDC per reply'
                         : 'Up to ' + cloudflarePlan.max + ' USDC'}</span>
                     </small>
                     {group.models.map(name => (
@@ -247,7 +247,7 @@ export default function ProtocolChat({ protocol, demo, actions }: {
           {empty ? (
             <h1 className="chat-welcome">
               <img src="/brand/eth.svg" width="30" height="48" alt="" />
-              Ask questions and use<br />protocols on Ethereum
+              Ask questions and use protocols on Ethereum
             </h1>
           ) : (
             <div className="chat-log" role="log" aria-label="Conversation" ref={messages}>
