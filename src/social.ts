@@ -9,7 +9,7 @@ export const cards = {
   address: ['Address', 'Explore balances and activity on Ethereum'],
   token: ['Token', 'View token details and transfers on Ethereum'],
   login: ['Log in', 'Choose or create an account'],
-  'ethereum-account': ['Ethereum Account', 'The default account implementation'],
+  'ethereum-account': ['Ethereum Account', 'Proposed default account implementation'],
   terminal: [
     'Ethereum Terminal',
     'A design concept for managing Ethereum accounts, assets and activity',
