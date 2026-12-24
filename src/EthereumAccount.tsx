@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Copy, FileCode2, Plus } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import source from './ethereum-account/EthereumAccount.sol?raw'
+import { cards } from './social'
 import './ethereum-account.css'
 
 // Keep the source selectable as one continuous string, separate from the gutter.
@@ -71,14 +72,13 @@ export default function EthereumAccount() {
       <header className="account-hero">
         <img src="/brand/account-diamond.webp" alt="" fetchPriority="high" />
         <h1>Ethereum Account</h1>
-        <p>The default code for every Ethereum Account</p>
+        <p>{cards['ethereum-account'][1]}</p>
       </header>
       <p className="account-intro">
         This draft adds <a href="https://tips.sh/1011">Tempo-style session keys</a> to{' '}
         <a href="https://github.com/ethereum/EIPs/pull/13025">Lightclient’s proposal</a>.
-        We further propose a single protocol-level account implementation that users can’t
-        replace, so offchain integrations can rely on its behavior. Anyone can still deploy
-        a custom account as an ordinary smart contract.
+        We further propose one fixed protocol-level account implementation that offchain
+        integrations can rely on. Anyone can still deploy custom accounts as smart contracts.
       </p>
       <div className="account-features">
         <ul>

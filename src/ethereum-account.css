@@ -28,9 +28,12 @@
   font-size: clamp(16px, 2.2vw, 24px);
   letter-spacing: -0.026em;
 }
+.account-hero p {
+  font-weight: 600;
+}
 .ethereum-account .account-intro {
   max-width: 768px;
-  margin: 24px auto 0;
+  margin: 36px auto 0;
   padding-inline: 8px;
   font-size: 16px;
   letter-spacing: -0.012em;
@@ -202,7 +205,7 @@
     margin-top: 10px;
   }
   .ethereum-account .account-intro {
-    margin-top: 18px;
+    margin-top: 26px;
     font-size: 15px;
   }
   .account-features {

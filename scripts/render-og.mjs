@@ -60,7 +60,7 @@ async function accountCard(title, description) {
       flex-direction:column; justify-content:center; align-items:center; font-feature-settings:'cv01','ss03'}
     img {height:330px}
     h1 {font-size:88px; font-weight:570; letter-spacing:-.05em; line-height:1.05; margin:18px 0}
-    p {margin:0 0 28px; font-size:30px; color:#65646d; letter-spacing:-.026em}
+    p {margin:0 0 36px; font-size:30px; font-weight:600; color:#65646d; letter-spacing:-.026em}
   </style>
   <img src="data:image/webp;base64,${crystal}" alt="">
   <h1>${title}</h1><p>${description}</p>`
