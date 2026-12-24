@@ -99,6 +99,7 @@ export default function EthereumAccount() {
         Anyone could still deploy a custom account as a smart contract.
       </p>
       <div className="account-features">
+        <h2>Features</h2>
         <ul>
           <li>
             <strong>Rotate signing keys</strong> in one transaction without changing your Ethereum address.

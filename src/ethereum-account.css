@@ -51,6 +51,17 @@
   color: color-mix(in srgb, var(--muted) 70%, var(--text));
   text-wrap: pretty;
 }
+.account-features h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 .account-features ul {
   display: flex;
   flex-direction: column;
