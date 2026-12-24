@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { selectHero } from './heroQuality'
 import { useMedia } from './useMedia'
 
-export function SceneLoop({ file, poster, fallback }: { file: string; poster?: string; fallback?: string }) {
+export function SceneLoop({ src, poster, fallback }: { src: string; poster?: string; fallback?: string }) {
   const video = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -34,7 +34,7 @@ export function SceneLoop({ file, poster, fallback }: { file: string; poster?: s
       loop
       preload="auto"
       poster={poster}
-      src={'/brand/' + file + '.mp4'}
+      src={src}
       onError={() => setFailed(true)}
     />
   )
@@ -57,7 +57,7 @@ export function Atrium() {
     : undefined
   return (
     <div className={scene} aria-hidden="true">
-      {preview !== 'still' && !reduce && <SceneLoop key={file} file={file} poster={poster} fallback={fallback} />}
+      {preview !== 'still' && !reduce && <SceneLoop key={file} src={`/brand/${file}.mp4`} poster={poster} fallback={fallback} />}
     </div>
   )
 }

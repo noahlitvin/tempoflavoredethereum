@@ -5,11 +5,13 @@ cwebp -crop 4 3 1192 894 -resize 1200 900 -q 96 -sharp_yuv blender/output/accoun
 
 Animation with Metal on Apple silicon. Render the closing pose for verification
 but exclude it from the video. Trim the denoiser edges as in the still above.
+Ramp up detail around the loop boundary to keep fine trim from flickering.
 
 blender -b --factory-startup -t 4 --python-exit-code 1 -P blender/account_diamond.py -- --loop
 ffmpeg -framerate 24 -start_number 1 -i blender/output/account/frame-%04d.png \
     -frames:v 192 -an -vf "crop=954:716:3:2,scale=960:720:flags=lanczos:out_color_matrix=bt709,setsar=1" \
     -c:v libx264 -threads 3 -crf 15 -preset slow -pix_fmt yuv420p \
+    -x264-params 'zones=0,1,q=4/2,3,q=9/4,6,q=13/185,187,q=13/188,189,q=9/190,191,q=4' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart \
     public/brand/account-diamond.mp4
 
@@ -19,6 +21,7 @@ blender -b --factory-startup -t 4 --python-exit-code 1 -P blender/account_diamon
 ffmpeg -framerate 24 -start_number 1 -i blender/output/account-mobile/frame-%04d.png \
     -frames:v 192 -an -vf "crop=792:594:4:3,scale=800:600:flags=lanczos:out_color_matrix=bt709,setsar=1" \
     -c:v libx264 -threads 3 -crf 15 -preset slow -pix_fmt yuv420p \
+    -x264-params 'zones=0,1,q=4/2,3,q=9/4,6,q=13/185,187,q=13/188,189,q=9/190,191,q=4' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart \
     public/brand/account-diamond-mobile.mp4
 ffmpeg -i blender/output/account-mobile/frame-0001.png \
@@ -39,7 +42,7 @@ sys.dont_write_bytecode = True
 import miniature as mini
 import atelier_light
 import mini_light
-from studio import layer, mesh, linear, loop, FRAMES
+from studio import group, layer, mesh, linear, loop, FRAMES
 
 
 def shadow():
@@ -154,12 +157,17 @@ def build(preview, movie=False, mobile=False):
 
 
 def animate(scene, mobile=False):
-    # Every driver including the two light rigs repeats at FRAMES + 1.
+    # The pose repeats at FRAMES + 1.
     scene.camera.parent.animation_data_clear()
     scene.camera.parent.rotation_euler.z = 0
     gem = bpy.data.objects['Ether • balance']
     # Two rises per turn keep the crystal moving as its spin changes direction.
     phase = f'((frame-1)*{tau/FRAMES})'
+    # Advance the enamel band and brass studs by one of their 24 repeats
+    # per loop. The circular tiers stay fixed, so their highlights stay steady.
+    trim = [obj for obj in scene.objects if obj.name.startswith(('Cloisonné', 'Stud'))]
+    base = group('Rotunda • turntable', (0, .65, 0), trim)
+    base.driver_add('rotation_euler', 2).driver.expression = f'-{phase}/24'
     gem.driver_add('location', 2).driver.expression = (
         f'{gem.location.z} + .155*sin(2*{phase})')
     loop(gem, 'rotation_euler', 2, .129)
