@@ -3,8 +3,10 @@ pragma solidity ^0.8.30;
 
 // Ethereum Default Account · discussion draft for EIP-8141 and EIP-8571.
 // Based on https://github.com/ethereum/EIPs/pull/13025/files (c3455b4).
-// The PR implements the default account in the protocol. This Solidity
-// version explores adding sessions to its full-key authorization rule.
+// This draft adds Tempo-style session keys to the proposed default account.
+// Each grant restricts calls and recipients, sets per-token spending limits
+// and expires at a chosen time. Owners can revoke it earlier.
+// For ERC-20s, we check balances and clear approvals within the same call.
 // The four Frames instructions at the end still need compiler bindings.
 abstract contract EthereumAccount {
     IKeystore immutable KEYS;

@@ -70,6 +70,12 @@ export default function EthereumAccount() {
     <main id="explorer-content" className="ethereum-account">
       <h1>Ethereum Account</h1>
       <p>The default code for your Ethereum Account</p>
+      <p className="account-intro">
+        This draft adds <a href="https://tips.sh/1011">Tempo-style session keys</a> to{' '}
+        <a href="https://github.com/ethereum/EIPs/pull/13025">Lightclient’s proposal</a>.
+        You choose which calls a key can make, who it can pay, how much it can spend per token,
+        and when it expires.
+      </p>
       <div className="account-features">
         <ul>
           <li>
@@ -92,9 +98,8 @@ export default function EthereumAccount() {
         </ul>
       </div>
       <p className="account-draft">
-        A draft based on <a href="https://github.com/ethereum/EIPs/pull/13025">Frames (EIP-8141)</a> and
+        Based on <a href="https://eips.ethereum.org/EIPS/eip-8141">Frames (EIP-8141)</a> and
         the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore (EIP-8571)</a>.
-        This design adds limited session keys.
       </p>
       <section className="account-editor" aria-label="Account source code">
         <div className="account-editor-bar">
