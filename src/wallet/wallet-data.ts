@@ -62,12 +62,14 @@ export function sampleUSDC(time: number): Entry[] {
   ]
 }
 
-export function sampleActivity(): Entry[] {
-  const ago = (minutes: number) => Date.now() - minutes * 60_000
+export function sampleActivity(now = Date.now()): Entry[] {
+  const ago = (minutes: number) => now - minutes * 60_000
   return [
     { kind: 'Receive', symbol: 'ETH', amount: 0.42, from: 'alice.eth', time: ago(8) },
-    { kind: 'Send', symbol: 'USDC', amount: 48, recipient: 'alice.eth', time: ago(25) },
-    { kind: 'Swap', symbol: 'USDC', amount: 800, toSymbol: 'ETH', toAmount: 0.249, time: ago(74) },
+    { kind: 'Send', symbol: 'USDC', amount: 48, recipient: 'alice.eth', time: ago(25),
+      fee: { payer: 'personal', symbol: 'USDC', amount: 0.05, cost: 0.05 } },
+    { kind: 'Swap', symbol: 'USDC', amount: 800, toSymbol: 'ETH', toAmount: 0.249, time: ago(74),
+      fee: { payer: 'personal', symbol: 'ETH', amount: 0.0000373, cost: 0.12 } },
     { kind: 'Send', symbol: 'USDC', amount: 125, recipient: 'bob.eth', time: ago(242) },
     { kind: 'Receive', symbol: 'UNI', amount: 83, from: 'charlie.eth', time: ago(1650) },
     { kind: 'Send', symbol: 'USDC', amount: 79, recipient: 'charlie.eth', time: ago(2700) },

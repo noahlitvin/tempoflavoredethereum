@@ -21,7 +21,7 @@ export type StagedTransfer = Exclude<Transfer, { kind: 'Receive' }> & {
   source?: FeeSource
 }
 
-type Change = { name: string; detail: string; time: number }
+type Change = { name: string; detail: string; time: number; address?: string }
 
 type Session = {
   implementations: Record<Target, Implementation>
@@ -206,7 +206,7 @@ export function useDemoWallet() {
     const others = grants.filter(g => g.address !== address)
     setSession({
       ...session, grants: grant ? [grant, ...others] : others,
-      sponsorshipChanges: [{ name, detail, time: Date.now() }, ...session.sponsorshipChanges],
+      sponsorshipChanges: [{ name, address, detail, time: Date.now() }, ...session.sponsorshipChanges],
     })
   }
 

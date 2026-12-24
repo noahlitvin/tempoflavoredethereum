@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountIds, accountInfo, chooseFee, defaultFees, coveredFee, sponsorshipUsage, initialActivity, initialGrants, overDailyLimit, feeOptions, holdings, otherAccounts } from './accounts.ts'
+import { accountIds, accountInfo, chooseFee, defaultFees, personalFeeHistory, coveredFee, sponsorshipUsage, initialActivity, initialGrants, overDailyLimit, feeOptions, holdings, otherAccounts } from './accounts.ts'
 import { sampleActivity } from './wallet-data.ts'
 
 const entries = [...sampleActivity(), ...otherAccounts(0)]
@@ -18,6 +18,19 @@ test('a new wallet starts with one Treasury Safe fee even just after the month r
   assert.equal(sponsorships[0].spent, 0.04)
   const eth = holdings('personal', activity).find(t => t.symbol === 'ETH' && !t.network)
   assert.equal(Math.round((accounts[0].assets[0].amount - eth.amount) * eth.price * 100), 4)
+})
+
+test('personal fees include ETH and USDC charges and exclude sponsorships in either direction', () => {
+  const now = new Date(2026, 11, 24)
+  const ledger = [
+    ...initialActivity(now),
+    { ...send, account: 'treasury', time: +now, fee: { payer: 'personal', cost: 1 } },
+    { ...send, time: +now, fee: { payer: 'sponsor', cost: 0 } },
+  ]
+  const { spent, payments } = personalFeeHistory(ledger, now)
+  assert.equal(spent, 0.17)
+  assert.deepEqual(payments.map(p => p.symbol), ['USDC', 'ETH'])
+  assert.equal(personalFeeHistory(ledger, new Date(2027, 0, 1)).spent, 0)
 })
 
 test('automatic fees use sponsorship or the sender’s assets on the same network', () => {
@@ -71,6 +84,7 @@ test('a USDC override debits only the sending account including its fee', () => 
   const fee = chooseFee(options, 'usdc')
   const balance = (id, ledger) => holdings(id, ledger).find(t => t.symbol === 'USDC' && !t.network).amount
   const after = [...entries, { ...send, fee }]
-  assert.equal(balance('personal', after), balance('personal', entries) - 1 - fee.amount)
+  const expected = balance('personal', entries) - send.amount - fee.amount
+  assert.equal(balance('personal', after), Number(expected.toFixed(6)))
   assert.equal(balance('treasury', after), balance('treasury', entries))
 })

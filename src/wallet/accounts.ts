@@ -51,7 +51,7 @@ export function initialActivity(now = new Date()): Entry[] {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
   const eth = tokens.find(token => token.symbol === 'ETH')!
   const fee = sponsorshipPayment(initialGrants[0], feeInEth(demoFee, eth.price), Math.max(monthStart, now.getTime() - 60 * 60_000))
-  return [...sampleActivity(), fee].sort((a, b) => b.time - a.time)
+  return [...sampleActivity(now.getTime()), fee].sort((a, b) => b.time - a.time)
 }
 
 export const feeNames = {
@@ -61,6 +61,16 @@ export type FeeOption = PaidFee & { source: Exclude<FeeSource, 'automatic'> }
 export type Account = { id: AccountId; name: string; address: string; assets: Asset[]; total: number }
 export const feeLabel = (fee: PaidFee) => fee.payer === 'sponsor' ? 'Sponsored' :
   usd(fee.cost) + ' in ' + fee.symbol
+
+// Keep fees paid for other accounts out of the sender’s own fee total.
+export function personalFeeHistory(entries: Entry[], now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+  const payments = entries.flatMap(tx =>
+    owner(tx) === 'personal' && tx.fee?.payer === 'personal' && tx.time >= start
+      ? [{ time: tx.time, network: networkName(tx), ...tx.fee }] : [])
+  const cents = payments.reduce((amount, fee) => amount + Math.round(fee.cost * 100), 0)
+  return { payments, spent: cents / 100 }
+}
 
 // Keep usage in the ledger so pausing or recreating a grant cannot reset its budget.
 export function sponsorshipUsage(grants: Sponsorship[], entries: Entry[], now = new Date()) {
