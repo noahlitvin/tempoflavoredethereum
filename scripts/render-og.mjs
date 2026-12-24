@@ -53,17 +53,37 @@ function homeCard(headline) {
 
 async function accountCard(title, description) {
   const crystal = await asset('account-diamond.webp')
+  // A 2× capture of lines 11–13 in the account page's Solidity editor.
+  const editor = (await readFile('docs/screenshots/ethereum-account-editor.png')).toString('base64')
   return `<!doctype html><meta charset="utf-8">
   <style>
     ${inter}
-    body {margin:0; height:100vh; background:white; font-family:Inter; color:#191a20; display:flex;
-      flex-direction:column; justify-content:center; align-items:center; font-feature-settings:'cv01','ss03'}
-    img {height:330px}
-    h1 {font-size:88px; font-weight:570; letter-spacing:-.05em; line-height:1.05; margin:18px 0}
-    p {margin:0 0 36px; font-size:30px; font-weight:600; color:#65646d; letter-spacing:-.026em}
+    body {margin:0; height:100vh; font-family:Inter; color:#191a20; font-feature-settings:'cv01','ss03';
+      background:
+        radial-gradient(ellipse 34% 55% at 0 0, #ffebba, #ffb7ddaa 52%, transparent),
+        radial-gradient(ellipse 31% 45% at 70% -5%, #c5fff5, #8ee5ffbb 45%, transparent),
+        radial-gradient(ellipse 30% 58% at 4% 98%, #c5fff5, #8ee5ffbb 45%, transparent),
+        radial-gradient(ellipse 35% 46% at 87% 105%, #ffe2ba, #ffafe7 53%, transparent),
+        linear-gradient(135deg, #695ce5, #cbaefb 42%, #8b83ff 75%, #485bd7)}
+    main {position:absolute; inset:38px 72px; border-radius:16px; text-align:center; overflow:hidden;
+      background:white; box-shadow:0 0 0 1px #33215624, 0 4px 8px #2c165922, 0 24px 60px -16px #1b114c99}
+    header {display:flex; align-items:center; height:30px; padding-left:15px;
+      background:linear-gradient(#fcfcfe,#eeedf2); box-shadow:inset 0 -1px #0001}
+    header::before {content:''; width:10px; height:10px; border-radius:50%; background:#ff6059;
+      box-shadow:17px 0 #ffbd44, 34px 0 #28c941}
+    img {display:block; margin:auto}
+    .diamond {height:180px; margin-top:20px}
+    h1 {font-size:72px; font-weight:570; letter-spacing:-.05em; line-height:1.05; margin:10px 0}
+    p {margin:0; font-size:24px; font-weight:600; color:#65646d; letter-spacing:-.026em}
+    .code {position:absolute; bottom:0; left:0; right:0; width:90%; border-radius:14px 14px 0 0;
+      box-shadow:0 12px 48px -14px #16133055}
   </style>
-  <img src="data:image/webp;base64,${crystal}" alt="">
-  <h1>${title}</h1><p>${description}</p>`
+  <main>
+    <header></header>
+    <img class="diamond" src="data:image/webp;base64,${crystal}" alt="">
+    <h1>${title}</h1><p>${description}</p>
+    <img class="code" src="data:image/png;base64,${editor}" alt="">
+  </main>`
 }
 
 async function terminalCard(title) {

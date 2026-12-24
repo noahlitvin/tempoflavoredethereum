@@ -9,7 +9,11 @@ export const cards = {
   address: ['Address', 'Explore balances and activity on Ethereum'],
   token: ['Token', 'View token details and transfers on Ethereum'],
   login: ['Log in', 'Choose or create an account'],
-  'ethereum-account': ['Ethereum Account', 'Proposed default account implementation'],
+  'ethereum-account': [
+    'Ethereum Account',
+    'Proposed default account implementation',
+    'The Ethereum diamond above the proposed default account and its Solidity code in a browser window',
+  ],
   terminal: [
     'Ethereum Terminal',
     'A design concept for managing Ethereum accounts, assets and activity',
@@ -28,7 +32,7 @@ export function socialTags(url: URL) {
   const card = cardFor(url.pathname)
   const [heading, description, alt = heading + ' — ' + description] = cards[card]
   const image = new URL('/og/' + card + '.png', url.origin)
-  if (card === 'terminal') image.searchParams.set('v', '2')
+  if (card === 'terminal' || card === 'ethereum-account') image.searchParams.set('v', '2')
   const metadata = {
     'og:type': 'website',
     'og:site_name': 'Ethereum',
