@@ -74,7 +74,7 @@ async function accountCard(title, description) {
     img {display:block; margin:auto}
     .diamond {height:180px; margin-top:20px}
     h1 {font-size:72px; font-weight:570; letter-spacing:-.05em; line-height:1.05; margin:10px 0}
-    p {margin:0; font-size:24px; font-weight:600; color:#65646d; letter-spacing:-.026em}
+    p {margin:0; font-size:24px; font-weight:500; color:#65646d; letter-spacing:-.026em}
     .code {position:absolute; bottom:0; left:0; right:0; width:90%; border-radius:14px 14px 0 0;
       box-shadow:0 12px 48px -14px #16133055}
   </style>

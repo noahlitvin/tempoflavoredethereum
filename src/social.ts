@@ -32,7 +32,8 @@ export function socialTags(url: URL) {
   const card = cardFor(url.pathname)
   const [heading, description, alt = heading + ' — ' + description] = cards[card]
   const image = new URL('/og/' + card + '.png', url.origin)
-  if (card === 'terminal' || card === 'ethereum-account') image.searchParams.set('v', '2')
+  if (card === 'terminal') image.searchParams.set('v', '2')
+  if (card === 'ethereum-account') image.searchParams.set('v', '3')
   const metadata = {
     'og:type': 'website',
     'og:site_name': 'Ethereum',

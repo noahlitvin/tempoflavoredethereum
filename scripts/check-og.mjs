@@ -13,7 +13,8 @@ async function checkTags(path, key) {
   const response = await fetch(origin + path + '?test=1', { headers: { Accept: 'text/html' } })
   assert.ok(response.ok, path)
   const html = await response.text()
-  const image = origin + '/og/' + key + '.png' + (key === 'terminal' || key === 'ethereum-account' ? '?v=2' : '')
+  const version = { terminal: '?v=2', 'ethereum-account': '?v=3' }[key] ?? ''
+  const image = origin + '/og/' + key + '.png' + version
   const [heading, description, alt = heading + ' — ' + description] = cards[key]
   for (const [tag, value] of Object.entries({
     'og:title': 'Ethereum',
