@@ -180,28 +180,53 @@
 .key-accounts .implementation-configuration .wa-row { min-height: 36px }
 .key-accounts .implementation-configuration .wa-row + .wa-row { border-top: 1px solid var(--border) }
 .implementation-configuration > p, .implementation-configuration > .authority-actions { margin-top: 6px }
+.implementation-grid:has(.default-account-proposals) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@container (min-width: 661px) {
+  .implementation-grid:has(.default-account-proposals) .implementation-configuration > div.wa-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  .implementation-grid:has(.default-account-proposals) .wa-row + .wa-row {
+    border-top: none;
+    border-left: 1px solid var(--border);
+    padding-left: 16px;
+  }
+}
 .default-account-proposals {
   display: grid;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.5;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 10px 16px;
 }
-.default-account-proposals p a { text-decoration: underline; text-underline-offset: 3px }
 .account-proposal {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  padding: 16px;
   border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
   text-decoration: none;
   text-wrap: pretty;
 }
-.account-proposal span { color: #d2d2df }
-.account-proposal strong { display: block; color: var(--text); font-size: 14px; font-weight: 520; margin-bottom: 3px }
-.account-proposal svg { align-self: start; margin-top: 2px }
-.account-proposal:hover { background: #1e1f29 }
+.account-proposal:not(.demo-glow) { background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff0d }
+.account-proposal strong {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 520;
+  margin-bottom: 3px;
+}
+.account-proposal strong svg:last-child { margin-left: auto; color: var(--muted) }
+.account-proposal:hover strong svg:last-child { color: var(--text) }
+.account-proposal span { color: #c2c2c8 }
+.account-proposal.demo-glow span { color: #dbdbe7 }
+.account-proposal b { display: block; color: var(--text); font-weight: 500; margin-bottom: 1px }
+.account-proposal:hover { outline: 1px solid #ffffff30; outline-offset: -1px }
 .implementation-save { flex: 1 1 250px; font-size: 13px }
 .implementation-buttons { display: flex; gap: 8px; align-items: center }
 /* Keep the save actions clear of the fixed Design Preview button. */

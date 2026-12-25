@@ -70,20 +70,6 @@ function Delegation({ draft, retiring, toggleRetirement, exit }: {
       {!retired && <button onClick={toggleRetirement}>Retire original key</button>}
       {retiring && <button onClick={toggleRetirement}>Cancel retirement</button>}
     </div>
-    {isDefault && <div className="default-account-proposals">
-      <p>
-        The <a href="https://eips.ethereum.org/EIPS/eip-8141#set-delegate-in-the-default-code" target="_blank" rel="noopener noreferrer">
-          Frames draft (EIP-8141)
-        </a> lets you switch to a different account implementation while keeping your address.
-      </p>
-      <a className="account-proposal demo-glow" href="/ethereum-account" target="_blank" rel="noopener noreferrer">
-        <img src="/brand/eth.svg" width="16" height="26" alt="" />
-        <span><strong>The Ethereum Account</strong>
-          This proposal adds Tempo-style session keys and makes the default implementation permanent.
-        </span>
-        <ArrowUpRight size={16} aria-hidden="true" />
-      </a>
-    </div>}
   </>
 }
 
@@ -111,15 +97,33 @@ const features = {
   ],
 }
 
+const defaultAccountFeatures = [
+  ['Signing', 'One key authorizes transactions.', 'Choose a threshold, like 2 of 3 keys.'],
+  ['Key rotation', 'The current and new keys both sign.', 'The current and new signing groups both approve.'],
+  ['Session keys', 'No built-in session keys.', 'Issue Tempo-style keys with an expiry, allowed calls and per-token limits.'],
+  ['Implementation', 'Switch implementations and keep your address.', 'The built-in implementation can’t be replaced.'],
+] as const
+
+function DefaultAccountComparison() {
+  return (
+    <section className="default-account-proposals" aria-label="Default account proposals">
+      <a className="account-proposal" aria-label="Frames draft (EIP-8141)" href="https://eips.ethereum.org/EIPS/eip-8141#set-delegate-in-the-default-code"
+        target="_blank" rel="noopener noreferrer">
+        <strong><KeyRound size={16} />Frames draft (EIP-8141)<ArrowUpRight size={16} /></strong>
+        {defaultAccountFeatures.map(([label, frames]) => <span key={label}><b>{label}</b>{frames}</span>)}
+      </a>
+      <a className="account-proposal demo-glow" aria-label="The Ethereum Account" href="/ethereum-account" target="_blank" rel="noopener noreferrer">
+        <strong><img src="/brand/eth.svg" width="14" height="22" alt="" />The Ethereum Account<ArrowUpRight size={16} /></strong>
+        {defaultAccountFeatures.map(([label, , proposal]) => <span key={label}><b>{label}</b>{proposal}</span>)}
+      </a>
+    </section>
+  )
+}
+
 function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
-  const { name, authority } = wallet
-  const rules = name === 'Custom' ? [] : name !== 'Default' ? features[name]
-    : authority === 'original' ? [['Owner signature', 'The original key signs transactions directly.']]
-    : [
-        ['Replacement key', 'A single configured key authorizes transactions and account changes.'],
-        ['Key rotation', 'Both the current and replacement keys must approve a rotation.'],
-        batching,
-      ]
+  const { name } = wallet
+  if (name === 'Default') return <DefaultAccountComparison />
+  const rules = name === 'Custom' ? [] : features[name]
   return (
     <section className="implementation-features" aria-label="Built in">
       <div className="policy-label"><h3>Built in</h3></div>
@@ -134,7 +138,7 @@ function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
           <p>{detail}</p>
         </details>
       ))}
-      {!['Default', 'Kernel', 'Safe'].includes(name) && <div className="policy-label">
+      {!['Kernel', 'Safe'].includes(name) && <div className="policy-label">
         <h3>Extensions</h3><small>{name === 'Custom' ? 'Unknown' : 'None configured'}</small>
       </div>}
     </section>
