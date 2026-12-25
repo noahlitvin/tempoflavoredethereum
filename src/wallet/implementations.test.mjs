@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { initialImplementations, normalizeImplementation } from './implementations.ts'
-import { ownerOnlyImplementation, policyRequirements } from './policy-compatibility.ts'
+import { canKeepPolicy, ownerOnlyImplementation, policyRequirements, supportsPolicies } from './policy-compatibility.ts'
+
+test('only compatible implementations expose policy controls or accept non-default assignments', () => {
+  for (const name of ['Default', 'MetaMask DeleGator', 'Custom', 'Kernel', 'Safe', 'Ambire']) {
+    const wallet = { ...initialImplementations.personal, name }
+    const supported = ['Kernel', 'Safe', 'Ambire'].includes(name)
+    assert.equal(supportsPolicies(wallet), supported)
+    assert.equal(canKeepPolicy(wallet, { preset: 'Default Policy' }), true)
+    assert.equal(canKeepPolicy(wallet, { preset: 'Vault' }), supported)
+    assert.equal(canKeepPolicy(wallet, { preset: 'Default Policy', customId: '0x' + 'a'.repeat(64) }), supported)
+  }
+})
 
 test('personal accounts start on Default Account on Ethereum and DeleGator on Base', () => {
   assert.deepEqual(initialImplementations.personal, { name: 'Default', authority: 'original', extensions: [] })

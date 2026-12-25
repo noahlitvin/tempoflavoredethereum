@@ -7,7 +7,7 @@ import { openDialog } from '../openDialog'
 import { shortAccount, type Account, type Demo } from './AccountMark'
 import { policyChoice } from './address-policies'
 import { policyIcons } from './AddressPolicy'
-import { ownerOnlyImplementation, policyRequirements } from './policy-compatibility'
+import { canKeepPolicy, policyRequirements, supportsPolicies } from './policy-compatibility'
 import PolicyCompatibility from './PolicyCompatibility'
 import { choices, implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import ImplementationNetwork from './ImplementationNetwork'
@@ -197,7 +197,7 @@ function Editor({ demo, target, close, children }: {
   const personal = targetAccount(target) === 'personal'
   const available = name === 'Kernel' || name === 'Safe' ? extensionOptions[name] : []
   const { preset } = demo.assignments[target]
-  const blocked = ownerOnlyImplementation(draft) && preset !== 'Default Policy'
+  const blocked = !canKeepPolicy(draft, demo.assignments[target])
   const requirements = policyRequirements(draft, preset)
   const valid = name !== 'Custom' || (/^0x[0-9a-f]{40}$/i.test(address) && !/^0x0{40}$/i.test(address))
   const switching = saved.name !== name || saved.address !== draft.address
@@ -245,11 +245,11 @@ function Editor({ demo, target, close, children }: {
 
   const actions = changed ? (
     <div className="implementation-apply">
-      {demo.assignments[target].customId && <PolicyCompatibility target={target} implementation={draft} />}
+      {!blocked && demo.assignments[target].customId && <PolicyCompatibility target={target} implementation={draft} />}
       <div className="implementation-save">
         {name === 'MetaMask DeleGator' && saved.authority === 'retired' &&
           <p className="implementation-warning">This DeleGator requires the original key, which is retired on this network.</p>}
-        {blocked ? <p role="alert">Assign Default Policy in {implementationName(saved.name)} before switching to a single-key account.</p> : <>
+        {blocked ? <p role="alert">Assign Default Policy in {implementationName(saved.name)} before switching to {implementationName(name)}.</p> : <>
           {requirements.length > 0 && <p>{requirements.join(' ')}</p>}
           <p>Saving clears pending approvals on {targetChain(target)}.</p>
         </>}
@@ -283,7 +283,7 @@ function Editor({ demo, target, close, children }: {
           </div>
           {actions}
         </div>
-        {!switching && children}
+        {!switching && supportsPolicies(saved) && children}
       </section>
     </div>
   )
@@ -306,16 +306,18 @@ export function ImplementationSection({ demo, children }: { demo: Demo; children
 
 export function ImplementationShortcut({ demo }: { demo: Demo }) {
   const target = demo.implementationTarget
-  const { name } = demo.implementations[target]
-  const policy = policyChoice(demo.assignments[target])
-  const PolicyIcon = policyIcons[policy]
-  const label = [implementationName(name), policy, targetChain(target)].join(' · ')
+  const wallet = demo.implementations[target]
+  const policy = supportsPolicies(wallet) ? policyChoice(demo.assignments[target]) : null
+  const PolicyIcon = policy && policyIcons[policy]
+  const label = [implementationName(wallet.name), policy, targetChain(target)].filter(Boolean).join(' · ')
   return (
     <Link className="implementation-open" aria-label={label} data-tooltip={label}
-      aria-description="Account implementation and policy" to="/terminal/security#account-implementation">
-      {icons[name]}
-      <span className="implementation-divider" aria-hidden="true" />
-      <PolicyIcon size={15} aria-hidden="true" />
+      aria-description={policy ? 'Account implementation and policy' : 'Account implementation'} to="/terminal/security#account-implementation">
+      {icons[wallet.name]}
+      {PolicyIcon && <>
+        <span className="implementation-divider" aria-hidden="true" />
+        <PolicyIcon size={15} aria-hidden="true" />
+      </>}
     </Link>
   )
 }

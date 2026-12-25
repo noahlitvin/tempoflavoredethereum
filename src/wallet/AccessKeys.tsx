@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppWindow, ArrowRight, Bot, ChevronRight, Fingerprint, KeyRound, Pencil, ShieldCheck, Unlink, Usb, type LucideIcon } from 'lucide-react'
 import { Copy } from '../shared'
 import { builtInSigners, ownerSigner, appKey, type Signer, durationDays, sampleApp, validDailyLimit, type Connection } from './useAgentAccess'
@@ -16,6 +16,7 @@ import ChangeLog from './ChangeLog'
 import TokenIcon from './TokenIcon'
 import { expiredKeys } from './expired-keys'
 import { ImplementationSection } from './AccountImplementation'
+import { supportsPolicies } from './policy-compatibility'
 import { useWalletAnchor } from './useWalletAnchor'
 import './access-keys.css'
 
@@ -75,6 +76,8 @@ function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
   const targets = (Object.keys(demo.assignments) as Target[]).filter(id => targetAccount(id) === demo.accountId && demo.implementations[id])
   const authorized = targets.filter(id => policies.some(name => name === demo.assignments[id].preset))
   const assigned = policies.filter(name => authorized.some(id => demo.assignments[id].preset === name))
+  const policyTargets = targets.filter(id => supportsPolicies(demo.implementations[id]))
+  const visiblePolicies = assigned.filter(name => policyTargets.some(id => demo.assignments[id].preset === name))
   const notes = demo.accountId === 'personal' && demo.protectNotes
   const networks = authorized.map(targetChain)
   const networkList = networks.length > 3 ? networks.slice(0, 2).join(', ') + ' +' + (networks.length - 2) : networks.join(', ')
@@ -90,7 +93,7 @@ function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
         role={isOwner ? 'Owner' : 'Co-signer'}
         scope={authorized.length ? <>{demo.account.name}<small>{networkList}</small></>
           : notes ? <>Private notes<small>{policyName('personal')}</small></> : 'Unassigned'}
-        permission={authorized.length ? <>{transfer}<small>{assigned.join(' · ')}</small></>
+        permission={authorized.length ? <>{transfer}{visiblePolicies.length > 0 && <small>{visiblePolicies.join(' · ')}</small>}</>
           : notes ? <>Authorize notes only<small>Escalating</small></> : 'No signing access'}
         expanded={expanded}
         toggle={() => { expand(!expanded); remove(false) }} />
@@ -103,13 +106,14 @@ function SignerPermission({ demo, signer }: { demo: Demo; signer: Signer }) {
             return <div key={id}>
               <span>{targetChain(id)}</span>
               <div>
-                {customId && 'Custom preview · '}{preset} · {allowed ? descriptions[preset] : 'No signing access'}
+                {policyTargets.includes(id) && <>{customId && 'Custom preview · '}{preset} · </>}
+                {allowed ? descriptions[preset] : 'No signing access'}
                 {note && <small>{note}</small>}
               </div>
             </div>
           })}
           {notes && <div><span>Private notes</span>Ethereum · Escalating · {descriptions.Escalating}</div>}
-          <div><span>Eligible policies</span>{policies.join(', ')}</div>
+          {policyTargets.length > 0 && <div><span>Eligible policies</span>{policies.join(', ')}</div>}
           <div><span>Expires</span>Never</div>
           {demo.accountId === 'personal' && !builtIn && !removing && <button className="access-stage" onClick={() => remove(true)}>Remove signer</button>}
           {removing && (
@@ -373,7 +377,9 @@ function Policies({ demo }: { demo: Demo }) {
 }
 
 export default function AccessKeys({ demo }: { demo: Demo }) {
-  useWalletAnchor('account-implementation', 'start')
+  const { hash } = useLocation()
+  const hasPolicies = supportsPolicies(demo.implementations[demo.implementationTarget])
+  useWalletAnchor('account-implementation', 'start', !hasPolicies && hash === '#account-policy')
 
   return (
     <>

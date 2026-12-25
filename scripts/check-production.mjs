@@ -172,7 +172,9 @@ try {
   await page.getByRole('slider', { name: 'Spend history' }).waitFor()
   const securityLink = page.locator('.wallet-page-title').getByRole('link')
   assert.equal(await securityLink.count(), 1)
-  assert.equal(await securityLink.getAttribute('aria-label'), 'Default Account · Default Policy · Ethereum')
+  assert.equal(await securityLink.getAttribute('aria-label'), 'Default Account · Ethereum')
+  assert.equal(await securityLink.locator('img, svg').count(), 1)
+  assert.equal(await securityLink.locator('.implementation-divider').count(), 0)
   assert.equal(await securityLink.innerText(), '')
   const pending = page.locator('.wallet-pending.demo-glow')
   assert.equal(await pending.innerText(), '1 proposed transaction needs review')
@@ -193,13 +195,21 @@ try {
     assert.equal(await implementation.getByText(/^(Account access|Permanently retired)$/i).count(), 0)
     assert.equal(await implementation.getByRole('button', { name: /Retire original key|Cancel retirement|Remove delegation/ }).count(), 0)
   }
+  async function checkPolicyVisibility(name) {
+    if (['Kernel', 'Safe', 'Ambire'].includes(name)) await policies.waitFor()
+    else assert.equal(await policies.count(), 0, name)
+  }
   async function changeImplementation(name, extensions = []) {
     await implementationTabs.getByRole('button', { name, exact: true }).click()
+    assert.equal(await policies.count(), 0, `Previewing ${name}`)
+    if (name === 'Custom') await implementation.getByLabel('Implementation address').fill('0x' + 'a'.repeat(40))
     for (const extension of extensions) {
       await implementation.getByRole('checkbox', { name: extension, exact: true }).check()
     }
-    await (name === 'Default Account' ? returnToDefault : delegate).click()
-    await policies.waitFor()
+    const apply = name === 'Default Account' ? returnToDefault : delegate
+    await apply.click()
+    await apply.waitFor({ state: 'detached' })
+    await checkPolicyVisibility(name)
   }
   async function switchAccount(name) {
     await clickButton('Switch account')
@@ -220,6 +230,7 @@ try {
     assert.equal(await network.getAttribute('aria-description'), name)
     const expected = selected ?? (name === 'Ethereum' ? 'Kernel' : name === 'Base' ? 'MetaMask DeleGator' : 'Default Account')
     await implementationTabs.getByRole('button', { name: expected, exact: true, pressed: true }).waitFor()
+    await checkPolicyVisibility(expected)
   }
   const compatibility = scope => scope.getByRole('note', { name: 'Policy compatibility' })
   async function checkCompatibility(scope, name) {
@@ -231,6 +242,7 @@ try {
   await implementationTabs.getByRole('button', { name: 'Default Account', exact: true, pressed: true }).waitFor()
   const proposals = implementation.getByRole('region', { name: 'Default account proposals' })
   await proposals.waitFor()
+  await checkPolicyVisibility('Default Account')
   await checkNoKeyControls()
   assert.equal(await returnToDefault.count(), 0)
   assert.equal(await delegate.count(), 0)
@@ -267,7 +279,7 @@ try {
   await applyPolicy.click()
   await policy.waitFor({ state: 'hidden' })
   await implementationTabs.getByRole('button', { name: 'Safe', exact: true }).click()
-  await policies.waitFor({ state: 'hidden' })
+  await policies.waitFor({ state: 'detached' })
   await checkCompatibility(implementation, 'Safe')
   await implementationTabs.getByRole('button', { name: 'Kernel', exact: true }).click()
   await assignPolicy('Default Policy')
@@ -281,8 +293,6 @@ try {
   await networks.waitFor({ state: 'hidden' })
   for (const name of ['Arbitrum', 'OP Mainnet', 'Robinhood Chain']) {
     await selectNetwork(name)
-    await policies.getByRole('button', { name: 'Default Policy', pressed: true }).waitFor()
-    await policies.locator('.policy-target').filter({ hasText: 'atlas.eth' }).waitFor()
   }
   await switchAccount('Meridian Predict')
   await implementation.locator('.key-heading').getByText(/Robinhood Chain/).waitFor()
@@ -296,30 +306,29 @@ try {
   await policies.locator('.policy-target').filter({ hasText: 'atlas.eth' }).waitFor()
   await policies.getByRole('button', { name: 'Default Policy', pressed: true }).waitFor()
   await selectNetwork('Base')
+  await changeImplementation('Kernel')
   await policies.getByRole('button', { name: 'Default Policy', pressed: true }).waitFor()
   assert.equal(await policies.getByRole('button', { name: 'Sponsorships' }).count(), 0)
-  await policies.getByRole('button', { name: 'Vault', exact: true }).click()
-  assert.ok(await policies.getByRole('button', { name: 'Assign to atlas.eth' }).isDisabled())
-  await changeImplementation('Kernel')
   await assignPolicy('Vault')
   await selectNetwork('Ethereum')
   await policies.getByRole('button', { name: 'Default Policy', pressed: true }).waitFor()
   await selectNetwork('Base', 'Kernel')
   await policies.getByRole('button', { name: 'Vault', pressed: true }).waitFor()
   await assignPolicy('Default Policy')
-  await changeImplementation('MetaMask DeleGator')
   await policies.getByRole('button', { name: 'History', exact: true }).click()
   const policyHistory = policies.getByRole('list', { name: 'Policy history' })
   const baseChanges = policyHistory.getByRole('listitem').filter({ hasText: 'atlas.eth · Base' })
   await baseChanges.filter({ hasText: 'Default Policy → Vault' }).waitFor()
   await baseChanges.filter({ hasText: 'Vault → Default Policy' }).waitFor()
   assert.doesNotMatch(await policyHistory.innerText(), /Ethereum CLI|atlas\.eth · Ethereum/)
+  await changeImplementation('MetaMask DeleGator')
   await selectNetwork('Ethereum')
   await policies.getByRole('button', { name: 'History', exact: true }).click()
   await policyHistory.getByRole('listitem').filter({ hasText: 'atlas.eth · Ethereum' }).first().waitFor()
   assert.equal(await baseChanges.count(), 0)
   await walletNav.getByRole('link', { name: 'Dashboard' }).click()
   assert.equal(await securityLink.getAttribute('aria-label'), 'Kernel · Default Policy · Ethereum')
+  assert.equal(await securityLink.locator('img, svg').count(), 2)
   assert.equal(await securityLink.innerText(), '')
   const checkDashboardTitle = async name => {
     await page.locator('.wallet-page-title').getByRole('heading', { level: 1, name, exact: true }).waitFor()
@@ -742,6 +751,9 @@ try {
       await changeImplementation('Default Account')
       await proposals.waitFor()
       assert.equal(await returnToDefault.count(), 0)
+      await changeImplementation('Ambire')
+      await changeImplementation('Safe')
+      await changeImplementation('Custom')
       await changeImplementation('MetaMask DeleGator')
       await selectNetwork('Ethereum')
 

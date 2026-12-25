@@ -1,8 +1,16 @@
-import type { Preset } from './address-policies'
+import type { Assignment, Preset } from './address-policies'
 import type { Implementation } from './implementations'
 
 // These are the capabilities of the configurations illustrated in Terminal.
 // The demo never queries deployed code or installs a module.
+export function supportsPolicies({ name }: Implementation) {
+  return name === 'Kernel' || name === 'Safe' || name === 'Ambire'
+}
+
+export function canKeepPolicy(wallet: Implementation, assignment: Assignment) {
+  return supportsPolicies(wallet) || (assignment.preset === 'Default Policy' && !assignment.customId)
+}
+
 export function ownerOnlyImplementation({ name }: Implementation) {
   return name === 'Default' || name === 'MetaMask DeleGator'
 }

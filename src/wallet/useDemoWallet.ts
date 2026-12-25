@@ -1,7 +1,7 @@
 import { sameProposal, type ProtocolProposal } from './protocol-proposals'
 import { useEffect, useState } from 'react'
 import { policyName, policyTarget, restorePolicies, requiresTwo, type Assignment, type Assignments } from './address-policies'
-import { ownerOnlyImplementation } from './policy-compatibility'
+import { canKeepPolicy, supportsPolicies } from './policy-compatibility'
 import { initialImplementations, normalizeImplementation, personalTarget, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
@@ -168,7 +168,7 @@ export function useDemoWallet() {
 
   const { scope, grants, preferences, credits, assignments, protectNotes, threshold, guardians } = session
   const ownerOnly = (tx: Transfer) => assignments[policyTarget(tx)].preset === 'Default Policy'
-  const isPrivate = (target: Target) => !simulation && target !== 'treasury'
+  const isPrivate = (target: Target) => !simulation && target !== 'treasury' && supportsPolicies(session.implementations[target])
   const policyNeedsTwo = (target: Target, amount: number) => requiresTwo(assignments[target].preset, amount, threshold)
   const baseNeedsTwo = (amount: number) => policyNeedsTwo('base', amount)
   const needsTwo = (tx: Transfer) => tx.kind !== 'Receive' && policyNeedsTwo(
@@ -238,8 +238,7 @@ export function useDemoWallet() {
     return { ...tx, approvals: [] }
   })
   function assignPolicy(target: Target, value: Assignment) {
-    if (simulation) return
-    if (ownerOnlyImplementation(session.implementations[target]) && value.preset !== 'Default Policy' && !value.customId) return
+    if (simulation || !supportsPolicies(session.implementations[target])) return
     const previous = assignments[target]
     const changed = previous.preset !== value.preset
     if (!changed && previous.customId === value.customId) return
@@ -500,7 +499,7 @@ export function useDemoWallet() {
     },
     setImplementation: (target: Target, value: Implementation) => {
       const next = normalizeImplementation(target, value, session.implementations[target])
-      if (ownerOnlyImplementation(next) && assignments[target].preset !== 'Default Policy') return
+      if (!canKeepPolicy(next, assignments[target])) return
       setSession({
         ...session, implementations: { ...session.implementations, [target]: next },
         staged: queue.map(tx => policyTarget(tx) === target ? { ...tx, approvals: [] } : tx),

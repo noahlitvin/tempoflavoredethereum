@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Demo } from './AccountMark'
+import { supportsPolicies } from './policy-compatibility'
 import Draft from './Draft'
 import TokenIcon from './TokenIcon'
 import { tokens, units, usd } from './wallet-data'
@@ -39,9 +40,9 @@ export default function PrivateBalances({ demo, hidden }: { demo: Demo; hidden: 
           <div>
             <dt>Policy</dt>
             <dd>
-              {demo.protectNotes
+              {!demo.protectNotes ? 'Independent' : supportsPolicies(demo.implementations.personal)
                 ? <Link to="/terminal/security?policy=escalating#account-policy" onClick={() => demo.selectImplementationNetwork('Ethereum')}>Escalating <ArrowRight size={14} /></Link>
-                : 'Independent'}
+                : 'Escalating'}
             </dd>
           </div>
         </dl>
