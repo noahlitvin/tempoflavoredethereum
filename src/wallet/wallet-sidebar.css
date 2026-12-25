@@ -232,6 +232,7 @@ html:has(.wallet-menu-dialog[open]) { overflow: hidden }
 }
 /* Keep the scrim with the panel when WebKit removes the native backdrop. */
 .wallet-menu-dialog::backdrop { background: transparent }
+[data-terminal-hidden] .wallet-menu-dialog:not([open]) { display: none }
 .wallet-menu-dialog::before {
   content: '';
   position: absolute;

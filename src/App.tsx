@@ -4,15 +4,53 @@ import { Atrium } from './Atrium'
 import Login from './Login'
 import { Tokens, Protocols } from './Directory'
 import Token from './Token'
-import { lazy, Suspense, useLayoutEffect, ViewTransition } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, ViewTransition } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Shell from './Shell'
 import { Activity, Blocks, Block, Tx } from './Chain'
 import AddressPage from './Address'
 import Search from './Search'
 
-const WalletApp = lazy(() => import('./wallet/WalletApp'))
+const retryKey = 'terminal.load-retried'
+const WalletApp = lazy(async () => {
+  try {
+    const wallet = await import('./wallet/WalletApp')
+    try { sessionStorage.removeItem(retryKey) } catch { /* Storage is optional. */ }
+    return wallet
+  } catch (error) {
+    console.error('Terminal failed to load', error)
+    return { default: TerminalLoadError }
+  }
+})
 const EthereumAccount = lazy(() => import('./EthereumAccount'))
+
+function TerminalLoadError() {
+  useEffect(() => {
+    // A restored tab can still reference assets from an earlier deployment.
+    // Fetch fresh HTML once, only when the tab can actually use it.
+    function retry() {
+      if (document.hidden || !navigator.onLine) return
+      try {
+        if (sessionStorage.getItem(retryKey)) return
+        sessionStorage.setItem(retryKey, '1')
+      } catch { return }
+      location.reload()
+    }
+    retry()
+    document.addEventListener('visibilitychange', retry)
+    window.addEventListener('online', retry)
+    return () => {
+      document.removeEventListener('visibilitychange', retry)
+      window.removeEventListener('online', retry)
+    }
+  }, [])
+  return (
+    <main className="terminal-load" role="alert">
+      Terminal couldn’t load.
+      <button onClick={() => location.reload()}>Try again</button>
+    </main>
+  )
+}
 
 // Only a new pathname swaps the page. Keep polling, pagination and filters local.
 export default function App() {
@@ -39,7 +77,7 @@ export default function App() {
     return <Navigate replace to={{ pathname: pathname.replace('/wallet', '/terminal'), search, hash }} />
   }
   if (/^\/terminal(\/(activity|assets(\/collectibles)?|apps|protocols(\/[a-z0-9-]+)?|agents|device|sponsorships|network-fees|settings|balances|collectibles|keys|security))?\/?$/.test(pathname)) {
-    return <Suspense fallback={null}><WalletApp /></Suspense>
+    return <Suspense fallback={<main className="terminal-load" role="status">Loading Terminal…</main>}><WalletApp /></Suspense>
   }
   return (
     <>

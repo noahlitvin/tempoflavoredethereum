@@ -1,4 +1,4 @@
-import { useState, ViewTransition } from 'react'
+import { useEffect, useState, ViewTransition } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { clearRpcSettings } from './RpcSettings'
 import WalletSidebar from './WalletSidebar'
@@ -11,6 +11,19 @@ export default function WalletApp() {
   const { pathname, search, hash } = useLocation()
   const demo = useDemoWallet()
   const [quickActions, setQuickActions] = useState<HTMLDivElement | null>(null)
+  // Don't carry a page snapshot or a closing drawer across a tab suspension.
+  useEffect(() => {
+    function syncVisibility() {
+      if (document.hidden) document.activeViewTransition?.skipTransition()
+      document.documentElement.toggleAttribute('data-terminal-hidden', document.hidden)
+    }
+    syncVisibility()
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+      document.documentElement.removeAttribute('data-terminal-hidden')
+    }
+  }, [])
   const [, , view = 'home', detail] = pathname.split('/')
   const protocol = view === 'protocols' && detail ? protocolBySlug(detail) : undefined
   if (view === 'protocols' && detail && !protocol) return <Navigate replace to={{ pathname: '/terminal/protocols', search, hash }} />

@@ -126,6 +126,8 @@
   font-size: 14px;
   letter-spacing: -.012em;
 }
+[data-terminal-hidden] .wallet-frame .demo-glow::before,
+[data-terminal-hidden] .wallet-frame .demo-glow::after { animation: none }
 .portfolio {
   margin-left: var(--wallet-rail);
   padding: 22px var(--wallet-gap) 108px;

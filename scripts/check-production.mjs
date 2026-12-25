@@ -29,6 +29,26 @@ try {
   assert.match(snapshot.headers.get('cache-control') ?? '', /max-age=300/)
   const { updatedAt } = await snapshot.json()
   browser = await chromium.launch({ channel: 'chrome' })
+  // A restored tab can lose a deferred stylesheet or request an outdated asset.
+  const restored = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true })
+  restored.setDefaultTimeout(8000)
+  const walletStyle = '**/assets/WalletApp-*.css'
+  let attempts = 0
+  await restored.route(walletStyle, route => ++attempts === 1 ? route.abort() : route.continue())
+  await restored.goto(origin + '/terminal/security', { waitUntil: 'commit' })
+  await restored.locator('#account-implementation').waitFor()
+  assert.equal(attempts, 2)
+  await restored.unroute(walletStyle)
+  attempts = 0
+  await restored.route(walletStyle, route => { attempts++; return route.abort() })
+  await restored.reload({ waitUntil: 'commit' })
+  const retry = restored.getByRole('button', { name: 'Try again' })
+  await retry.waitFor()
+  assert.equal(attempts, 2)
+  await restored.unroute(walletStyle)
+  await retry.click()
+  await restored.locator('#account-implementation').waitFor()
+  await restored.close()
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   page.setDefaultTimeout(12000)
   const unexpected = []
@@ -669,12 +689,14 @@ try {
       await implementation.getByText('Permanently retired').waitFor()
       assert.equal(await implementation.getByText('Can I switch to Ethereum Default?').count(), 0)
       await implementationTabs.getByRole('button', { name: 'Default Account', exact: true }).click()
-      const defaultDraft = implementation.getByRole('button', { name: 'Hegotá · EIP-8141' })
-      await defaultDraft.click()
-      await implementation.getByRole('link', { name: 'EIP-8141' }).waitFor()
-      await page.keyboard.press('Escape')
-      await defaultDraft.waitFor()
-      await implementation.locator('.wa-row').filter({ hasText: 'Ethereum Default' }).waitFor()
+      const proposals = implementation.getByRole('region', { name: 'Default account proposals' })
+      assert.equal(await configuration.count(), 0)
+      assert.equal(await proposals.locator('.account-proposal').count(), 3)
+      assert.deepEqual(await proposals.locator('.account-proposal > a').allTextContents(), [
+        'EOA + EIP-7702', 'Frames (EIP-8141)', 'The Ethereum Account',
+      ])
+      assert.equal(await proposals.locator('.demo-glow > a').getAttribute('href'), '/ethereum-account')
+      await proposals.getByRole('link', { name: 'lightclient’s Keystore draft' }).waitFor()
       await selectNetwork('Base')
       await configuration.getByText('Active', { exact: true }).waitFor()
       await configuration.getByRole('button', { name: 'Available today · EIP-7702' }).waitFor()

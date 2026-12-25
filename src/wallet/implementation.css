@@ -180,27 +180,16 @@
 .key-accounts .implementation-configuration .wa-row { min-height: 36px }
 .key-accounts .implementation-configuration .wa-row + .wa-row { border-top: 1px solid var(--border) }
 .implementation-configuration > p, .implementation-configuration > .authority-actions { margin-top: 6px }
-.implementation-grid:has(.default-account-proposals) {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-@container (min-width: 661px) {
-  .implementation-grid:has(.default-account-proposals) .implementation-configuration > div.wa-field {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-  }
-  .implementation-grid:has(.default-account-proposals) .wa-row + .wa-row {
-    border-top: none;
-    border-left: 1px solid var(--border);
-    padding-left: 16px;
-  }
-}
 .default-account-proposals {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 10px 16px;
+  gap: 12px;
+}
+@container (min-width: 720px) {
+  .default-account-proposals { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }
 .account-proposal {
+  position: relative;
   display: grid;
   grid-row: span 5;
   grid-template-rows: subgrid;
@@ -212,7 +201,8 @@
   text-wrap: pretty;
 }
 .account-proposal:not(.demo-glow) { background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff0d }
-.account-proposal strong {
+.account-proposal > a {
+  text-decoration: none;
   display: flex;
   align-items: center;
   min-height: 22px;
@@ -221,9 +211,11 @@
   font-weight: 520;
   margin-bottom: 3px;
 }
-.account-proposal strong svg:last-child { margin-left: auto; color: var(--muted) }
-.account-proposal:hover strong svg:last-child { color: var(--text) }
+.account-proposal > a svg:last-child { margin-left: auto; color: var(--muted) }
+.account-proposal:hover > a svg:last-child { color: var(--text) }
+.account-proposal > a::after { content: ''; position: absolute; inset: 0 }
 .account-proposal span { color: #c2c2c8 }
+.account-proposal span a { position: relative; text-decoration: underline; text-underline-offset: 3px }
 .account-proposal.demo-glow span { color: #dbdbe7 }
 .account-proposal b { display: block; color: var(--text); font-weight: 500; margin-bottom: 1px }
 .account-proposal:hover { outline: 1px solid #ffffff30; outline-offset: -1px }

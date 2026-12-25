@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, CodeXml, KeyRound, Layers, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActiveTab } from '../DetailTabs'
 import { useSlidingHighlight } from '../useSlidingHighlight'
@@ -46,27 +46,22 @@ function ImplementationTabs({ name, choose }: {
 function Delegation({ draft, retiring, toggleRetirement, exit }: {
   draft: Implementation; retiring: boolean; toggleRetirement: () => void; exit: () => void
 }) {
-  const isDefault = draft.name === 'Default'
   const retired = draft.authority === 'retired'
-  const delegation = retired
-    ? (isDefault ? 'Ethereum Default' : 'Wallet-controlled')
-    : (isDefault ? 'None' : 'EIP-7702')
-  const topic = isDefault ? 'defaultAccount' : 'delegation'
   return <>
     <div className="wa-field">
       <div className="wa-row">Delegation
         <span className="authority-mode">
-          {delegation}
-          <Draft topic={retired ? topic : 'currentDelegation'} />
+          {retired ? 'Wallet-controlled' : 'EIP-7702'}
+          <Draft topic={retired ? 'delegation' : 'currentDelegation'} />
         </span>
       </div>
       <div className="wa-row">Original key<span>{retiring ? 'Retirement pending' : retired ? 'Permanently retired' : 'Active'}</span></div>
     </div>
     {draft.name === 'MetaMask DeleGator' && retired
       ? <p className="implementation-warning">This DeleGator needs the original key. Retiring it can lock you out.</p>
-      : !isDefault && !retired && <p>The original key can bypass these rules.</p>}
+      : !retired && <p>The original key can bypass these rules.</p>}
     <div className="authority-actions">
-      {!isDefault && <button onClick={exit}>{retired ? 'Return to Default Account' : 'Remove delegation'}</button>}
+      <button onClick={exit}>{retired ? 'Return to Default Account' : 'Remove delegation'}</button>
       {!retired && <button onClick={toggleRetirement}>Retire original key</button>}
       {retiring && <button onClick={toggleRetirement}>Cancel retirement</button>}
     </div>
@@ -97,25 +92,50 @@ const features = {
   ],
 }
 
-const defaultAccountFeatures = [
-  ['Signing', 'One key authorizes transactions.', 'Choose a threshold, like 2 of 3 keys.'],
-  ['Key rotation', 'The current and new keys both sign.', 'The current and new signing groups both approve.'],
-  ['Session keys', 'No built-in session keys.', 'Issue Tempo-style keys with an expiry, allowed calls and per-token limits.'],
-  ['Implementation', 'Switch implementations and keep your address.', 'The built-in implementation can’t be replaced.'],
-] as const
+const accountProposals = [
+  {
+    title: 'EOA + EIP-7702',
+    icon: <KeyRound size={16} />,
+    href: 'https://eips.ethereum.org/EIPS/eip-7702',
+    signing: 'The original key can always sign directly.',
+    rotation: 'The original key is tied to the address.',
+    sessions: 'Delegated wallet code can support session keys.',
+    implementation: 'The original key can set, replace or clear the delegation.',
+  },
+  {
+    title: 'Frames (EIP-8141)',
+    icon: <Layers size={16} />,
+    href: 'https://eips.ethereum.org/EIPS/eip-8141#set-delegate-in-the-default-code',
+    signing: <>One key by default. <a href="https://github.com/ethereum/EIPs/pull/13025" target="_blank" rel="noopener noreferrer">lightclient’s Keystore draft</a> supports multisig.</>,
+    rotation: 'The current and new keys both sign.',
+    sessions: 'No session keys in the default code.',
+    implementation: 'Switch implementations and keep your address. The new wallet controls future changes.',
+  },
+  {
+    title: 'The Ethereum Account',
+    icon: <img src="/brand/eth.svg" width="14" height="22" alt="" />,
+    href: '/ethereum-account',
+    signing: 'Choose a threshold, like 2 of 3 keys.',
+    rotation: 'The current and new signing groups both approve.',
+    sessions: 'Issue Tempo-style keys with an expiry, allowed calls and per-token limits.',
+    implementation: 'The built-in implementation can’t be replaced. (Custom accounts can be deployed as standard smart contracts.)',
+  },
+]
 
 function DefaultAccountComparison() {
   return (
     <section className="default-account-proposals" aria-label="Default account proposals">
-      <a className="account-proposal" aria-label="Frames draft (EIP-8141)" href="https://eips.ethereum.org/EIPS/eip-8141#set-delegate-in-the-default-code"
-        target="_blank" rel="noopener noreferrer">
-        <strong><KeyRound size={16} />Frames draft (EIP-8141)<ArrowUpRight size={16} /></strong>
-        {defaultAccountFeatures.map(([label, frames]) => <span key={label}><b>{label}</b>{frames}</span>)}
-      </a>
-      <a className="account-proposal demo-glow" aria-label="The Ethereum Account" href="/ethereum-account" target="_blank" rel="noopener noreferrer">
-        <strong><img src="/brand/eth.svg" width="14" height="22" alt="" />The Ethereum Account<ArrowUpRight size={16} /></strong>
-        {defaultAccountFeatures.map(([label, , proposal]) => <span key={label}><b>{label}</b>{proposal}</span>)}
-      </a>
+      {accountProposals.map(proposal => (
+        <div key={proposal.href} className={'account-proposal' + (proposal.href === '/ethereum-account' ? ' demo-glow' : '')}>
+          <a href={proposal.href} target="_blank" rel="noopener noreferrer">
+            {proposal.icon}{proposal.title}<ArrowUpRight size={16} />
+          </a>
+          <span><b>Signing</b>{proposal.signing}</span>
+          <span><b>Key rotation</b>{proposal.rotation}</span>
+          <span><b>Session keys</b>{proposal.sessions}</span>
+          <span><b>Implementation</b>{proposal.implementation}</span>
+        </div>
+      ))}
     </section>
   )
 }
@@ -168,10 +188,10 @@ function Editor({ demo, target, close, children }: {
     if (item === name) return
     setConfirmed(false)
     const next = item === saved.name ? saved : { name: item, extensions: [] }
-    update({ ...next, authority: draft.authority })
+    update({ ...next, authority: item === 'Default' ? saved.authority : draft.authority })
   }
 
-  const configuration = (
+  const configuration = name !== 'Default' && (
     <div className="implementation-configuration">
       <div className="policy-label"><h3>Account access</h3></div>
       {personal ? <>

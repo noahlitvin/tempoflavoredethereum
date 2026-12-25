@@ -21,11 +21,6 @@ const topics = {
     text: 'The original key can sign directly. On networks supporting EIP-7702 it can also delegate, replace or remove wallet code.',
     links: ['original'],
   },
-  defaultAccount: {
-    stage: 'Hegotá',
-    text: 'The proposed default code can use the original key or a replacement key. After retirement, rotating the replacement needs both the current and new keys. Losing the only key can lock you out.',
-    links: ['frames', 'delegation'],
-  },
   delegation: {
     stage: 'Hegotá',
     text: 'Retirement permanently ends the original key’s direct authority on this chain. Your current wallet code must allow you to switch implementations or return to Default Account.',
