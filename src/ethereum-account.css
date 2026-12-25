@@ -235,8 +235,11 @@
     margin-top: 10px;
   }
   .ethereum-account .account-intro {
+    max-width: 460px;
     margin-top: 26px;
     font-size: 15px;
+    text-align: left;
+    text-wrap: pretty;
   }
   .account-features {
     grid-template-columns: 1fr;
