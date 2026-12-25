@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, CodeXml, KeyRound, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useActiveTab } from '../DetailTabs'
 import { useSlidingHighlight } from '../useSlidingHighlight'
@@ -70,6 +70,20 @@ function Delegation({ draft, retiring, toggleRetirement, exit }: {
       {!retired && <button onClick={toggleRetirement}>Retire original key</button>}
       {retiring && <button onClick={toggleRetirement}>Cancel retirement</button>}
     </div>
+    {isDefault && <div className="default-account-proposals">
+      <p>
+        The <a href="https://eips.ethereum.org/EIPS/eip-8141#set-delegate-in-the-default-code" target="_blank" rel="noopener noreferrer">
+          Frames draft (EIP-8141)
+        </a> lets you switch to a different account implementation while keeping your address.
+      </p>
+      <a className="account-proposal demo-glow" href="/ethereum-account" target="_blank" rel="noopener noreferrer">
+        <img src="/brand/eth.svg" width="16" height="26" alt="" />
+        <span><strong>The Ethereum Account</strong>
+          This proposal adds Tempo-style session keys and makes the default implementation permanent.
+        </span>
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+    </div>}
   </>
 }
 
@@ -120,7 +134,7 @@ function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
           <p>{detail}</p>
         </details>
       ))}
-      {!['Kernel', 'Safe'].includes(name) && <div className="policy-label">
+      {!['Default', 'Kernel', 'Safe'].includes(name) && <div className="policy-label">
         <h3>Extensions</h3><small>{name === 'Custom' ? 'Unknown' : 'None configured'}</small>
       </div>}
     </section>

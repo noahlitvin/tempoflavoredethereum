@@ -65,6 +65,8 @@
 .wallet-quick-actions > button > svg { width: 15px; height: 15px; stroke-width: 1.6 }
 .wallet-quick-actions > .copy {
   grid-column: 1 / -1;
+  justify-content: flex-start;
+  padding-inline: 8px;
   width: auto;
   margin-top: -12px;
   background: transparent;
@@ -214,23 +216,57 @@
 }
 html:has(.wallet-menu-dialog[open]) { overflow: hidden }
 .wallet-menu-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   height: 100dvh;
   max-height: none;
-  width: min(90vw, 320px);
+  width: 100%;
   max-width: none;
-  margin: 0 0 0 auto;
+  margin: 0;
   color: var(--text);
-  background: var(--bg);
+  background: transparent;
+  overflow: clip;
   padding: 0;
   border: none;
 }
-.wallet-menu-dialog::backdrop { background: #0009 }
+/* Keep the scrim with the panel when WebKit removes the native backdrop. */
+.wallet-menu-dialog::backdrop { background: transparent }
+.wallet-menu-dialog::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0009;
+}
 .wallet-menu-dialog .wallet-sidebar {
-  width: 100%;
-  min-height: 100%;
+  width: min(90vw, 320px);
+  height: 100%;
+  margin-left: auto;
+  background: var(--bg);
+  overscroll-behavior: contain;
   padding: 0 12px max(16px, env(safe-area-inset-bottom));
   border: none;
   position: static;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-menu-dialog {
+    display: block;
+  }
+  .wallet-menu-dialog::before { transition: opacity 220ms ease }
+  .wallet-menu-dialog .wallet-sidebar {
+    transition: transform 300ms cubic-bezier(.2,.85,.22,1);
+  }
+  .wallet-menu-dialog:not([open]) {
+    transition: visibility 0s 220ms;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .wallet-menu-dialog:not([open])::before { opacity: 0 }
+  .wallet-menu-dialog:not([open]) .wallet-sidebar {
+    transform: translateX(100%);
+    transition: transform 220ms cubic-bezier(.4,0,.7,.25);
+  }
 }
 .wallet-menu-dialog header {
   padding: 0 0 0 8px;

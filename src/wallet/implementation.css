@@ -180,6 +180,28 @@
 .key-accounts .implementation-configuration .wa-row { min-height: 36px }
 .key-accounts .implementation-configuration .wa-row + .wa-row { border-top: 1px solid var(--border) }
 .implementation-configuration > p, .implementation-configuration > .authority-actions { margin-top: 6px }
+.default-account-proposals {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.default-account-proposals p a { text-decoration: underline; text-underline-offset: 3px }
+.account-proposal {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  text-wrap: pretty;
+}
+.account-proposal span { color: #d2d2df }
+.account-proposal strong { display: block; color: var(--text); font-size: 14px; font-weight: 520; margin-bottom: 3px }
+.account-proposal svg { align-self: start; margin-top: 2px }
+.account-proposal:hover { background: #1e1f29 }
 .implementation-save { flex: 1 1 250px; font-size: 13px }
 .implementation-buttons { display: flex; gap: 8px; align-items: center }
 /* Keep the save actions clear of the fixed Design Preview button. */
