@@ -1,5 +1,5 @@
 import { cards, socialTags } from './social'
-import { projectTitle } from './project'
+import { accountTitle, projectTitle } from './project'
 import { Atrium } from './Atrium'
 import Login from './Login'
 import { Tokens, Protocols } from './Directory'
@@ -27,8 +27,10 @@ export default function App() {
     }
     window.scrollTo(0, 0)
     const segment = pathname.split('/')[1]
-    const title = segment === 'login' || segment === 'ethereum-account' ? cards[segment][0] : segment
-    document.title = (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
+    const title = segment === 'login' ? cards.login[0] : segment
+    document.title = segment === 'ethereum-account'
+      ? accountTitle
+      : (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
   if (pathname === '/ethereum-account' || pathname === '/ethereum-account/') {
     return <Suspense fallback={<main className="ethereum-account" />}><EthereumAccount /></Suspense>

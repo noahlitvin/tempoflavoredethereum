@@ -1,3 +1,5 @@
+import { accountTitle } from './project.ts'
+
 export const cards = {
   home: ['Ethereum', 'The platform for a neutral and uncensored internet'],
   blocks: ['Blocks', 'Explore blocks on Ethereum'],
@@ -30,6 +32,7 @@ export function cardFor(pathname: string): keyof typeof cards {
 
 export function socialTags(url: URL) {
   const card = cardFor(url.pathname)
+  const title = card === 'ethereum-account' ? accountTitle : 'Ethereum'
   const [heading, description, alt = heading + ' — ' + description] = cards[card]
   const image = new URL('/og/' + card + '.png', url.origin)
   if (card === 'terminal') image.searchParams.set('v', '2')
@@ -37,7 +40,7 @@ export function socialTags(url: URL) {
   const metadata = {
     'og:type': 'website',
     'og:site_name': 'Ethereum',
-    'og:title': 'Ethereum',
+    'og:title': title,
     'og:description': description,
     'og:url': url.origin + (card === 'terminal' ? '/terminal' : url.pathname),
     'og:image': image.href,
@@ -46,7 +49,7 @@ export function socialTags(url: URL) {
     'og:image:height': '630',
     'og:image:alt': alt,
     'twitter:card': 'summary_large_image',
-    'twitter:title': 'Ethereum',
+    'twitter:title': title,
     'twitter:description': description,
     'twitter:image': image.href,
     'twitter:image:alt': alt,
