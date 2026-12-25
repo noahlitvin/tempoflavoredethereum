@@ -154,7 +154,7 @@ try {
   await page.getByRole('slider', { name: 'Spend history' }).waitFor()
   const securityLink = page.locator('.wallet-page-title').getByRole('link')
   assert.equal(await securityLink.count(), 1)
-  assert.equal(await securityLink.getAttribute('aria-label'), 'Kernel · Default Policy · Ethereum')
+  assert.equal(await securityLink.getAttribute('aria-label'), 'Default Account · Default Policy · Ethereum')
   assert.equal(await securityLink.innerText(), '')
   const pending = page.locator('.wallet-pending.demo-glow')
   assert.equal(await pending.innerText(), '1 proposed transaction needs review')
@@ -164,12 +164,25 @@ try {
   await page.waitForURL(origin + '/terminal/security#account-implementation')
   const implementation = page.locator('#account-implementation')
   const implementationTabs = implementation.getByRole('group', { name: 'Choose implementation' })
-  const configuration = implementation.locator('.implementation-configuration')
+  const delegate = implementation.getByRole('button', { name: 'Delegate to this smart account implementation', exact: true })
+  const returnToDefault = implementation.getByRole('button', { name: 'Return to Default Account', exact: true })
   const network = implementation.getByRole('button', { name: 'Implementation network' })
   const networks = implementation.getByRole('group', { name: 'Networks', exact: true })
   const sponsorships = page.locator('#sponsorships')
   const policies = implementation.locator('#account-policy')
   const clickButton = name => page.getByRole('button', { name, exact: true }).click()
+  async function checkNoKeyControls() {
+    assert.equal(await implementation.getByText(/^(Account access|Permanently retired)$/i).count(), 0)
+    assert.equal(await implementation.getByRole('button', { name: /Retire original key|Cancel retirement|Remove delegation/ }).count(), 0)
+  }
+  async function changeImplementation(name, extensions = []) {
+    await implementationTabs.getByRole('button', { name, exact: true }).click()
+    for (const extension of extensions) {
+      await implementation.getByRole('checkbox', { name: extension, exact: true }).check()
+    }
+    await (name === 'Default Account' ? returnToDefault : delegate).click()
+    await policies.waitFor()
+  }
   async function switchAccount(name) {
     await clickButton('Switch account')
     await clickButton(name)
@@ -197,6 +210,14 @@ try {
     const text = await warning.innerText()
     assert.ok(text.includes(name) && text.includes('Ethereum'), text)
   }
+  await implementationTabs.getByRole('button', { name: 'Default Account', exact: true, pressed: true }).waitFor()
+  const proposals = implementation.getByRole('region', { name: 'Default account proposals' })
+  await proposals.waitFor()
+  await checkNoKeyControls()
+  assert.equal(await returnToDefault.count(), 0)
+  assert.equal(await delegate.count(), 0)
+  await changeImplementation('Kernel', ['Session keys', 'Passkeys'])
+  await checkNoKeyControls()
   await policies.getByRole('button', { name: 'Vault', exact: true }).click()
   assert.equal(await compatibility(policies).count(), 0)
   await policies.getByRole('button', { name: 'Assign to atlas.eth' }).click()
@@ -247,6 +268,7 @@ try {
   }
   await switchAccount('Meridian Predict')
   await implementation.locator('.key-heading').getByText(/Robinhood Chain/).waitFor()
+  await checkNoKeyControls()
   await policies.locator('.policy-target').filter({ hasText: 'Meridian Predict' }).waitFor()
   await policies.getByRole('button', { name: 'Default Policy', pressed: true }).waitFor()
   assert.equal(await network.count(), 0)
@@ -260,11 +282,6 @@ try {
   assert.equal(await policies.getByRole('button', { name: 'Sponsorships' }).count(), 0)
   await policies.getByRole('button', { name: 'Vault', exact: true }).click()
   assert.ok(await policies.getByRole('button', { name: 'Assign to atlas.eth' }).isDisabled())
-  async function changeImplementation(name) {
-    await implementationTabs.getByRole('button', { name, exact: true }).click()
-    await implementation.getByRole('button', { name: 'Save changes' }).click()
-    await policies.waitFor()
-  }
   await changeImplementation('Kernel')
   await assignPolicy('Vault')
   await selectNetwork('Ethereum')
@@ -299,7 +316,7 @@ try {
   assert.equal(await implementationTabs.locator('small').count(), 0)
   for (const name of ['Ambire', 'MetaMask DeleGator']) {
     await implementationTabs.getByRole('button', { name, exact: true }).click()
-    await configuration.getByText('Permanently retired', { exact: true }).waitFor()
+    await checkNoKeyControls()
     const builtIn = implementation.getByRole('region', { name: 'Built in' })
     assert.deepEqual(await builtIn.locator('summary').allTextContents(), [
       'Transaction batching', name === 'Ambire' ? 'Additional signing keys' : 'Scoped permissions', 'Contract signatures',
@@ -311,21 +328,23 @@ try {
       await builtIn.getByText('Scoped permissions').click()
     }
     assert.equal(await builtIn.getByRole('checkbox').count(), 0)
-    assert.equal(await configuration.getByRole('button', { name: 'Retire original key' }).count(), 0)
   }
-  await options.last().click()
+  await implementationTabs.getByRole('button', { name: 'Custom', exact: true }).click()
+  await checkNoKeyControls()
   const contract = implementation.getByLabel('Implementation address')
   await contract.fill('0x123')
-  const saveImplementation = implementation.getByRole('button', { name: 'Save changes' })
-  assert.ok(await saveImplementation.isDisabled())
+  assert.ok(await delegate.isDisabled())
   await contract.fill('0x' + 'a'.repeat(40))
-  assert.ok(await saveImplementation.isEnabled())
+  assert.ok(await delegate.isEnabled())
   await implementationTabs.getByRole('button', { name: 'Safe', exact: true }).click()
+  await checkNoKeyControls()
   await implementation.getByRole('checkbox', { name: 'Spending limits' }).check()
   await implementationTabs.getByRole('button', { name: 'Kernel', exact: true }).click()
   const passkeys = implementation.getByRole('checkbox', { name: 'Passkeys' })
   assert.ok(await passkeys.isChecked())
   await passkeys.uncheck()
+  const saveImplementation = implementation.getByRole('button', { name: 'Save changes', exact: true })
+  assert.equal(await delegate.count(), 0)
   await saveImplementation.click()
   await page.reload()
   await passkeys.waitFor()
@@ -686,26 +705,25 @@ try {
       await receive.getByRole('button', { name: 'Close' }).click()
       await accountPane.getByText(/^Account address/).waitFor()
       assert.equal(await accountPane.getByText(/^Account implementation/).count(), 0)
-      await implementation.getByText('Permanently retired').waitFor()
+      await checkNoKeyControls()
       assert.equal(await implementation.getByText('Can I switch to Ethereum Default?').count(), 0)
       await implementationTabs.getByRole('button', { name: 'Default Account', exact: true }).click()
-      const proposals = implementation.getByRole('region', { name: 'Default account proposals' })
-      assert.equal(await configuration.count(), 0)
+      await returnToDefault.waitFor()
       assert.equal(await proposals.locator('.account-proposal').count(), 3)
+      assert.deepEqual(await proposals.getByRole('heading').allTextContents(), [
+        'Externally-owned account', 'Frames', 'The Ethereum Account',
+      ])
       assert.deepEqual(await proposals.locator('.account-proposal > a').allTextContents(), [
-        'Externally-owned account', 'Frames (EIP-8141)', 'The Ethereum Account',
+        'Read EIP-7702', 'Read EIP-8141', 'Read proposal',
       ])
       assert.equal(await proposals.locator('.demo-glow > a').getAttribute('href'), '/ethereum-account')
       await proposals.getByRole('link', { name: 'lightclient’s Keystore draft' }).waitFor()
       await selectNetwork('Base')
-      await configuration.getByText('Active', { exact: true }).waitFor()
-      await configuration.getByRole('button', { name: 'Available today · EIP-7702' }).waitFor()
-      await clickButton('Retire original key')
-      assert.ok(await saveImplementation.isDisabled())
-      await implementation.getByRole('checkbox', { name: /I understand that retiring/ }).check()
-      assert.ok(await saveImplementation.isEnabled())
-      await clickButton('Cancel retirement')
-      await configuration.getByText('Active', { exact: true }).waitFor()
+      await checkNoKeyControls()
+      await changeImplementation('Default Account')
+      await proposals.waitFor()
+      assert.equal(await returnToDefault.count(), 0)
+      await changeImplementation('MetaMask DeleGator')
       await selectNetwork('Ethereum')
 
       const keys = page.getByRole('region', { name: 'Keys', exact: true })
@@ -769,6 +787,7 @@ try {
       assert.equal(await page.getByRole('heading', { name: /^(Account keys|Session Keys|Original key)$/i }).count(), 0)
       await switchAccount('Treasury Safe')
       await safe.getByText(safeAddress, { exact: false }).waitFor()
+      await checkNoKeyControls()
       await safe.locator('.policy-open').waitFor()
       assert.equal(await policies.locator('.policy-target').count(), 0)
       assert.equal(await network.count(), 0)

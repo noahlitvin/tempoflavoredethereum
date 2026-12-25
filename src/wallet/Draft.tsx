@@ -7,25 +7,13 @@ const sources = {
   permission: ['Kernel permissions', 'https://docs.zerodev.app/smart-account/features/permissions/overview'],
   safe: ['Safe owners', 'https://docs.safe.global/advanced/smart-account-concepts'],
   reimbursement: ['Circle Paymaster', 'https://developers.circle.com/paymaster'],
-  original: ['EIP-7702', 'https://eips.ethereum.org/EIPS/eip-7702'],
   policy: ['Private Policy Keystore', 'https://github.com/ethereum/ERCs/pull/2413'],
   research: ['Private account abstraction', 'https://ethresear.ch/t/private-account-abstraction/26517'],
   frames: ['EIP-8141', 'https://eips.ethereum.org/EIPS/eip-8141'],
-  delegation: ['EIP-7851', 'https://eips.ethereum.org/EIPS/eip-7851'],
   aggregation: ['EIP-8288', 'https://eips.ethereum.org/EIPS/eip-8288'],
 } as const
 
 const topics = {
-  currentDelegation: {
-    stage: 'Available today',
-    text: 'The original key can sign directly. On networks supporting EIP-7702 it can also delegate, replace or remove wallet code.',
-    links: ['original'],
-  },
-  delegation: {
-    stage: 'Hegotá',
-    text: 'Retirement permanently ends the original key’s direct authority on this chain. Your current wallet code must allow you to switch implementations or return to Default Account.',
-    links: ['delegation', 'frames'],
-  },
   paymaster: {
     stage: 'Available today',
     text: 'A bundler submits the operation to EntryPoint. A paymaster can cover the network fee in ETH and charge you in USDC where supported.',

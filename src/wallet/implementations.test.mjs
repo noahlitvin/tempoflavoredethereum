@@ -3,6 +3,11 @@ import test from 'node:test'
 import { initialImplementations, normalizeImplementation } from './implementations.ts'
 import { ownerOnlyImplementation, policyRequirements } from './policy-compatibility.ts'
 
+test('personal accounts start on Default Account on Ethereum and DeleGator on Base', () => {
+  assert.deepEqual(initialImplementations.personal, { name: 'Default', authority: 'original', extensions: [] })
+  assert.deepEqual(initialImplementations.base, { name: 'MetaMask DeleGator', authority: 'original', extensions: [] })
+})
+
 test('retiring direct authority persists across implementation changes on that chain only', () => {
   const original = initialImplementations.base
   const retired = normalizeImplementation('base', { ...original, authority: 'retired' }, original)
@@ -26,15 +31,15 @@ test('legacy states migrate once and deployed contracts have no original key', (
 })
 
 test('implementation-specific previews explain signer and price dependencies', () => {
-  for (const name of ['Default', 'MetaMask DeleGator']) {
-    const wallet = { ...initialImplementations.base, name }
+  for (const wallet of [initialImplementations.personal, initialImplementations.base]) {
     assert.equal(ownerOnlyImplementation(wallet), true)
     assert.deepEqual(policyRequirements(wallet, 'Default Policy'), [])
     assert.match(policyRequirements(wallet, 'Vault').join(' '), /single key/)
   }
-  const wallet = initialImplementations.personal
+  const wallet = { ...initialImplementations.personal, name: 'Kernel' }
   assert.equal(ownerOnlyImplementation(wallet), false)
   assert.match(policyRequirements(wallet, 'Escalating').join(' '), /USD price feed/)
   assert.match(policyRequirements(wallet, 'Vault').join(' '), /multisig/)
-  assert.match(policyRequirements({ ...wallet, authority: 'original' }, 'Vault').join(' '), /bypass/)
+  assert.match(policyRequirements(wallet, 'Vault').join(' '), /bypass/)
+  assert.doesNotMatch(policyRequirements({ ...wallet, authority: 'retired' }, 'Vault').join(' '), /bypass/)
 })

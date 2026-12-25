@@ -11,7 +11,7 @@
   padding: 8px 0;
   border: 0;
 }
-.implementation-open:hover, .implementation a:hover { color: var(--text) }
+.implementation-open:hover, .implementation a { color: var(--text) }
 .implementation-open > :first-child { width: 17px; height: 17px; flex: none }
 .implementation-account > img { width: 28px; height: 28px }
 .kernel-mark { filter: brightness(0) invert(1) }
@@ -22,9 +22,6 @@
 .implementation-body h2 { font-size: 18px; font-weight: 500 }
 .implementation-account { gap: 10px; font-size: 15px }
 .implementation-account small { margin-top: 2px }
-.implementation .wa-row { flex-wrap: wrap; min-height: 24px }
-.implementation .wa-row > span, .implementation a { color: var(--text) }
-.implementation .draft-info { margin-left: 4px }
 .implementation summary { cursor: pointer; font-weight: 500; font-size: 14px; list-style: none }
 .implementation summary::-webkit-details-marker { display: none }
 .implementation details[open] svg { transform: rotate(90deg) }
@@ -71,14 +68,7 @@
   gap: 18px 4cqi;
   align-items: start;
 }
-@container (min-width: 920px) {
-  .implementation-grid:has(.implementation-extensions) {
-    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
-  }
-}
-@container (max-width: 919px) {
-  .implementation-extensions { grid-column: 1/-1 }
-}
+.implementation-grid > :only-child { grid-column: 1 / -1 }
 @container (max-width: 660px) {
   .implementation-grid { grid-template-columns: minmax(0, 1fr) }
   .implementation-grid > :not(:first-child) { padding-top: 12px; border-top: 1px solid var(--border) }
@@ -174,12 +164,6 @@
   font-size: 13px;
 }
 .implementation-editor > .security-picker :is(img, svg) { width: 16px; height: 16px; flex: none }
-.implementation-configuration { display: grid; align-content: start; gap: 0 }
-.key-accounts .implementation-configuration { font-size: 13px }
-.key-accounts .implementation-configuration > div.wa-field { padding: 0; background: none; border: none; gap: 0 }
-.key-accounts .implementation-configuration .wa-row { min-height: 36px }
-.key-accounts .implementation-configuration .wa-row + .wa-row { border-top: 1px solid var(--border) }
-.implementation-configuration > p, .implementation-configuration > .authority-actions { margin-top: 6px }
 .default-account-proposals {
   grid-column: 1 / -1;
   display: grid;
@@ -187,12 +171,12 @@
 }
 @container (min-width: 720px) {
   .default-account-proposals { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .account-proposal { grid-row: span 6; grid-template-rows: subgrid }
 }
 .account-proposal {
   position: relative;
   display: grid;
-  grid-row: span 5;
-  grid-template-rows: subgrid;
+  gap: 12px;
   padding: 16px;
   border-radius: 12px;
   font-size: 13px;
@@ -201,30 +185,48 @@
   text-wrap: pretty;
 }
 .account-proposal:not(.demo-glow) { background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff0d }
-.account-proposal > a {
-  text-decoration: none;
+.account-proposal > h3 {
   display: flex;
   align-items: center;
   min-height: 22px;
   gap: 9px;
   font-size: 15px;
   font-weight: 520;
-  margin-bottom: 3px;
+  margin: 0 0 3px;
 }
-.account-proposal > a svg:last-child { margin-left: auto; color: var(--muted) }
-.account-proposal:hover > a svg:last-child { color: var(--text) }
-.account-proposal > a::after { content: ''; position: absolute; inset: 0 }
+.account-proposal > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 3px;
+  border-radius: 8px;
+  background: #ffffff10;
+  border: 1px solid #ffffff0d;
+  text-decoration: none;
+  font-weight: 500;
+  transition: background 140ms;
+}
+.account-proposal > a:hover { background: #ffffff1c }
 .account-proposal span { color: #c2c2c8 }
-.account-proposal span a { position: relative; text-decoration: underline; text-underline-offset: 3px }
+.account-proposal span a { text-decoration: underline; text-underline-offset: 3px }
 .account-proposal.demo-glow span { color: #dbdbe7 }
 .account-proposal b { display: block; color: var(--text); font-weight: 500; margin-bottom: 1px }
-.account-proposal:hover { outline: 1px solid #ffffff30; outline-offset: -1px }
+.proposal-implementation { border-top: 1px solid #ffffff1c; padding-top: 12px }
+.proposal-implementation b { display: flex; align-items: center; gap: 6px; margin-bottom: 4px }
+.proposal-implementation svg { flex: none }
 .implementation-save { flex: 1 1 250px; font-size: 13px }
 .implementation-buttons { display: flex; gap: 8px; align-items: center }
 /* Keep the save actions clear of the fixed Design Preview button. */
 @container (min-width: 640px) {
   .implementation-grid + .implementation-apply .implementation-buttons { order: -1 }
-  .implementation-grid + .implementation-apply :is(.authority-confirm, .policy-compatibility) { order: -2 }
+  .implementation-grid + .implementation-apply .policy-compatibility { order: -2 }
+}
+@container (max-width: 430px) {
+  .implementation-buttons { flex-direction: column-reverse; align-items: stretch; width: 100% }
+  .implementation-buttons .implementation-cancel { align-self: start; min-width: 100px }
+  .implementation-buttons button { text-wrap: balance }
 }
 .implementation-body .implementation-buttons { margin-top: 14px }
 .implementation-apply .implementation-buttons .implementation-cancel {

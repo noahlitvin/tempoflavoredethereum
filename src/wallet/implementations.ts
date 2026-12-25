@@ -30,7 +30,7 @@ export function targetChain(target: Target) {
 }
 
 export const initialImplementations: Record<Target, Implementation> = {
-  personal: { name: 'Kernel', authority: 'retired', extensions: ['Session keys', 'Passkeys'] },
+  personal: { name: 'Default', authority: 'original', extensions: [] },
   base: { name: 'MetaMask DeleGator', authority: 'original', extensions: [] },
   treasury: { name: 'Safe', authority: 'contract', extensions: [] },
   meridian: { name: 'Kernel', authority: 'contract', extensions: [] },
