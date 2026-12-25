@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ArrowLeftRight, ChevronRight, CodeXml, KeyRound, Layers, LockKeyhole, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useActiveTab } from '../DetailTabs'
 import { useSlidingHighlight } from '../useSlidingHighlight'
 import { openDialog } from '../openDialog'
@@ -11,6 +11,7 @@ import { canKeepPolicy, policyRequirements, supportsPolicies } from './policy-co
 import PolicyCompatibility from './PolicyCompatibility'
 import { choices, implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import ImplementationNetwork from './ImplementationNetwork'
+import ExtensionOptions, { extensionDefaults } from './ExtensionOptions'
 import './implementation.css'
 
 const icons = {
@@ -74,7 +75,7 @@ const extensionOptions = {
   ],
   Safe: [
     ['Spending limits', 'An allowance module lets a delegate spend a set amount of a token. The allowance can reset periodically.'],
-    ['Recurring payments', 'A scheduling module authorizes repeat payments. A service or another account must trigger each payment.'],
+    ['Recurring payments', 'A scheduling module authorizes regular payments to one recipient.'],
     ['Social recovery', 'A recovery module lets guardians replace owners after a waiting period.'],
   ],
 } as const
@@ -117,7 +118,7 @@ const accountProposals = [
       ['Session keys', 'Issue Tempo-style keys with an expiry, allowed calls and per-token limits.'],
     ],
     changeable: false,
-    implementation: '(Custom accounts can be deployed as standard smart contracts.)',
+    implementation: 'Custom accounts can still be deployed as standard smart contracts.',
   },
 ] as const
 
@@ -188,11 +189,14 @@ function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
   )
 }
 
-function Editor({ demo, target, close, children }: {
-  demo: Demo; target: Target; close?: () => void; children?: ReactNode
+function Editor({ demo, target, startOnDefault, close, children }: {
+  demo: Demo; target: Target; startOnDefault?: boolean; close?: () => void; children?: ReactNode
 }) {
   const saved = demo.implementations[target]
-  const [draft, update] = useState(saved)
+  const [edit, update] = useState<Implementation>()
+  const comparing = !edit && startOnDefault && saved.name !== 'Default'
+  const draft: Implementation = edit ?? (comparing ? { name: 'Default', authority: saved.authority, extensions: [] } : saved)
+  const options = useRef<HTMLElement>(null)
   const { name, extensions, address = '' } = draft
   const personal = targetAccount(target) === 'personal'
   const available = name === 'Kernel' || name === 'Safe' ? extensionOptions[name] : []
@@ -205,8 +209,8 @@ function Editor({ demo, target, close, children }: {
     ? 'Return to Default Account' : 'Delegate to this smart account implementation'
   const compactLabel = name === 'Default' ? 'Return to Default'
     : 'Delegate to ' + (name === 'Custom' ? 'contract' : name === 'MetaMask DeleGator' ? 'DeleGator' : name)
-  const changed = switching ||
-    extensions.length !== saved.extensions.length || extensions.some(item => !saved.extensions.includes(item))
+  const changed = switching || extensions.length !== saved.extensions.length || extensions.some(item =>
+    !saved.extensions.includes(item) || JSON.stringify(saved.settings?.[item]) !== JSON.stringify(draft.settings?.[item]))
 
   function choose(item: Implementation['name']) {
     if (item === name) return
@@ -224,22 +228,32 @@ function Editor({ demo, target, close, children }: {
 
   const capabilities = <BuiltInFeatures key={name} wallet={draft} />
   const extensionsPanel = available.length > 0 && (
-    <section className="implementation-extensions" aria-label="Extensions">
+    <section ref={options} className="implementation-extensions" aria-label="Extensions">
       <div className="policy-label">
         <h3>Extensions</h3>
         {extensions.length > 0 && <small>{extensions.length} enabled</small>}
       </div>
-      {available.map(([item, detail]) => <div key={item} className="implementation-extension">
-        <details>
-          <summary>{item}<ChevronRight size={14} aria-hidden="true" /></summary>
-          <p>{detail}</p>
-        </details>
-        <label>
-          <input type="checkbox" aria-label={item} checked={extensions.includes(item)} onChange={e => update({
-            ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
-          })} />
-        </label>
-      </div>)}
+      {available.map(([item, detail]) => {
+        const enabled = extensions.includes(item)
+        const values = draft.settings?.[item] ?? extensionDefaults[item]
+        return <div key={name + item} className="implementation-extension">
+          <details>
+            <summary>{item}<ChevronRight size={14} aria-hidden="true" /></summary>
+            <p>{detail}</p>
+            {enabled && <ExtensionOptions item={item} values={values} demo={demo} target={target} ready={!changed}
+              change={(field, value) => update({ ...draft, settings: {
+                ...draft.settings, [item]: { ...values, [field]: value },
+              } })} />}
+          </details>
+          <label>
+            <input type="checkbox" aria-label={item} checked={enabled} onChange={e => {
+              const details = e.currentTarget.closest('.implementation-extension')!.querySelector('details')!
+              details.open = e.target.checked
+              update({ ...draft, extensions: enabled ? extensions.filter(x => x !== item) : [...extensions, item] })
+            }} />
+          </label>
+        </div>
+      })}
     </section>
   )
 
@@ -251,13 +265,20 @@ function Editor({ demo, target, close, children }: {
           <p className="implementation-warning">This DeleGator requires the original key, which is retired on this network.</p>}
         {blocked ? <p role="alert">Assign Default Policy in {implementationName(saved.name)} before switching to {implementationName(name)}.</p> : <>
           {requirements.length > 0 && <p>{requirements.join(' ')}</p>}
-          <p>Saving clears pending approvals on {targetChain(target)}.</p>
+          <p>{comparing && implementationName(saved.name) + ' is active. '}Saving clears pending approvals on {targetChain(target)}.</p>
         </>}
       </div>
       <div className="implementation-buttons">
-        <button className="implementation-cancel" onClick={() => update(saved)}>Cancel</button>
+        {!comparing && <button className="implementation-cancel" onClick={() => update(saved)}>Cancel</button>}
         <button className="wa-submit" disabled={!valid || blocked} onClick={() => {
+          const invalid = options.current?.querySelector<HTMLInputElement>('input:invalid, select:invalid')
+          if (invalid) {
+            invalid.closest('details')!.open = true
+            invalid.reportValidity()
+            return
+          }
           demo.setImplementation(target, draft)
+          update(draft)
           close?.()
         }}>
           {switching ? <>
@@ -291,6 +312,10 @@ function Editor({ demo, target, close, children }: {
 
 export function ImplementationSection({ demo, children }: { demo: Demo; children: ReactNode }) {
   const target = demo.implementationTarget
+  const { hash, search } = useLocation()
+  // A plain visit opens the comparison. Deep links and network changes inspect the saved account.
+  const [landing, setLanding] = useState(!hash && !search && demo.accountId === 'personal' ? target : null)
+  if (landing && landing !== target) setLanding(null)
   return (
     <section id="account-implementation" className="key-section" tabIndex={-1} aria-labelledby="implementation-heading">
       <div className="key-heading">
@@ -299,7 +324,7 @@ export function ImplementationSection({ demo, children }: { demo: Demo; children
           ? <ImplementationNetwork value={targetChain(target)} select={demo.selectImplementationNetwork} />
           : <small>{implementationName(demo.implementations[target].name)} · {targetChain(target)}</small>}
       </div>
-      <Editor key={target} demo={demo} target={target}>{children}</Editor>
+      <Editor key={target} demo={demo} target={target} startOnDefault={landing === target}>{children}</Editor>
     </section>
   )
 }

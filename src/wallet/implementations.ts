@@ -7,6 +7,7 @@ export type Implementation = {
   authority: 'original' | 'retired' | 'contract'
   address?: string
   extensions: string[]
+  settings?: Record<string, Record<string, string>>
 }
 
 // Keep legacy session keys for Ethereum and Base. A personal deployment on
@@ -38,7 +39,7 @@ export const initialImplementations: Record<Target, Implementation> = {
 
 export function normalizeImplementation(target: Target, value: Implementation, previous?: Implementation): Implementation {
   if (target === 'treasury' || target === 'meridian') {
-    return { ...initialImplementations[target], extensions: value.extensions }
+    return { ...initialImplementations[target], extensions: value.extensions, settings: value.settings }
   }
   if (previous?.authority === 'retired') return { ...value, authority: 'retired' }
   if (value.authority === 'original' || value.authority === 'retired') return value
@@ -49,4 +50,9 @@ export function normalizeImplementation(target: Target, value: Implementation, p
 
 export function implementationName(name: Implementation['name']) {
   return name === 'Default' ? 'Default Account' : name
+}
+
+export function proposalsOnly(wallet: Implementation) {
+  return wallet.name === 'Kernel' && wallet.extensions.includes('Session keys') &&
+    wallet.settings?.['Session keys']?.access === 'propose'
 }

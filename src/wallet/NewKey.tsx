@@ -13,9 +13,11 @@ const choices = [
   { name: 'Session key', Icon: Bot, detail: 'Let an app propose or spend within limits.' },
 ] as const
 
-function KeyPicker({ demo, connect, close }: { demo: Demo; connect?: () => void; close: () => void }) {
+function KeyPicker({ demo, connect, close, initialType }: {
+  demo: Demo; connect?: () => void; close: () => void; initialType?: Signer['type']
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [type, setType] = useState<Signer['type']>()
+  const [type, setType] = useState(initialType)
   const [name, setName] = useState('')
   const trimmed = name.trim()
   const duplicate = [...demo.access.signers.keys()].some(existing => existing.toLowerCase() === trimmed.toLowerCase())
@@ -73,11 +75,12 @@ export default function NewKey({ demo, onOpen }: { demo: Demo; onOpen: () => voi
   const [picker, setPicker] = useState(false)
   const [params, setParams] = useSearchParams()
   const connecting = params.has('connect')
+  const passkey = params.get('connect') === 'passkey'
   const available = agents.filter(agent => !demo.access.active.has(agent.name))
 
   function setConnecting(open: boolean) {
     setPicker(false)
-    if (open === connecting) return
+    if (open === connecting && !passkey) return
     const next = new URLSearchParams(params)
     if (open) next.set('connect', '1')
     else next.delete('connect')
@@ -88,9 +91,9 @@ export default function NewKey({ demo, onOpen }: { demo: Demo; onOpen: () => voi
     <button className="new-key" aria-haspopup="dialog" onClick={() => { onOpen(); setPicker(true) }}>
       <Plus size={14} />New key
     </button>
-    {connecting && available.length > 0
+    {connecting && !passkey && available.length > 0
       ? <ConnectApp available={available} cancel={() => setConnecting(false)} />
-      : (picker || connecting) && <KeyPicker demo={demo} close={() => setConnecting(false)}
+      : (picker || connecting) && <KeyPicker demo={demo} initialType={passkey ? 'Passkey' : undefined} close={() => setConnecting(false)}
           connect={available.length ? () => setConnecting(true) : undefined} />}
   </>
 }

@@ -6,7 +6,7 @@ import { builtInSigners, ownerSigner, appKey, type Signer, durationDays, sampleA
 import type { Demo } from './AccountMark'
 import { accountName, proposalPath } from './wallet-data'
 import NewKey from './NewKey'
-import { targetAccount, targetChain, type Implementation, type Target } from './implementations'
+import { proposalsOnly, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import { formatThreshold, personalPresets, policyDescriptions, policyName } from './address-policies'
 import AgentServices from './AgentServices'
 import { Selector } from './WalletChart'
@@ -211,7 +211,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
   const navigate = useNavigate()
   const sample = name === sampleApp
   const { limit, time } = connection
-  const session = connection.mode === 'session'
+  const session = connection.mode === 'session' && !proposalsOnly(demo.implementations.personal)
   const note = session && sessionNote(demo.implementations.personal)
   const [expanded, expand] = useState(!sample)
   const key = appKey(name, time)

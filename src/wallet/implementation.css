@@ -85,10 +85,56 @@
 .implementation summary svg { color: var(--muted) }
 .implementation summary:hover svg { color: var(--text) }
 .implementation details p { font-size: 13px; margin: 0 0 10px }
-.implementation-extension { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 12px }
-.implementation-extension summary { justify-content: start; gap: 6px }
-.implementation-extension label { display: flex; padding: 10px; margin-right: -10px; cursor: pointer }
-.implementation-extension input { margin: 0; cursor: pointer; accent-color: var(--text); width: 16px; height: 16px }
+.implementation-extensions { min-width: 0 }
+.implementation-extension { position: relative }
+.implementation-extension summary { justify-content: start; gap: 6px; margin-right: 36px }
+.implementation-extension > label { display: flex; position: absolute; top: 0; right: -10px; padding: 10px; cursor: pointer }
+.implementation-extension input[type=checkbox] { margin: 0; cursor: pointer; accent-color: var(--text); width: 16px; height: 16px }
+.extension-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.extension-fields label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; align-content: end }
+.extension-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 9px;
+  color: var(--text);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.extension-fields select { cursor: pointer; text-overflow: ellipsis }
+.extension-wide { grid-column: 1 / -1; min-width: 0 }
+.implementation .extension-fields p { margin: 0; font-size: 12px; overflow-wrap: anywhere }
+.extension-fields strong { font-weight: 500 }
+.extension-key-list { display: grid; gap: 10px }
+.extension-key-list span { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere }
+.extension-guardians { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 6px }
+.extension-key-list button, .extension-guardians button {
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-hover);
+  padding: 9px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.extension-guardians button { padding: 6px 9px; font-size: 12px }
+@media (pointer: coarse) {
+  .extension-fields input { font-size: 16px }
+}
 .permission-example {
   display: grid;
   gap: 4px;
@@ -261,7 +307,7 @@
 .implementation-buttons { display: flex; gap: 8px; align-items: center }
 .implementation-action-short { display: none }
 @media (max-width: 760px) {
-  body:has(.implementation-editor .implementation-buttons) .design-preview { visibility: hidden }
+  body:has(.implementation-editor .implementation-cancel) .design-preview { visibility: hidden }
 }
 /* Keep the save actions clear of the fixed Design Preview button. */
 @container (min-width: 640px) {
@@ -308,6 +354,7 @@
     padding-inline: 12px;
     text-wrap: balance;
   }
+  .implementation-buttons button:only-child { grid-column: 1 / -1 }
   .implementation-action-full { display: none }
   .implementation-action-short { display: inline }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialImplementations, normalizeImplementation } from './implementations.ts'
+import { initialImplementations, normalizeImplementation, proposalsOnly } from './implementations.ts'
 import { canKeepPolicy, ownerOnlyImplementation, policyRequirements, supportsPolicies } from './policy-compatibility.ts'
 
 test('only compatible implementations expose policy controls or accept non-default assignments', () => {
@@ -17,6 +17,24 @@ test('only compatible implementations expose policy controls or accept non-defau
 test('personal accounts start on Default Account on Ethereum and DeleGator on Base', () => {
   assert.deepEqual(initialImplementations.personal, { name: 'Default', authority: 'original', extensions: [] })
   assert.deepEqual(initialImplementations.base, { name: 'MetaMask DeleGator', authority: 'original', extensions: [] })
+})
+
+test('session restrictions apply to enabled Kernel session keys only', () => {
+  const wallet = { ...initialImplementations.meridian, extensions: ['Session keys'], settings: { 'Session keys': { access: 'propose' } } }
+  assert.equal(proposalsOnly(wallet), true)
+  assert.equal(proposalsOnly({ ...wallet, extensions: [] }), false)
+  assert.equal(proposalsOnly({ ...wallet, name: 'Safe' }), false)
+  assert.equal(proposalsOnly({ ...wallet, settings: undefined }), false)
+})
+
+test('fixed accounts retain extension settings without changing implementation', () => {
+  const settings = { 'Social recovery': { delay: '7' } }
+  const edit = { ...initialImplementations.personal, extensions: ['Social recovery'], settings }
+  for (const id of ['treasury', 'meridian']) {
+    const saved = normalizeImplementation(id, edit)
+    assert.equal(saved.name, initialImplementations[id].name)
+    assert.deepEqual(saved.settings, settings)
+  }
 })
 
 test('retiring direct authority persists across implementation changes on that chain only', () => {

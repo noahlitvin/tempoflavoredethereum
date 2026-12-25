@@ -2,7 +2,7 @@ import { sameProposal, type ProtocolProposal } from './protocol-proposals'
 import { useEffect, useState } from 'react'
 import { policyName, policyTarget, restorePolicies, requiresTwo, type Assignment, type Assignments } from './address-policies'
 import { canKeepPolicy, supportsPolicies } from './policy-compatibility'
-import { initialImplementations, normalizeImplementation, personalTarget, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
+import { initialImplementations, normalizeImplementation, personalTarget, proposalsOnly, targetChain, type PersonalTarget, type Implementation, type Target } from './implementations'
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
@@ -317,6 +317,8 @@ export function useDemoWallet() {
   function sessionError(app: string) {
     const grant = connected(app)
     if (simulation || grant?.mode !== 'session') return 'Requires an active session key.'
+    if (proposalsOnly(session.implementations.personal))
+      return 'This account only allows apps to propose transactions for review.'
     const tx = appRequest(app, grant.time)
     if (overDailyLimit(spentToday(app), tx.amount, payerFor(tx)?.cost ?? 0, grant.limit)) return 'This payment including network fees would exceed the app’s daily limit.'
     if (needsTwo(tx)) return 'This amount requires two signers. Propose the transaction for review.'

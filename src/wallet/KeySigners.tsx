@@ -13,7 +13,7 @@ import AccountMark, { shortAccount, type Demo } from './AccountMark'
 
 type Edit = 'rules' | 'guardians'
 
-function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () => void }) {
+export function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(ref.current), [])
   const [guardians, setGuardians] = useState(demo.guardians)
@@ -51,7 +51,7 @@ function EditPolicy({ demo, mode, close }: { demo: Demo; mode: Edit; close: () =
           </>
         ) : (
           <>
-            <small>Two guardians can help replace a lost signer. A public recovery can reveal which account they protect.</small>
+            <small>Two guardians can help replace a lost signer. Changes apply to all accounts using this group.</small>
             {guardians.map((name, index) => (
               <label className="wa-field" key={index}>
                 Guardian {index + 1}
