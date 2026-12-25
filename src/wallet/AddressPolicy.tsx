@@ -57,7 +57,7 @@ export function PolicyId({ raw, setRaw, preset, target, implementation }: {
     </label>
     {raw && !valid && <div role="alert" className="wa-error">Use 0x followed by exactly 64 hexadecimal digits.</div>}
     <PolicyCompatibility id={title + '-warning'} implementation={implementation} target={target} />
-    <p id={title + '-hint'}>Never enter a private key. Only the ID format is checked. The {preset} rules stay in effect.</p>
+    <p id={title + '-hint'}>Never enter a private key. This 32-byte ID is a Terminal reference. The {preset} rules stay in effect.</p>
   </>
 }
 

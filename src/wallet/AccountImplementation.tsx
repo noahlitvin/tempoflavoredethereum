@@ -46,24 +46,38 @@ const signatures = ['Contract signatures', 'Apps that support ERC-1271 can ask y
 const features = {
   Kernel: [
     batching, signatures,
-    ['Modular validation', 'A root validator controls the account. Additional validators can authorize specific actions.'],
+    ['Modular validation', 'A root validator checks owner signatures. Other validators can authorize specific actions. A weighted multisig validator can require two or more signers.'],
   ],
   Safe: [
-    ['Multiple owners', 'Each owner can propose and approve transactions.'],
-    ['Approval threshold', 'Choose how many owners must approve. Enabled modules can have their own execution rules.'],
-    ['Guard support', 'A guard can check transactions before and after execution. Module transactions need a separate module guard.'],
+    ['Multiple owners', 'The current owners can add or remove signers if enough of them approve.'],
+    ['Approval threshold', 'Choose how many owners must approve a standard Safe transaction. Enabled modules can execute under separate rules.'],
+    ['Guard support', 'A guard can check transactions before and after execution. Safe 1.5 and later also support a separate guard for module transactions.'],
   ],
   Ambire: [
     batching,
-    ['Additional signing keys', 'An ordinary additional signer has full access. Limiting that access requires a compatible validator.'],
+    ['Additional signing keys', 'Separate keys can each act alone. To require both signatures, authorize the pair as a single signing group.'],
+    ['External validators', 'A configured validator can check special permissions, such as recovery with a signed email and a second key.'],
     signatures,
   ],
   'MetaMask DeleGator': [
-    batching,
-    ['Scoped permissions', 'Sign a grant offchain. The delegation manager checks its limits when the app acts. You can disable a grant onchain.'],
-    signatures,
+    ['Owner signature', 'This stateless DeleGator uses the original Ethereum key. It has no passkey or multisig owner setting.'],
+    ['Scoped permissions', 'Sign a grant offchain. The delegation manager checks the token limit and expiry when the app uses it. You can disable the grant onchain.'],
+    batching, signatures,
   ],
 }
+
+const extensionOptions = {
+  Kernel: [
+    ['Session keys', 'Give a key permission to call specific functions within limits you set.'],
+    ['Passkeys', 'Use a WebAuthn validator to approve actions with a passkey.'],
+    ['Social recovery', 'Guardians can replace a lost signer through a recovery action compatible with your validator.'],
+  ],
+  Safe: [
+    ['Spending limits', 'An allowance module lets a delegate spend a set amount of a token. The allowance can reset periodically.'],
+    ['Recurring payments', 'A scheduling module authorizes repeat payments. A service or another account must trigger each payment.'],
+    ['Social recovery', 'A recovery module lets guardians replace owners after a waiting period.'],
+  ],
+} as const
 
 const accountProposals = [
   {
@@ -74,7 +88,7 @@ const accountProposals = [
     features: [
       ['By default', 'One signer. No built-in smart account features.'],
       ['Original key', 'The key is tied to the address and can always sign directly.'],
-      ['Delegation', <>A <code>set code</code> transaction lets you delegate to a smart account implementation.</>],
+      ['Delegation', 'A set code transaction lets you delegate to a smart account implementation.'],
     ],
     changeable: true,
     implementation: 'The original key can replace or clear the delegation.',
@@ -108,25 +122,44 @@ const accountProposals = [
 ] as const
 
 function DefaultAccountComparison() {
+  const track = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const last = accountProposals.length - 1
+
+  function select(index: number) {
+    const el = track.current!
+    el.scrollTo({ left: (el.scrollWidth - el.clientWidth) * index / last })
+  }
+
   return (
     <section className="default-account-proposals" aria-label="Default account proposals">
-      {accountProposals.map(proposal => (
-        <div key={proposal.href} className={'account-proposal' + (proposal.href === '/ethereum-account' ? ' demo-glow' : '')}>
-          <h3>{proposal.icon}{proposal.title}</h3>
-          {proposal.features.map(([title, description]) => (
-            <span key={title}><b>{title}</b>{description}</span>
-          ))}
-          <span className="proposal-implementation">
-            <b>{proposal.changeable ? <ArrowLeftRight size={14} /> : <LockKeyhole size={14} />}
-              {proposal.changeable ? 'Can change implementation' : 'Can’t change implementation'}
-            </b>
-            {proposal.implementation}
-          </span>
-          <a href={proposal.href} target="_blank" rel="noopener noreferrer">
-            {proposal.link}<ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        </div>
-      ))}
+      <div className="proposal-track" ref={track} onScroll={({ currentTarget: el }) => {
+        const range = el.scrollWidth - el.clientWidth
+        if (range > 0) setActive(Math.max(0, Math.min(last, Math.round(last * el.scrollLeft / range))))
+      }}>
+        {accountProposals.map(proposal => (
+          <div key={proposal.href} className={'account-proposal' + (proposal.href === '/ethereum-account' ? ' demo-glow' : '')}>
+            <h3>{proposal.icon}{proposal.title}</h3>
+            {proposal.features.map(([title, description]) => (
+              <span key={title}><b>{title}</b>{description}</span>
+            ))}
+            <span className="proposal-implementation">
+              <b>{proposal.changeable ? <ArrowLeftRight size={14} /> : <LockKeyhole size={14} />}
+                {proposal.changeable ? 'Can change implementation' : 'Can’t change implementation'}
+              </b>
+              {proposal.implementation}
+            </span>
+            <a href={proposal.href} target="_blank" rel="noopener noreferrer">
+              {proposal.link}<ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          </div>
+        ))}
+      </div>
+      <div className="proposal-dots" role="group" aria-label="Choose an account model">
+        {accountProposals.map(({ title }, index) => (
+          <button key={title} type="button" aria-label={title} aria-pressed={active === index} onClick={() => select(index)} />
+        ))}
+      </div>
     </section>
   )
 }
@@ -134,12 +167,11 @@ function DefaultAccountComparison() {
 function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
   const { name } = wallet
   if (name === 'Default') return <DefaultAccountComparison />
-  const rules = name === 'Custom' ? [] : features[name]
+  if (name === 'Custom') return <p className="implementation-warning">Unverified contract. Check its permissions before giving it control of your account.</p>
   return (
     <section className="implementation-features" aria-label="Built in">
       <div className="policy-label"><h3>Built in</h3></div>
-      {name === 'Custom' && <p>Unverified. This contract can control your account.</p>}
-      {rules.map(([label, detail]) => (
+      {features[name].map(([label, detail]) => (
         <details key={label}>
           <summary>{label}<ChevronRight size={14} aria-hidden="true" /></summary>
           {label === 'Scoped permissions' && <div className="permission-example">
@@ -149,9 +181,9 @@ function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
           <p>{detail}</p>
         </details>
       ))}
-      {!['Kernel', 'Safe'].includes(name) && <div className="policy-label">
-        <h3>Extensions</h3><small>{name === 'Custom' ? 'Unknown' : 'None configured'}</small>
-      </div>}
+      {name === 'Safe' && wallet.authority !== 'contract' && <p className="implementation-warning">
+        Safe delegation is experimental. Use a compatible deployment. Never delegate to the standard Safe singleton.
+      </p>}
     </section>
   )
 }
@@ -163,8 +195,7 @@ function Editor({ demo, target, close, children }: {
   const [draft, update] = useState(saved)
   const { name, extensions, address = '' } = draft
   const personal = targetAccount(target) === 'personal'
-  const available = name === 'Kernel' ? ['Session keys', 'Passkeys', 'Social recovery']
-    : name === 'Safe' ? ['Spending limits', 'Recurring payments', 'Social recovery'] : []
+  const available = name === 'Kernel' || name === 'Safe' ? extensionOptions[name] : []
   const { preset } = demo.assignments[target]
   const blocked = ownerOnlyImplementation(draft) && preset !== 'Default Policy'
   const requirements = policyRequirements(draft, preset)
@@ -172,6 +203,8 @@ function Editor({ demo, target, close, children }: {
   const switching = saved.name !== name || saved.address !== draft.address
   const actionLabel = !switching ? 'Save changes' : name === 'Default'
     ? 'Return to Default Account' : 'Delegate to this smart account implementation'
+  const compactLabel = name === 'Default' ? 'Return to Default'
+    : 'Delegate to ' + (name === 'Custom' ? 'contract' : name === 'MetaMask DeleGator' ? 'DeleGator' : name)
   const changed = switching ||
     extensions.length !== saved.extensions.length || extensions.some(item => !saved.extensions.includes(item))
 
@@ -196,11 +229,17 @@ function Editor({ demo, target, close, children }: {
         <h3>Extensions</h3>
         {extensions.length > 0 && <small>{extensions.length} enabled</small>}
       </div>
-      {available.map(item => <label key={item}>{item}
-        <input type="checkbox" checked={extensions.includes(item)} onChange={e => update({
-          ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
-        })} />
-      </label>)}
+      {available.map(([item, detail]) => <div key={item} className="implementation-extension">
+        <details>
+          <summary>{item}<ChevronRight size={14} aria-hidden="true" /></summary>
+          <p>{detail}</p>
+        </details>
+        <label>
+          <input type="checkbox" aria-label={item} checked={extensions.includes(item)} onChange={e => update({
+            ...draft, extensions: e.target.checked ? [...extensions, item] : extensions.filter(x => x !== item),
+          })} />
+        </label>
+      </div>)}
     </section>
   )
 
@@ -220,7 +259,12 @@ function Editor({ demo, target, close, children }: {
         <button className="wa-submit" disabled={!valid || blocked} onClick={() => {
           demo.setImplementation(target, draft)
           close?.()
-        }}>{actionLabel}</button>
+        }}>
+          {switching ? <>
+            <span className="implementation-action-full">{actionLabel}</span>
+            <span className="implementation-action-short">{compactLabel}</span>
+          </> : actionLabel}
+        </button>
       </div>
     </div>
   ) : close && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>

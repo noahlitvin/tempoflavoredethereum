@@ -38,8 +38,21 @@ test('implementation-specific previews explain signer and price dependencies', (
   }
   const wallet = { ...initialImplementations.personal, name: 'Kernel' }
   assert.equal(ownerOnlyImplementation(wallet), false)
+  assert.match(policyRequirements(wallet, 'Default Policy').join(' '), /root validator/)
+  assert.match(policyRequirements(wallet, 'Escalating').join(' '), /custom policy/)
   assert.match(policyRequirements(wallet, 'Escalating').join(' '), /USD price feed/)
   assert.match(policyRequirements(wallet, 'Vault').join(' '), /multisig/)
+  assert.match(policyRequirements({ ...wallet, extensions: ['Session keys'] }, 'Vault').join(' '), /matching restrictions/)
   assert.match(policyRequirements(wallet, 'Vault').join(' '), /bypass/)
   assert.doesNotMatch(policyRequirements({ ...wallet, authority: 'retired' }, 'Vault').join(' '), /bypass/)
+})
+
+test('policy descriptions reflect the selected implementation', () => {
+  const safe = initialImplementations.treasury
+  assert.match(policyRequirements(safe, 'Vault').join(' '), /modules/)
+  assert.match(policyRequirements(safe, 'Escalating').join(' '), /custom module/)
+  const ambire = { ...initialImplementations.personal, name: 'Ambire' }
+  assert.match(policyRequirements(ambire, 'Vault').join(' '), /combined signer/)
+  assert.match(policyRequirements(ambire, 'Escalating').join(' '), /custom validator/)
+  assert.match(policyRequirements({ ...ambire, name: 'Custom' }, 'Default Policy').join(' '), /Verify/)
 })

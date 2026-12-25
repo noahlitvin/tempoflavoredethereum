@@ -310,7 +310,7 @@ function Keys({ demo }: { demo: Demo }) {
     <section className="key-section" aria-labelledby="keys-heading">
       <div className="key-heading"><h2 id="keys-heading">Keys</h2></div>
       <div className="portfolio-panel access-row">
-        Two of three Safe owners must approve each transfer.
+        Two of three owners must approve standard Safe transactions.
         <Link className="access-stage" to="/terminal/security#treasury-policy">View owners <ArrowRight size={14} /></Link>
       </div>
     </section>

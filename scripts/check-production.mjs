@@ -35,7 +35,7 @@ try {
   const walletStyle = '**/assets/WalletApp-*.css'
   let attempts = 0
   await restored.route(walletStyle, route => ++attempts === 1 ? route.abort() : route.continue())
-  await restored.goto(origin + '/terminal/security', { waitUntil: 'commit' })
+  await restored.goto(origin + '/terminal/security#account-implementation', { waitUntil: 'commit' })
   await restored.locator('#account-implementation').waitFor()
   assert.equal(attempts, 2)
   await restored.unroute(walletStyle)
@@ -47,7 +47,25 @@ try {
   assert.equal(attempts, 2)
   await restored.unroute(walletStyle)
   await retry.click()
-  await restored.locator('#account-implementation').waitFor()
+  const mobilePanel = restored.locator('#account-implementation.wallet-target')
+  await mobilePanel.waitFor()
+  await mobilePanel.evaluate(async panel => {
+    await Promise.all(panel.getAnimations().map(animation => animation.finished))
+  })
+  await restored.waitForFunction(() => {
+    const el = document.querySelector('#account-implementation')
+    return getComputedStyle(el, '::after').outlineColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(el).outlineStyle === 'none'
+  }, null, { timeout: 1200 })
+  const models = mobilePanel.getByRole('group', { name: 'Choose an account model' })
+  await models.getByRole('button', { name: 'Frames' }).click()
+  await models.getByRole('button', { name: 'Frames', pressed: true }).waitFor()
+  await mobilePanel.getByRole('button', { name: 'Kernel', exact: true }).click()
+  const cancel = mobilePanel.getByRole('button', { name: 'Cancel', exact: true })
+  const primary = mobilePanel.getByRole('button', { name: 'Delegate to Kernel' })
+  const [left, right] = await Promise.all([cancel.boundingBox(), primary.boundingBox()])
+  assert.ok(left.x + left.width < right.x && left.y === right.y && left.height === right.height)
+  await cancel.click()
+  await models.waitFor()
   await restored.close()
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   page.setDefaultTimeout(12000)
@@ -318,10 +336,10 @@ try {
     await implementationTabs.getByRole('button', { name, exact: true }).click()
     await checkNoKeyControls()
     const builtIn = implementation.getByRole('region', { name: 'Built in' })
-    assert.deepEqual(await builtIn.locator('summary').allTextContents(), [
-      'Transaction batching', name === 'Ambire' ? 'Additional signing keys' : 'Scoped permissions', 'Contract signatures',
-    ])
-    await builtIn.getByText('None configured').waitFor()
+    assert.deepEqual(await builtIn.locator('summary').allTextContents(), name === 'Ambire'
+      ? ['Transaction batching', 'Additional signing keys', 'External validators', 'Contract signatures']
+      : ['Owner signature', 'Scoped permissions', 'Transaction batching', 'Contract signatures'])
+    assert.equal(await implementation.getByRole('heading', { name: 'Extensions' }).count(), 0)
     if (name === 'MetaMask DeleGator') {
       await builtIn.getByText('Scoped permissions').click()
       await builtIn.getByText('Example grant').waitFor()
@@ -331,6 +349,7 @@ try {
   }
   await implementationTabs.getByRole('button', { name: 'Custom', exact: true }).click()
   await checkNoKeyControls()
+  assert.equal(await implementation.getByRole('heading', { name: 'Extensions' }).count(), 0)
   const contract = implementation.getByLabel('Implementation address')
   await contract.fill('0x123')
   assert.ok(await delegate.isDisabled())

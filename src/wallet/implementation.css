@@ -17,7 +17,7 @@
 .kernel-mark { filter: brightness(0) invert(1) }
 .implementation-open svg:last-child { color: var(--muted) }
 .implementation-open:hover svg { color: var(--text) }
-.implementation-body { padding: 20px; display: grid; gap: 16px }
+.implementation-body { padding: 20px; display: grid; gap: 16px; container-type: inline-size }
 .implementation-body header { padding: 0; justify-content: space-between }
 .implementation-body h2 { font-size: 18px; font-weight: 500 }
 .implementation-account { gap: 10px; font-size: 15px }
@@ -26,7 +26,6 @@
 .implementation summary::-webkit-details-marker { display: none }
 .implementation details[open] svg { transform: rotate(90deg) }
 .implementation p { color: var(--muted); line-height: 1.55; margin: 0; text-wrap: pretty }
-.implementation details p { margin-top: 8px }
 .implementation-body > a {
   justify-content: space-between;
   border-top: 1px solid var(--border);
@@ -73,15 +72,8 @@
   .implementation-grid { grid-template-columns: minmax(0, 1fr) }
   .implementation-grid > :not(:first-child) { padding-top: 12px; border-top: 1px solid var(--border) }
 }
-.implementation-features .policy-label:last-child {
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.implementation-features small, .implementation-extensions small { color: var(--muted); font-size: 12px }
-.implementation-features summary, .implementation-extensions label {
+.implementation-extensions small { color: var(--muted); font-size: 12px }
+.implementation-features summary, .implementation-extensions summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -90,9 +82,13 @@
   font-size: 14px;
   font-weight: 400;
 }
-.implementation-features summary svg { color: var(--muted) }
-.implementation-features summary:hover svg { color: var(--text) }
-.implementation-features details p { font-size: 13px; margin: 0 0 10px }
+.implementation summary svg { color: var(--muted) }
+.implementation summary:hover svg { color: var(--text) }
+.implementation details p { font-size: 13px; margin: 0 0 10px }
+.implementation-extension { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 12px }
+.implementation-extension summary { justify-content: start; gap: 6px }
+.implementation-extension label { display: flex; padding: 10px; margin-right: -10px; cursor: pointer }
+.implementation-extension input { margin: 0; cursor: pointer; accent-color: var(--text); width: 16px; height: 16px }
 .permission-example {
   display: grid;
   gap: 4px;
@@ -103,8 +99,7 @@
   margin: 4px 0 10px;
 }
 .permission-example strong { font-size: 12px; color: var(--muted); font-weight: 500 }
-.implementation .implementation-warning { color: #ffcb84 }
-.implementation-extensions input { accent-color: var(--text); width: 16px; height: 16px }
+.implementation .implementation-warning { color: #ffcb84; font-size: 13px }
 .implementation-apply button { width: 100%; border: none }
 .implementation-apply button:disabled { opacity: .45; cursor: default }
 .implementation label.wa-field input { width: 100%; font: 13px var(--mono) }
@@ -129,7 +124,6 @@
 /* Keep the nested policy outline below the implementation divider. */
 #account-policy.wallet-target::after { top: 6px }
 .wallet-target:focus { outline: none }
-.wallet-target:focus-visible::after { outline-color: var(--primary) }
 @media (prefers-reduced-motion: no-preference) {
   .wallet-target::after { animation: wallet-halo 1.35s ease-out }
   @keyframes wallet-halo {
@@ -137,11 +131,7 @@
     18%, 38% { outline-offset: 0; outline-color: #909cffdc; box-shadow: 0 0 14px 2px #909cff45 }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .wallet-target:focus::after { outline-color: var(--primary) }
-}
 @media (max-width: 760px), (pointer: coarse) {
-  #account-implementation.wallet-target:not(:focus-visible)::after { outline-color: transparent }
   @media (prefers-reduced-motion: no-preference) {
     #account-implementation.wallet-target::after { animation: implementation-fade 320ms ease-out }
     @keyframes implementation-fade {
@@ -166,12 +156,63 @@
 .implementation-editor > .security-picker :is(img, svg) { width: 16px; height: 16px; flex: none }
 .default-account-proposals {
   grid-column: 1 / -1;
+  container-type: inline-size;
+  min-width: 0;
+}
+.proposal-track {
   display: grid;
   gap: 12px;
 }
-@container (min-width: 720px) {
-  .default-account-proposals { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.proposal-dots { display: none }
+@container (min-width: 670px) {
+  .proposal-track { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .account-proposal { grid-row: span 6; grid-template-rows: subgrid }
+}
+@container (width < 670px) {
+  .proposal-track {
+    grid-auto-flow: column;
+    grid-auto-columns: calc(100% - 28px);
+    gap: 10px;
+    margin: -10px -12px 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .proposal-track::-webkit-scrollbar { display: none }
+  .proposal-track .account-proposal {
+    grid-template-rows: auto auto auto auto 1fr auto;
+    padding: 14px;
+    scroll-snap-align: center;
+  }
+  .proposal-dots {
+    display: flex;
+    justify-content: center;
+    margin: -6px 0 -8px;
+  }
+  .proposal-dots button {
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    width: 32px;
+    height: 36px;
+    padding: 0;
+  }
+  .proposal-dots button::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 10px;
+    background: #ffffff42;
+  }
+  .proposal-dots button[aria-pressed=true]::before { background: var(--text); width: 16px }
+  @media (prefers-reduced-motion: no-preference) {
+    .proposal-track { scroll-behavior: smooth }
+    .proposal-dots button::before { transition: width 160ms, background 160ms }
+  }
 }
 .account-proposal {
   position: relative;
@@ -218,17 +259,17 @@
 .proposal-implementation svg { flex: none }
 .implementation-save { flex: 1 1 250px; font-size: 13px }
 .implementation-buttons { display: flex; gap: 8px; align-items: center }
+.implementation-action-short { display: none }
+@media (max-width: 760px) {
+  body:has(.implementation-editor .implementation-buttons) .design-preview { visibility: hidden }
+}
 /* Keep the save actions clear of the fixed Design Preview button. */
 @container (min-width: 640px) {
   .implementation-grid + .implementation-apply .implementation-buttons { order: -1 }
   .implementation-grid + .implementation-apply .policy-compatibility { order: -2 }
 }
-@container (max-width: 430px) {
-  .implementation-buttons { flex-direction: column-reverse; align-items: stretch; width: 100% }
-  .implementation-buttons .implementation-cancel { align-self: start; min-width: 100px }
-  .implementation-buttons button { text-wrap: balance }
-}
 .implementation-body .implementation-buttons { margin-top: 14px }
+.implementation-body .implementation-buttons .wa-submit { margin-top: 0 }
 .implementation-apply .implementation-buttons .implementation-cancel {
   border-radius: 8px;
   padding: 9px 14px;
@@ -255,6 +296,21 @@
   color: var(--bg);
 }
 .key-accounts .implementation-apply button:enabled:hover { opacity: .9 }
+@container (max-width: 430px) {
+  .implementation-buttons {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+    width: 100%;
+  }
+  .implementation-apply .implementation-buttons button {
+    min-height: 42px;
+    padding-inline: 12px;
+    text-wrap: balance;
+  }
+  .implementation-action-full { display: none }
+  .implementation-action-short { display: inline }
+}
 
 .policy-compatibility {
   display: flex;
