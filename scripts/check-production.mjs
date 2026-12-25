@@ -693,7 +693,7 @@ try {
       assert.equal(await configuration.count(), 0)
       assert.equal(await proposals.locator('.account-proposal').count(), 3)
       assert.deepEqual(await proposals.locator('.account-proposal > a').allTextContents(), [
-        'EOA + EIP-7702', 'Frames (EIP-8141)', 'The Ethereum Account',
+        'Externally-owned account', 'Frames (EIP-8141)', 'The Ethereum Account',
       ])
       assert.equal(await proposals.locator('.demo-glow > a').getAttribute('href'), '/ethereum-account')
       await proposals.getByRole('link', { name: 'lightclient’s Keystore draft' }).waitFor()

@@ -94,13 +94,13 @@ const features = {
 
 const accountProposals = [
   {
-    title: 'EOA + EIP-7702',
+    title: 'Externally-owned account',
     icon: <KeyRound size={16} />,
     href: 'https://eips.ethereum.org/EIPS/eip-7702',
-    signing: 'The original key can always sign directly.',
-    rotation: 'The original key is tied to the address.',
-    sessions: 'Delegated wallet code can support session keys.',
-    implementation: 'The original key can set, replace or clear the delegation.',
+    signing: 'One signer.',
+    rotation: 'The original key can’t be rotated.',
+    sessions: 'None by default.',
+    implementation: <>No built-in smart account features. An EIP-7702 <code>set code</code> transaction lets you delegate to a smart account implementation.</>,
   },
   {
     title: 'Frames (EIP-8141)',
