@@ -36,7 +36,7 @@ const topics = {
   },
   fees: {
     stage: 'Hegotá',
-    text: 'With Frames, the sender approves the actions. One payer approves the fee in ETH, up to the transaction’s maximum. The payer gets any refund and appears on the receipt.',
+    text: 'With Frames, one payer approves the ETH fee and receives any unused ETH. A separate payer requires private or local submission under the current draft. Token refunds depend on the sponsor.',
     links: ['frames'],
   },
   approval: {

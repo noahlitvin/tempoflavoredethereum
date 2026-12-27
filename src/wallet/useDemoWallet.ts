@@ -6,7 +6,7 @@ import { initialImplementations, normalizeImplementation, personalTarget, propos
 import { updateSimulation, useSimulation } from './exploration'
 import { bridgeEntries, bridgeStatus, chatPlan, chatStatus, cloudflarePlan, initialChat, type ChatSession } from './chat-session'
 import { durationDays, ownerSigner, sampleApp, useAgentAccess } from './useAgentAccess'
-import { tokens, sampleStablecoins, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource } from './wallet-data'
+import { tokens, sampleStablecoins, usd, type Entry, type Transfer, type AccountId, type Scope, type FeeSource, type Asset } from './wallet-data'
 import { accountIds, accountInfo, chooseFee, defaultFees, baseTokenFee, initialActivity, initialGrants, personalFeeHistory, sponsorshipUsage, overDailyLimit, feeLabel, feeOptions, holdings, otherAccounts, owner, walletTokens, type FeePreferences, type Sponsorship } from './accounts'
 
 const privateNotes = [200, 100, 50]
@@ -19,9 +19,13 @@ export type StagedTransfer = Exclude<Transfer, { kind: 'Receive' }> & {
   connectionTime?: number
   approvals?: string[]
   source?: FeeSource
+  quoteExpires?: number
 }
 
 type Change = { name: string; detail: string; time: number; address?: string }
+
+type FeeAccount = AccountId | 'base'
+const feeAccount = (id: AccountId, network?: Asset['network']): FeeAccount => id === 'personal' && network === 'Base' ? 'base' : id
 
 type Session = {
   implementations: Record<Target, Implementation>
@@ -40,7 +44,7 @@ type Session = {
   grants: Sponsorship[]
   policyChanges: Change[]
   sponsorshipChanges: Change[]
-  preferences: Partial<Record<AccountId, FeePreferences>>
+  preferences: Partial<Record<FeeAccount, FeePreferences>>
 }
 const storageKey = 'ethereum.demo-wallet.v1'
 
@@ -48,6 +52,7 @@ function appRequest(app: string, connectionTime: number): StagedTransfer {
   const time = Date.now()
   return {
     id: app + '-' + time, app, time, connectionTime,
+    sponsoredBy: app === sampleApp ? app + ' sponsor' : undefined,
     kind: 'Send', symbol: 'USDC', amount: 5, recipient: 'tempoflavoredethereum.eth',
   }
 }
@@ -215,11 +220,14 @@ export function useDemoWallet() {
     })
   }
 
-  const feePreferences = (id: AccountId) => preferences[id] ?? defaultFees
-  const feesFor = (tx: Transfer) => feeOptions(tx, accounts, feePreferences(owner(tx)), sponsorships)
-  const defaultPayer = (id: AccountId): FeeSource =>
-    feePreferences(id).automatic ? 'automatic' : feePreferences(id).token
-  function payerFor(tx: Transfer, source = defaultPayer(owner(tx))) {
+  const feePreferences = (id: FeeAccount) => preferences[id] ?? defaultFees
+  const feesFor = (tx: Transfer) => feeOptions(tx, accounts,
+    feePreferences(feeAccount(owner(tx), tx.network)), sponsorships, session.implementations[policyTarget(tx)])
+  function defaultPayer(id: AccountId, network?: Asset['network']): FeeSource {
+    const preference = feePreferences(feeAccount(id, network))
+    return preference.automatic ? 'automatic' : preference.token
+  }
+  function payerFor(tx: Transfer, source = defaultPayer(owner(tx), tx.network)) {
     return chooseFee(feesFor(tx), source)
   }
 
@@ -314,26 +322,36 @@ export function useDemoWallet() {
     if (!payerFor(tx, source)) return 'No eligible fee payer. Check balances and fee settings.'
   }
 
+  // Unattended requests use a fixed grant route. Only the owner can review a fallback.
+  function sessionPayment(app: string) {
+    const tx = appRequest(app, connected(app)?.time ?? 0)
+    const source = connected(app)?.feeRoute ?? 'sponsor'
+    if (source === 'sponsor') tx.sponsoredBy = app + ' sponsor'
+    const incompatible = source === 'usdc' && session.implementations.personal.name === 'Default'
+    return { tx, source, fee: incompatible ? undefined : payerFor(tx, source) }
+  }
+
   function sessionError(app: string) {
     const grant = connected(app)
     if (simulation || grant?.mode !== 'session') return 'Requires an active session key.'
     if (proposalsOnly(session.implementations.personal))
       return 'This account only allows apps to propose transactions for review.'
-    const tx = appRequest(app, grant.time)
-    if (overDailyLimit(spentToday(app), tx.amount, payerFor(tx)?.cost ?? 0, grant.limit)) return 'This payment including network fees would exceed the app’s daily limit.'
+    const { tx, fee, source } = sessionPayment(app)
+    if (!fee) return 'This key’s fee route is unavailable. Propose the transaction for review.'
+    if (overDailyLimit(spentToday(app), tx.amount, fee.cost, grant.limit)) return 'This payment including network fees would exceed the app’s daily limit.'
     if (needsTwo(tx)) return 'This amount requires two signers. Propose the transaction for review.'
-    return errorFor(tx)
+    return errorFor(tx, source)
   }
 
   function sessionFee(app: string) {
-    const fee = payerFor(appRequest(app, 0))
-    return fee ? feeLabel(fee) : 'Unavailable'
+    const { fee } = sessionPayment(app)
+    return fee ? feeLabel(fee) + ' · ' + fee.provider : 'Unavailable'
   }
 
   function runSession(app: string) {
     if (sessionError(app)) return false
-    const tx = appRequest(app, connected(app)!.time)
-    setSession({ ...session, scope: 'personal', activity: [{ ...tx, automated: true, fee: payerFor(tx) }, ...activity] })
+    const { tx, fee } = sessionPayment(app)
+    setSession({ ...session, scope: 'personal', activity: [{ ...tx, automated: true, fee }, ...activity] })
     return true
   }
 
@@ -349,16 +367,22 @@ export function useDemoWallet() {
     return errorFor(tx, tx.approvals?.length ? tx.source : source)
   }
 
-  function signStaged(id: string, source?: FeeSource, signer?: string) {
+  function resetApprovals(id: string) {
+    setSession({ ...session, staged: queue.map(tx => tx.id === id ? { ...tx, approvals: [], quoteExpires: undefined } : tx) })
+  }
+
+  function signStaged(id: string, source?: FeeSource, signer?: string, quoteExpires?: number) {
     const tx = staged.find(item => item.id === id)
     if (!tx || stagedError(id, source) || (ownerOnly(tx) && signer !== ownerSigner.name)) return false
     const approvals = tx.approvals ?? []
+    const expires = approvals.length && tx.quoteExpires ? tx.quoteExpires : quoteExpires
+    if (expires && expires <= Date.now()) return false
     const fee = payerFor(tx, approvals.length ? tx.source : source)!
     if (needsTwo(tx) && approvals.length < 2) {
       const name = owner(tx) === 'treasury' ? (approvals.includes('You') ? 'Alice' : 'You') : signer
       if (!name || approvals.includes(name) || (owner(tx) !== 'treasury' && !access.signers.has(name))) return false
       const next = [...approvals, name]
-      setSession({ ...session, staged: queue.map(item => item.id === id ? { ...tx, approvals: next, source: fee.source } : item) })
+      setSession({ ...session, staged: queue.map(item => item.id === id ? { ...tx, approvals: next, source: fee.source, quoteExpires: expires } : item) })
     } else {
       setSession({
         ...session, staged: queue.filter(item => item.id !== id),
@@ -392,7 +416,7 @@ export function useDemoWallet() {
   } as const)
   const veniceFee = (amount: number) => payerFor(venicePayment(amount))
   const baseFee = veniceFee(chatPlan.topUp)
-  const reserve = baseFee?.symbol === 'USDC' || (!baseFee && defaultPayer('personal') !== 'eth') ? baseTokenFee : 0
+  const reserve = baseFee?.symbol === 'USDC' || (!baseFee && defaultPayer('personal', 'Base') !== 'eth') ? baseTokenFee : 0
   const readChat = () => chatStatus(browser, credits, personalEth, policyNeedsTwo, Date.now(), baseUSDC, reserve)
   const chat = readChat()
   const [, refreshChat] = useState(0)
@@ -514,11 +538,11 @@ export function useDemoWallet() {
     saveSponsorship: (grant: Sponsorship) => changeSponsorship(grant.address, grant),
     removeSponsorship: (address: string) => changeSponsorship(address),
     feePreferences,
-    setFeePreferences: (id: AccountId, changes: Partial<FeePreferences>) =>
+    setFeePreferences: (id: FeeAccount, changes: Partial<FeePreferences>) =>
       setSession({ ...session, preferences: { ...preferences, [id]: { ...feePreferences(id), ...changes } } }),
     showUnverified: session.showUnverified === true,
     setShowUnverified: (showUnverified: boolean) => setSession({ ...session, showUnverified }),
-    access, staged, pendingApps, openAppProposal, pendingProposal, stageProtocol, stagedError, signStaged, rejectStaged, spentToday,
+    access, staged, pendingApps, openAppProposal, pendingProposal, stageProtocol, stagedError, signStaged, rejectStaged, resetApprovals, spentToday,
     chat, buyChatEth, authorizeChat, revokeChat, bridgeChat, fundChat, sendChat,
     payCloudflare, bridgeCloudflare, cloudflareBridgeError,
     confirm, credits, baseUSDC, loginUSDC, topUp, sessionError, sessionFee, runSession,

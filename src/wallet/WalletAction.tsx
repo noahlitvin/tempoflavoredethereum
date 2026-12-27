@@ -3,7 +3,7 @@ import { ArrowDownUp, ArrowLeft, ChevronDown, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { Copy } from '../shared'
 import TokenIcon from './TokenIcon'
-import FeeReview from './FeeReview'
+import FeeReview, { useFeeQuote } from './FeeReview'
 import type { Demo } from './AccountMark'
 import { type FeeSource, units, usd, type Asset, type Transfer } from './wallet-data'
 import './wallet-action.css'
@@ -62,7 +62,7 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
   const [checkedRecipient, setCheckedRecipient] = useState(false)
   const [raw, setRaw] = useState('')
   const [network, setNetwork] = useState(initialNetwork)
-  const [source, setSource] = useState(demo.defaultPayer(demo.accountId))
+  const [source, setSource] = useState(demo.defaultPayer(demo.accountId, initialNetwork))
   const accountAddress = demo.account.address
   const assets = demo.assets.filter(a => a.network === network).sort((a, b) => b.amount * b.price - a.amount * a.price)
   const [symbol, setSymbol] = useState(initialSymbol)
@@ -95,9 +95,11 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
   const tx: Transfer = action === 'Send' ? { ...transfer, kind: action, recipient: dest }
     : action === 'Swap' ? { ...transfer, kind: action, toSymbol: to!.symbol, toAmount: output }
     : { ...transfer, kind: action }
-  const ready = !invalidRecipient && !invalidAmount && (!review || receive || !!demo.payerFor(tx, source))
+  const quote = useFeeQuote(review ? demo.payerFor(tx, source) : undefined)
+  const ready = !quote.expired && !invalidRecipient && !invalidAmount && (!review || receive || !!demo.payerFor(tx, source))
 
   function changeStep(next: boolean) {
+    quote.refresh()
     setReview(next)
     dialog.current?.focus({ preventScroll: true })
     dialog.current?.scrollTo(0, 0)
@@ -151,7 +153,9 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
         <div className="wa-network">Network
           {review || demo.simulation ? <span>{network ?? 'Ethereum Mainnet'}</span> :
             <select aria-label="Network" value={network ?? 'Ethereum'} onChange={event => {
-              setNetwork(event.target.value === 'Base' ? 'Base' : undefined)
+              const next = event.target.value === 'Base' ? 'Base' : undefined
+              setNetwork(next)
+              setSource(demo.defaultPayer(demo.accountId, next))
               setSymbol('ETH')
               setTarget('USDC')
               setRaw('')
@@ -218,7 +222,7 @@ export default function WalletAction({ action, demo, initialNetwork, initialSymb
             </div>
           </>
         )}
-        {review && !receive && <FeeReview demo={demo} tx={tx} source={source} change={setSource} />}
+        {review && !receive && <FeeReview quote={quote} demo={demo} tx={tx} source={source} change={setSource} />}
         {error && <div className="wa-error" role="alert">{error}</div>}
         <button className="btn wa-submit" type="submit" disabled={!ready}>
           {review && demo.needsTwo(tx) ? 'Propose' : review ? `Simulate ${action.toLowerCase()}` : 'Review'}

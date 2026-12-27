@@ -33,7 +33,7 @@ export default function WalletApp() {
   if (view === 'settings' && params.get('tab') === 'account')
     return <Navigate replace to="/terminal/network-fees" />
   if (view === 'device' && demo.simulation) return <Navigate replace to="/terminal/security" />
-  if (view === 'device') return <DeviceAuthorization access={demo.access} total={demo.accounts.find(a => a.id === 'personal')!.total} />
+  if (view === 'device') return <DeviceAuthorization frames={demo.implementations.personal.name === 'Default'} access={demo.access} total={demo.accounts.find(a => a.id === 'personal')!.total} />
   if (view === 'balances') return <Navigate replace to={{ pathname: '/terminal/assets', search, hash }} />
   if (view === 'keys' || view === 'apps' || view === 'agents') return <Navigate replace to={{ pathname: '/terminal/security', search, hash }} />
   if (demo.simulation && (view === 'collectibles' || detail === 'collectibles')) return <Navigate replace to="/terminal/assets" />

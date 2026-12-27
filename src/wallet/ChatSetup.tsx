@@ -91,7 +91,7 @@ function VeniceReview({ chat, baseUSDC, fee }: Review) {
             <dt>From</dt><dd>{accountName} · Base</dd>
             <dt>Available</dt><dd>{units(baseUSDC)} USDC</dd>
             <dt>Payment via x402</dt><dd>{topUp} USDC</dd>
-            <dt>Network fee</dt><dd>{fee ? feeLabel(fee) : 'Unavailable'}</dd>
+            <dt>Network fee</dt><dd>{fee ? feeLabel(fee) + ' · ' + fee.provider : 'Unavailable'}</dd>
           </>
         )}
       </dl>

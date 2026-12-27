@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowDownUp, MessageCircle } from 'lucide-react'
 import type { useDemoWallet } from './useDemoWallet'
 import { quoteSwap, swapRate, type ProtocolProposal } from './protocol-proposals'
-import FeeReview from './FeeReview'
+import FeeReview, { useFeeQuote } from './FeeReview'
 import { tokens, units, proposalPath } from './wallet-data'
 import './swap-preview.css'
 
@@ -35,11 +35,12 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
     kind: 'Swap', app: 'CoW Swap', symbol: sell, amount, account: demo.accountId,
     toSymbol: buy, toAmount: Number(received.toFixed(8)),
   }
+  const quote = useFeeQuote(review ? demo.payerFor(tx, source) : undefined)
   const pending = demo.pendingProposal(tx)
   const needsApproval = demo.needsTwo(tx)
 
   function submit() {
-    if (valid && funded && !pending && demo.confirm(tx, source)) setSubmitted(true)
+    if (!quote.expired && valid && funded && !pending && demo.confirm(tx, source)) setSubmitted(true)
   }
 
   function reverse() {
@@ -78,7 +79,7 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
         <span>Simulated quote</span>
         <span>1 ETH = {units(swapRate)} USDC</span>
       </div>
-      {review && funded && !submitted && !pending && <FeeReview demo={demo} tx={tx} source={source} change={change} />}
+      {review && funded && !submitted && !pending && <FeeReview quote={quote} demo={demo} tx={tx} source={source} change={change} />}
       {review && <p role="status">
         {submitted && needsApproval ? 'Sent for approval.' : submitted ? 'Swap completed in your demo account.'
           : pending ? 'This swap is already in Proposed.'
@@ -86,12 +87,12 @@ export default function SwapPreview({ onAsk, demo }: { onAsk: (question: string)
           : demo.account.name + ' · Ethereum Mainnet · Demo only'}
       </p>}
       <div className="swap-preview-actions">
-        <button type="button" disabled={!valid} onClick={() => { setReview(!review); setSubmitted(false) }}>
+        <button type="button" disabled={!valid} onClick={() => { quote.refresh(); setReview(!review); setSubmitted(false) }}>
           {submitted ? 'New swap' : review ? 'Edit swap' : 'Review swap'}
         </button>
         {review && (submitted && !needsApproval ? <Link to="/terminal/activity?history=1">View history</Link>
           : pending ? <Link to={proposalPath(pending.id)}>View proposal</Link>
-          : <button type="button" disabled={!funded || !demo.payerFor(tx, source)} onClick={submit}>{needsApproval ? 'Propose swap' : 'Simulate swap'}</button>)}
+          : <button type="button" disabled={quote.expired || !funded || !demo.payerFor(tx, source)} onClick={submit}>{needsApproval ? 'Propose swap' : 'Simulate swap'}</button>)}
       </div>
       {!submitted && <button type="button" className="swap-preview-ask" onClick={() => onAsk(valid
         ? 'How would a CoW Swap auction handle my swap of ' + units(amount) + ' ' + sell + ' for ' + buy + '?'

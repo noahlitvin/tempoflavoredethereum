@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronRight, Plus, Wallet, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
-import Draft from './Draft'
 import AccountFees from './AccountFees'
 import { Selector } from './WalletChart'
 import { Copy } from '../shared'
 import AccountMark, { accountGroups, shortAccount, type Account, type Demo } from './AccountMark'
+import { sponsorName, sponsorshipSpent } from './accounts'
+import { policyChoice } from './address-policies'
 import { useWalletAnchor } from './useWalletAnchor'
 import { accountAddress, accountName, units, usd } from './wallet-data'
 import './sponsorships.css'
@@ -28,12 +29,13 @@ function recipientError(address: string, demo: Demo) {
 
 function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string; close: () => void }) {
   const grant = demo.sponsorships.find(g => g.address === initial)
-  const fees = demo.sponsoredFees.filter(fee => fee.address === initial)
   const [recipient, setRecipient] = useState(initial)
   const [amount, setAmount] = useState(String(grant?.limit ?? 5))
   const [cap, setCap] = useState(grant ? grant.maxFeeEth?.toFixed(8).replace(/\.?0+$/, '') ?? '' : '0.0001')
   const [removing, setRemoving] = useState(false)
   const address = recipient.trim().toLowerCase()
+  const fees = demo.sponsoredFees.filter(fee => fee.address === address)
+  const spent = grant?.spent ?? sponsorshipSpent(fees, address)
   const known = demo.accounts.find(a => a.address === address)
   const name = grant?.name ?? known?.name ?? (address.endsWith('.eth') ? address : shortAccount(address))
   // Older entries only stored the display name.
@@ -42,6 +44,7 @@ function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string
   const error = !grant && recipientError(address, demo)
   const limit = Number(amount)
   const valid = /^\d*\.?\d{0,2}$/.test(amount) && limit >= 0.01 && limit <= 10000
+  const budget = valid ? limit : grant?.limit
   const maxFeeEth = cap ? Number(cap) : undefined
   const validCap = !cap || (/^\d*\.?\d{0,8}$/.test(cap) && Number.isFinite(maxFeeEth) && Number(cap) > 0)
 
@@ -57,8 +60,8 @@ function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string
     }}>
       {initial ? (
         <div className="sponsor-recipient">
-          <span>{known ? 'Approval' : name}</span>
-          {known ? <strong>{demo.assignments[known.id].preset} owners</strong> : <Copy value={address} />}
+          <span>{known ? 'Sender policy' : address}</span>
+          {known ? <strong>{policyChoice(demo.assignments[known.id])}</strong> : <Copy value={address} />}
           {grant && !removing && <button className="sponsor-toggle" type="button"
             onClick={() => demo.saveSponsorship({ address, name, limit: grant.limit, maxFeeEth: grant.maxFeeEth, active: !grant.active })}>
             {grant.active ? 'Pause' : 'Resume'}
@@ -74,17 +77,17 @@ function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string
         {address && error && <div className="wa-error" role="alert">{error}</div>}
       </>}
       {!removing && <div className="sponsor-payer">
-        Fee payer <Draft topic="fees" /><span>{accountName} · Ethereum</span>
+        Network payer <span>{sponsorName}</span>
       </div>}
-      {grant && !removing && <div className="sponsor-usage">
+      {(grant || spent > 0) && budget && !removing && <div className="sponsor-usage" aria-live="polite">
         <div className="sponsor-budget">
-          <span><strong>{usd(grant.spent)}</strong> of {usd(grant.limit)} this month</span>
-          <span>{usd(Math.max(0, grant.limit - grant.spent))} left</span>
+          <span><strong>{usd(spent)}</strong> of {usd(budget)} this month</span>
+          <span>{usd(Math.max(0, budget - spent))} left</span>
         </div>
-        <progress value={Math.min(grant.spent, grant.limit)} max={grant.limit} aria-label="Monthly spending" />
+        <progress value={Math.min(spent, budget)} max={budget} aria-label="Monthly spending" />
       </div>}
       {removing ? (
-        <p>Remove sponsorship? {accountName} will stop paying network fees for this account. Past fees will stay in recent activity.</p>
+        <p>Stop covering fees for {name}? Fees already paid still count toward this month’s limit if you add the account again.</p>
       ) : <>
         <label className="wa-field">
           Monthly limit (USD)
@@ -92,14 +95,16 @@ function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string
             aria-invalid={!valid} onChange={event => setAmount(event.target.value.replace(',', '.'))} />
         </label>
         {!valid && <div className="wa-error" role="alert">Use $0.01 to $10,000 with up to two decimals.</div>}
-        {grant && valid && limit <= grant.spent && <p>This limit leaves no funds for fees this month.</p>}
+        {valid && limit <= spent && <p role="status">This limit leaves no funds for fees this month.</p>}
         <label className="wa-field">
           Max fee per transaction (ETH)
           <input className="wa-amount" value={cap} inputMode="decimal" placeholder="Up to remaining budget"
             aria-invalid={!validCap} onChange={event => setCap(event.target.value.replace(',', '.'))} />
         </label>
         {!validCap && <div className="wa-error" role="alert">Enter a positive ETH amount with up to eight decimals.</div>}
-        <p>The sender approves the actions. As fee payer, {accountName} covers gas even if execution fails.</p>
+        <p>The sender approves each action. You cover only Ethereum Mainnet fees, including gas used by failed transactions.</p>
+        {!known && !error && <p>Terminal can save this rule but can’t verify this account’s support for sponsorship.</p>}
+        <p>Each fee counts toward the calendar month’s limit at the quoted ETH/USD rate.</p>
       </>}
       <button className="btn wa-submit" disabled={!removing && (!!error || !valid || !validCap)}>
         {removing ? 'Confirm removal' : grant ? 'Save changes' : 'Add sponsorship'}
@@ -107,8 +112,9 @@ function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string
       {grant && <button className="sponsor-remove" type="button" onClick={() => setRemoving(!removing)}>
         {removing ? 'Cancel' : 'Remove sponsorship'}
       </button>}
-      {fees.length > 0 && !removing && <details className="sponsor-history" open>
+      {(grant || fees.length > 0) && !removing && <details className="sponsor-history" open>
         <summary>Fees paid for this account</summary>
+        {!fees.length && <p>No fees paid yet.</p>}
         {fees.map(({ time, cost, eth }, index) => (
           <div className="sponsor-fee" key={time + '-' + index}>
             <time dateTime={new Date(time).toISOString()}>{feeTime.format(time)}</time>
@@ -117,7 +123,7 @@ function SponsorshipForm({ demo, initial, close }: { demo: Demo; initial: string
           </div>
         ))}
       </details>}
-      {initial && changes.length > 0 && !removing && <details className="sponsor-history">
+      {changes.length > 0 && !removing && <details className="sponsor-history">
         <summary>Sponsorship history</summary>
         {changes.map(({ time, detail }, index) => (
           <div className="sponsor-fee" key={time + '-' + index}>
@@ -156,7 +162,7 @@ function AccountFeeDialog({ demo, initial, close }: { demo: Demo; initial: strin
                 <div className="wa-row">Implementation<span>{demo.implementations[account.id].name}</span></div>
                 <p>This subaccount is read-only in Terminal.</p>
               </>
-            : <p>Sponsorship from {accountName} covers Ethereum Mainnet only. It does not cover Robinhood Chain.</p>}
+            : <p>The {sponsorName} can only cover fees on Ethereum Mainnet. This subaccount uses Robinhood Chain.</p>}
         </div>
       ) : account && tab === 'Payment'
         ? <AccountFees demo={demo} account={account} />
@@ -166,26 +172,31 @@ function AccountFeeDialog({ demo, initial, close }: { demo: Demo; initial: strin
 }
 
 function RecipientRow({ account, grant, edit }: { account: Recipient; grant?: Grant; edit: () => void }) {
+  const descriptionId = useId()
   const { id, name, address } = account
   const readOnly = id === 'meridian'
-  const subtitle = readOnly ? 'Robinhood Chain' : name !== address ? shortAccount(address) : undefined
+  const subtitle = readOnly ? 'Robinhood Chain' : id ? shortAccount(address) : undefined
   const status = readOnly ? 'Read-only' : !grant ? 'Sponsor' :
     !grant.active ? 'Paused' : grant.spent >= grant.limit ? 'Limit reached' : 'Active'
   return (
-    <button className="sponsor-grant" aria-label={name} aria-haspopup="dialog" onClick={edit}>
+    <button className="sponsor-grant" aria-label={name} aria-haspopup="dialog" onClick={edit}
+      aria-describedby={grant ? descriptionId + ' ' + descriptionId + '-amount' : descriptionId}>
       {id ? <AccountMark id={id} /> : <Wallet className="account-mark" />}
       <span className="sponsor-identity">
         {name}
         {subtitle && <small>{subtitle}</small>}
       </span>
-      {grant && <span className="sponsor-amount">{usd(grant.spent)} of {usd(grant.limit)} this month</span>}
-      <span className="sponsor-status" data-active={status === 'Active'}>{status}</span>
+      {grant && <span className="sponsor-amount" id={descriptionId + '-amount'}>
+        {usd(grant.spent)} of {usd(grant.limit)} this month
+        <small>{grant.maxFeeEth ? units(grant.maxFeeEth) + ' ETH per transaction' : 'Monthly limit only'}</small>
+      </span>}
+      <span className="sponsor-status" id={descriptionId} data-active={status === 'Active'}>{status}</span>
       <ChevronRight size={15} />
     </button>
   )
 }
 
-export default function Sponsorships({ demo, children }: { demo: Demo; children?: ReactNode }) {
+export default function Sponsorships({ demo }: { demo: Demo }) {
   const [params] = useSearchParams()
   useWalletAnchor('sponsorships', 'start', params.has('sponsorships'))
   const [editor, setEditor] = useState<string>()
@@ -195,13 +206,18 @@ export default function Sponsorships({ demo, children }: { demo: Demo; children?
   if (others.length) groups.push({ label: 'Other accounts', accounts: others })
 
   return (
-    <section className="sponsorships" id="sponsorships" tabIndex={-1} aria-labelledby="sponsorships-heading">
+    <section className="portfolio-panel sponsorships" id="sponsorships" tabIndex={-1} aria-labelledby="sponsorships-heading">
       <div className="sponsor-heading">
-        <h2 id="sponsorships-heading">Accounts</h2>
-        <button className="sponsor-add" aria-haspopup="dialog" onClick={() => setEditor('')}><Plus size={15} />Add sponsorship</button>
+        <h2 id="sponsorships-heading">Fees you cover</h2>
+        <button className="sponsor-add" aria-label="Add sponsorship" aria-haspopup="dialog" onClick={() => setEditor('')}>
+          <Plus size={15} />Add<span> sponsorship</span>
+        </button>
       </div>
-      <div className="portfolio-panel sponsor-list">
-        {children}
+      <div className="sponsor-funding">
+        {sponsorName}
+        <small>{accountName} funds this paymaster in ETH for each eligible fee on Ethereum Mainnet.</small>
+      </div>
+      <div className="sponsor-list">
         {groups.map(({ label, accounts }) => (
           <div key={label} role="group" aria-label={label}>
             <div className="sponsor-group-label">{label}</div>

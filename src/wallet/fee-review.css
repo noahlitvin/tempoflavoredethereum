@@ -61,3 +61,16 @@
   gap: 8px;
 }
 .private-approvals :is(strong, span, select) { color: var(--text); font-weight: 490; overflow-wrap: anywhere }
+.fee-breakdown > summary, .fee-breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fee-breakdown summary { list-style: none; cursor: pointer; padding: 4px 0 }
+.fee-breakdown summary:hover { color: var(--text) }
+.fee-breakdown summary::-webkit-details-marker { display: none }
+.fee-breakdown[open] summary svg { transform: rotate(180deg) }
+.fee-breakdown > div, .fee-breakdown > small { padding-top: 8px; font-size: 12px }
+.fee-breakdown > small { display: block }
+.fee-review [role=alert] button { padding: 6px 9px; font: inherit; border-radius: 7px; border: 0; background: var(--surface-hover) }

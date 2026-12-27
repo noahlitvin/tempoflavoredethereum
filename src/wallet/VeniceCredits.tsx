@@ -11,11 +11,11 @@ import './wallet-action.css'
 import './funding.css'
 
 export function VeniceFeeError({ demo }: { demo: Demo }) {
-  const { automatic, token } = demo.feePreferences('personal')
+  const { automatic, token } = demo.feePreferences('base')
   return (
     <p className="fund-note" role="alert">
       Not enough {automatic ? 'USDC or ETH' : token.toUpperCase()} on Base to cover the network fee.{' '}
-      <Link to="/terminal/network-fees" onClick={() => demo.selectAccount('personal')}>Review fee settings</Link>
+      <Link to="/terminal/network-fees?network=Base" onClick={() => demo.selectAccount('personal')}>Review fee settings</Link>
     </p>
   )
 }
@@ -67,7 +67,7 @@ export default function VeniceCredits({ demo }: { demo: Demo }) {
           <dl className="fund-summary">
             <dt>From</dt><dd>{accountName} · Base</dd>
             <dt>Available</dt><dd>{units(demo.baseUSDC)} USDC</dd>
-            <dt>Network fee</dt><dd>{fee ? feeLabel(fee) : valid ? 'Unavailable' : '—'}</dd>
+            <dt>Network fee</dt><dd>{fee ? feeLabel(fee) + ' · ' + fee.provider : valid ? 'Unavailable' : '—'}</dd>
             <dt>x402 balance</dt><dd>{usd(demo.credits)}{canTopUp && ' → ' + usd(demo.credits + amount)}</dd>
           </dl>
           {insufficient ? (

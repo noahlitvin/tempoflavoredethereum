@@ -9,7 +9,7 @@ function Note({ text }: { text: string }) {
   return <button aria-label={text} data-tooltip={text}><Info size={14} /></button>
 }
 
-export default function DeviceAuthorization({ access, total }: { access: AgentAccess; total: number }) {
+export default function DeviceAuthorization({ access, total, frames }: { access: AgentAccess; total: number; frames: boolean }) {
   const [params] = useSearchParams()
   const agent = agents.find(item => item.name === params.get('agent')) ?? agents[0]
   const approved = access.active.has(agent.name)
@@ -51,7 +51,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
                 <li><CircleCheck />View your balance and activity</li>
                 <li><CircleCheck />Propose transactions for your review</li>
                 {mode === 'session'
-                  ? <li><CircleCheck />Pay automatically within the daily limit, including network fees</li>
+                  ? <li><CircleCheck />{frames ? 'Pay within the daily limit using the ' + agent.name + ' sponsor for fees' : 'Pay within the daily limit, including USDC network fees'}</li>
                   : <li><CircleCheck />Require your signature for every payment</li>}
               </ul>
               {mode === 'session' && (
@@ -74,7 +74,7 @@ export default function DeviceAuthorization({ access, total }: { access: AgentAc
               <div><Laptop />Demo laptop</div>
               <div><MapPin />New York, US · Just now</div>
             </div>
-            <button className="device-approve" disabled={!valid} onClick={() => access.save(agent.name, 'Connected', Number(limit), mode)}>
+            <button className="device-approve" disabled={!valid} onClick={() => access.save(agent.name, 'Connected', Number(limit), mode, frames ? 'sponsor' : 'usdc')}>
               Approve
             </button>
           </>

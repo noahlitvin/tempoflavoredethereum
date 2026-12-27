@@ -26,9 +26,10 @@ export function validDailyLimit(amount: string) {
 }
 
 export type KeyMode = 'propose' | 'session'
-export type Connection = { limit: number; time: number; mode: KeyMode }
+export type SessionRoute = 'sponsor' | 'usdc'
+export type Connection = { limit: number; time: number; mode: KeyMode; feeRoute?: SessionRoute }
 type Change = Connection & { name: string; action: 'Connected' | 'Limit changed' | 'Revoked' }
-type Save = (name: string, action: Change['action'], limit: number, mode?: KeyMode) => void
+type Save = (name: string, action: Change['action'], limit: number, mode?: KeyMode, feeRoute?: SessionRoute) => void
 export type Signer = { name: string; type: 'Passkey' | 'Hardware wallet' }
 type SignerChange = Signer & { action: 'Added' | 'Removed'; time: number }
 export const ownerSigner: Signer = { name: 'MacBook', type: 'Passkey' }
@@ -87,17 +88,17 @@ export function useAgentAccess() {
   }
   const active = new Map<string, Connection>()
   const cutoff = Date.now() - durationDays * 86_400_000
-  for (const { name, action, limit, time, mode } of changes) {
+  for (const { name, action, limit, time, mode, feeRoute } of changes) {
     if (action === 'Revoked') active.delete(name)
-    else if (action === 'Connected' && time > cutoff) active.set(name, { limit, time, mode })
+    else if (action === 'Connected' && time > cutoff) active.set(name, { limit, time, mode, feeRoute: feeRoute ?? 'sponsor' })
     else if (action === 'Limit changed') {
       const connection = active.get(name)
       if (connection) connection.limit = limit
     }
   }
 
-  const save: Save = (name, action, limit, mode = active.get(name)?.mode ?? 'propose') => {
-    setChanges([...changes, { name, action, limit: mode === 'propose' ? 0 : limit, time: Date.now(), mode }])
+  const save: Save = (name, action, limit, mode = active.get(name)?.mode ?? 'propose', feeRoute) => {
+    setChanges([...changes, { name, action, limit: mode === 'propose' ? 0 : limit, time: Date.now(), mode, feeRoute }])
   }
 
   function reset() {

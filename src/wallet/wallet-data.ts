@@ -19,9 +19,13 @@ export function reviewLabel(count: number) {
   return count === 1 ? 'proposed transaction needs review' : 'proposed transactions need review'
 }
 
-export type FeeSource = 'automatic' | 'eth' | 'usdc' | 'sponsor' | 'covered'
+export type FeeSource = 'automatic' | 'eth' | 'usdc' | 'sponsor' | 'covered' | 'included'
 export type PaidFee = {
-  payer: AccountId | 'sponsor'
+  payer: AccountId | 'sponsor' | 'solver'
+  provider?: string
+  networkPayer?: string
+  networkCost?: number
+  markup?: number
   symbol: 'USDC' | 'ETH'
   amount: number
   cost: number
@@ -29,6 +33,7 @@ export type PaidFee = {
 export type Transfer = {
   network?: Asset['network']
   account?: AccountId
+  sponsoredBy?: string
   fee?: PaidFee
   privateApproval?: boolean
   operation?: { title: string; detail: string }

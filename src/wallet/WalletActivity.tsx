@@ -79,7 +79,7 @@ function networkFee(tx: Entry) {
   if (!tx.fee) return ''
   const { payer } = tx.fee
   const label = feeLabel(tx.fee)
-  return payer === 'sponsor' || payer === owner(tx) ? label : label + ' · Covered by ' + accountInfo[payer].name
+  return payer === 'sponsor' || payer === 'solver' || payer === owner(tx) ? label : label + ' · Covered by ' + accountInfo[payer].name
 }
 
 export function feeOnly(tx: Entry) {

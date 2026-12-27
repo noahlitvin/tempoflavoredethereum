@@ -5,7 +5,7 @@ import { Bot, PenLine, ShieldCheck, X } from 'lucide-react'
 import { openDialog } from '../openDialog'
 import { ActivityIcon, feeOnly, timeLabel } from './WalletActivity'
 import { ownerSigner } from './useAgentAccess'
-import FeeReview from './FeeReview'
+import FeeReview, { useFeeQuote } from './FeeReview'
 import { accountInfo, owner, networkName } from './accounts'
 import { tokens, units } from './wallet-data'
 import type { StagedTransfer, useDemoWallet } from './useDemoWallet'
@@ -36,9 +36,15 @@ function Review({ tx, demo, close, announce }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(ref.current), [])
-  const [source, change] = useState(tx.source ?? demo.defaultPayer(owner(tx)))
+  const [source, change] = useState(tx.source ?? demo.defaultPayer(owner(tx), tx.network))
   const error = demo.stagedError(tx.id, source)
   const approvals = tx.approvals ?? []
+  const payer = approvals.length ? tx.source! : source
+  const quote = useFeeQuote(demo.payerFor(tx, payer), approvals.length ? tx.quoteExpires : undefined)
+  function refresh() {
+    if (approvals.length) demo.resetApprovals(tx.id)
+    quote.refresh()
+  }
   const safe = owner(tx) === 'treasury'
   const two = demo.needsTwo(tx)
   const approving = two && approvals.length < 2
@@ -48,7 +54,8 @@ function Review({ tx, demo, close, announce }: {
   const action = demo.simulation ? 'Simulate' : !two ? 'Sign' : !approving ? 'Execute' : safe && approvals.includes('You') ? 'Simulate Alice' : 'Approve'
 
   function decide(sign: boolean) {
-    const done = sign ? demo.signStaged(tx.id, source, signer) : demo.rejectStaged(tx.id)
+    if (sign && quote.expired) return
+    const done = sign ? demo.signStaged(tx.id, source, signer, quote.expires) : demo.rejectStaged(tx.id)
     if (done && sign && approving) return
     close()
     announce(!done ? 'Request unavailable' : sign ? demo.simulation ? 'Simulated locally' : 'Executed in demo account' : 'Request rejected')
@@ -90,13 +97,13 @@ function Review({ tx, demo, close, announce }: {
             </label>}
           </section>
         )}
-        <FeeReview demo={demo} tx={tx} source={approvals.length ? tx.source! : source} change={approvals.length ? undefined : change} />
+        <FeeReview quote={{ ...quote, refresh }} demo={demo} tx={tx} source={payer} change={approvals.length ? undefined : change} />
         {error
           ? <div role="alert" className="wa-error">{error}</div>
           : <small>{demo.simulation ? 'Only your simulated balances will change.' : two ? 'Approvals lock the fee payer. Execution updates demo balances.' : 'Signing updates only your demo balance and history.'}</small>}
         <footer>
           <button type="button" className="btn" onClick={() => decide(false)}>Reject</button>
-          <button type="submit" className="btn wa-submit" disabled={!!error}><PenLine size={15} />{action}</button>
+          <button type="submit" className="btn wa-submit" disabled={!!error || quote.expired}><PenLine size={15} />{action}</button>
         </footer>
       </form>
     </dialog>

@@ -113,69 +113,128 @@ dl.wallet-details > div {
   .wallet-details dd .copy { margin-left: auto }
 }
 
-.wallet-account-fees {
+.wallet-network-fees { gap: 24px }
+.wallet-account-fees, .fee-history, .fee-preferences {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   font-weight: 500;
-  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
 }
-.wallet-account-fees header, .fee-sponsor-choice {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.wallet-account-fees header { flex-wrap: wrap }
-.wallet-network-fees :is(.wallet-account-fees, .sponsor-heading) h2 {
+.wallet-account-fees, .fee-history { container: fees / inline-size }
+.wallet-network-fees :is(.wallet-account-fees, .sponsor-heading, .fee-history) h2 {
   margin: 0;
   font-size: 18px;
   line-height: 24px;
   letter-spacing: -.04em;
 }
-.wallet-account-fees small {
+.wallet-account-fees header, .fee-sponsor-choice, .fee-method, .fee-history header, .payment-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.wallet-account-fees header, .fee-method, .fee-history header { flex-wrap: wrap }
+.fee-chain {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  position: relative;
+  background: var(--surface-hover);
+  padding: 0 10px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.fee-chain:focus-within { outline: 1px solid var(--muted) }
+.fee-chain select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
+.wallet-account-fees small, .fee-history small {
   display: block;
   font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
   color: var(--muted);
 }
-.wallet-account-fees div > small, .fee-tokens small { margin-top: 4px }
-.fee-sponsor-choice { padding-bottom: 18px; border-bottom: 1px solid var(--border) }
+.wallet-account-fees div > small, .fee-tokens small { margin-top: 3px }
+.wallet-account-fees .fee-rule { margin-top: 10px }
+.fee-sponsor-choice { padding-top: 16px; border-top: 1px solid var(--border) }
 .fee-sponsor-choice .wallet-switch { flex: none }
 .fee-tokens {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 10px;
 }
 .fee-tokens button {
   display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid var(--border);
   font-weight: 500;
-  line-height: 22px;
+  line-height: 20px;
   text-align: left;
   background: transparent;
   transition: background .14s, border-color .14s;
 }
-.fee-tokens button:is(:hover, [aria-pressed=true]) { background: var(--surface-hover) }
-.fee-tokens button[aria-pressed=true] { border-color: #666 }
-.fee-tokens svg { flex: none; margin: 3px 0 0 auto }
-@container (max-width: 640px) {
+.fee-tokens button:disabled { opacity: .6; cursor: default }
+.fee-tokens button:enabled:is(:hover, [aria-pressed=true]) { background: var(--surface-hover) }
+.fee-tokens button:enabled[aria-pressed=true] { border-color: #666 }
+.fee-tokens button::after {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+.fee-tokens button:has(svg)::after { display: none }
+.fee-tokens svg { flex: none; background: var(--text); color: var(--bg); border-radius: 50%; padding: 2px; stroke-width: 3 }
+.fee-balance { margin-left: auto; flex: none; text-align: right; max-width: 45%; overflow-wrap: anywhere }
+.payment-total, .payment-row summary, .payment-row dl > div { font-weight: 400; color: var(--muted) }
+.payment-total { padding-bottom: 14px }
+.payment-total strong { font-size: 19px; font-weight: 510; letter-spacing: -.03em; margin-right: 29px; color: var(--text) }
+.payment-row { border-top: 1px solid var(--border) }
+.payment-row summary {
+  display: grid;
+  grid-template-columns: auto 1.2fr 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding-block: 14px;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.payment-row summary::-webkit-details-marker { display: none }
+.payment-row summary:hover, .payment-row summary > span:not(.payment-method) { color: var(--text) }
+.payment-row[open] summary svg { transform: rotate(180deg) }
+.payment-row .payment-cost { text-align: right }
+.payment-row dl { margin: 0 29px 16px 40px; font-size: 13px; display: grid; gap: 6px }
+.payment-row dl > div { display: flex; justify-content: space-between; gap: 10px }
+.payment-row dd { margin: 0; color: var(--text); text-align: right; overflow-wrap: anywhere }
+.payment-row:last-child:not([open]) summary { padding-bottom: 0 }
+.fee-history p { color: var(--muted); font-weight: 400; margin-bottom: 0 }
+@container fees (width < 680px) {
   .fee-tokens { grid-template-columns: minmax(0, 1fr); gap: 8px }
-  .fee-tokens button { padding: 12px }
+  .fee-tokens button { padding: 12px; gap: 10px }
+  .payment-row summary { grid-template-columns: auto 1fr auto auto; gap: 3px 10px }
+  .payment-row .payment-method { display: none }
+  .payment-row time { grid-column: 2 / -1; grid-row: 2; font-size: 12px }
+  .payment-row dl { margin-inline: 0 }
+  .payment-total strong { margin-right: 25px }
+}
+@container fees (width < 380px) {
+  .fee-tokens button { gap: 8px; font-size: 13px }
+  .fee-tokens small, .payment-row small { font-size: 12px }
+  .fee-method { align-items: flex-start; flex-direction: column }
+  .fee-method .wallet-chart-options { width: 100%; overflow: hidden }
+  .fee-method button { flex: 1 }
+  .payment-row summary { font-size: 13px }
 }
 
-.personal-fee {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  padding: 10px 4px;
+@container fees (width < 300px) {
+  .fee-tokens button { padding-inline: 9px; gap: 6px }
+  .payment-row summary { column-gap: 6px; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.1fr) auto }
+  .payment-row .payment-cost small { font-size: 11px }
 }
-.personal-fee + .personal-fee { border-top: 1px solid var(--border) }
-.personal-fee > :last-child { margin-left: auto; text-align: right }
-.personal-fee small { margin-top: 3px }

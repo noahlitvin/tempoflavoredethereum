@@ -65,7 +65,7 @@ function AccountSwitcher({ demo }: { demo: Demo }) {
         <h2 id="wallet-addresses">Addresses</h2>
         {groups.map(({ label, accounts }) => (
           <div key={label} role="group" aria-label={label}>
-            <div className="account-group-label">{label}</div>
+            {label !== 'Logged in' && <div className="account-group-label">{label}</div>}
             {accounts.map(({ id, name, address }) => (
               <button key={id} onClick={() => choose(id)} aria-pressed={id === demo.scope} aria-label={name}>
                 <AccountMark id={id} />

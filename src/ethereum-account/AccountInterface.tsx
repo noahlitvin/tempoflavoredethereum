@@ -1,4 +1,4 @@
-import { KeyRound, Timer, Wallet, ArrowLeftRight, type LucideIcon } from 'lucide-react'
+import { KeyRound, Timer, Wallet, ArrowLeftRight, Braces, type LucideIcon } from 'lucide-react'
 
 // Use the struct names from the Solidity draft. The two public mappings
 // generate getters, and receive and fallback have no function selector.
@@ -84,6 +84,24 @@ const areas: Area[] = [
   },
 ]
 
+const policyStructs = [
+  {
+    name: 'Session',
+    fields: ['address sponsor', 'uint64 expiresAt', 'TokenLimit[] limits', 'CallScope[] allowedCalls'],
+    summary: 'Pass this policy to grant() to set the fee sponsor, expiry, token limits and allowed calls. Read it back with session().',
+  },
+  {
+    name: 'TokenLimit',
+    fields: ['address token', 'uint256 amount', 'uint64 period'],
+    summary: 'All calls for a token share one limit. The first period starts at grant time and lasts the specified number of seconds. A zero period means the limit never resets.',
+  },
+  {
+    name: 'CallScope',
+    fields: ['uint256 tokenIndex', 'bytes4 selector', 'address recipient', 'bytes protocolCall'],
+    summary: 'Each rule selects a token limit by index. For transfers, specify the recipient and leave protocolCall empty. For approvals, specify the spender and the exact protocol call.',
+  },
+]
+
 export default function AccountInterface() {
   return (
     <section className="account-interface" aria-labelledby="interface-title">
@@ -112,6 +130,21 @@ export default function AccountInterface() {
             </dl>
           </section>
         ))}
+        <section>
+          <h3><Braces size={16} aria-hidden />Session policy</h3>
+          <dl>
+            {policyStructs.map(({ name, fields, summary }) => (
+              <div key={name}>
+                <dt>
+                  <code className="interface-struct">
+                    struct <strong>{name}</strong>{` {\n  ${fields.join(';\n  ')};\n}`}
+                  </code>
+                </dt>
+                <dd>{summary}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
     </section>
   )

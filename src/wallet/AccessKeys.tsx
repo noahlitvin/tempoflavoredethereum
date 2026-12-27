@@ -203,6 +203,7 @@ function ChatPermission({ demo }: { demo: Demo }) {
 type PermissionProps = { name: string; demo: Demo; connection: Connection }
 
 function sessionNote(wallet: Implementation) {
+  if (wallet.name === 'Default') return 'Session keys require the proposed Ethereum Account.'
   if (wallet.name !== 'Kernel') return 'This grant requires a compatible session key validator.'
   if (!wallet.extensions.includes('Session keys')) return 'Enable Session keys in Kernel on Ethereum to use this grant.'
 }
@@ -251,7 +252,9 @@ function Permission({ name, demo, connection }: PermissionProps) {
           {mode === 'view' && (
             <div className="access-options">
               {note && <small className="access-note">{note}</small>}
-              <small>{session ? 'Network fees count toward this key’s daily USDC limit.' : 'Every proposal needs your signature.'}</small>
+              <small>{!session ? 'Every proposal needs your signature.' : connection.feeRoute === 'sponsor'
+                ? 'Fee payer · ' + name + ' sponsor. Automatic payments pause if it’s unavailable.'
+                : 'Network fees count toward this key’s daily USDC limit. ' + demo.sessionFee(name)}</small>
               <Revoke onClick={() => setMode('revoke')} />
               {session && <button className="access-stage" onClick={() => setMode('run')}>Run session</button>}
               <button className="access-stage" onClick={() => {
@@ -287,7 +290,7 @@ function Permission({ name, demo, connection }: PermissionProps) {
           setMode('view')
         }}>
           <label>
-            Daily limit in USDC, including network fees
+            Daily limit in USDC{connection.feeRoute !== 'sponsor' && ', including network fees'}
             <input autoFocus inputMode="decimal" value={draft} maxLength={16}
               onChange={event => setDraft(event.target.value.replace(',', '.'))} />
             {!valid && <small>Use a positive amount with up to six decimals.</small>}
