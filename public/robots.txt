@@ -1,0 +1,13 @@
+# Keep live reads and the open-ended transaction graph out of crawls.
+User-agent: *
+Disallow: /api/
+Disallow: /activity
+Disallow: /blocks
+Disallow: /block/
+Disallow: /tx/
+Disallow: /address/
+Disallow: /token/
+
+# X can read the preview metadata in each page's HTML without live data.
+User-agent: Twitterbot
+Disallow: /api/
