@@ -83,19 +83,21 @@ const extensionOptions = {
 const accountProposals = [
   {
     title: 'Externally-owned account',
+    status: 'Current',
     icon: <KeyRound size={16} />,
     link: 'Read EIP-7702',
     href: 'https://eips.ethereum.org/EIPS/eip-7702',
     features: [
-      ['By default', 'One signer. No built-in smart account features.'],
-      ['Original key', 'The key is tied to the address and can always sign directly.'],
-      ['Delegation', 'A set code transaction lets you delegate to a smart account implementation.'],
+      ['By default', 'No code is deployed at this address.'],
+      ['Signing', 'One key controls the account and can always sign directly.'],
+      ['Smart account features', 'None until you delegate.'],
     ],
     changeable: true,
-    implementation: 'The original key can replace or clear the delegation.',
+    implementation: 'Choose an implementation above, then sign an EIP-7702 authorization to delegate to its address.',
   },
   {
     title: 'Frames',
+    status: 'Next',
     icon: <Layers size={16} />,
     link: 'Read EIP-8141',
     href: 'https://eips.ethereum.org/EIPS/eip-8141#set-delegate-in-the-default-code',
@@ -109,6 +111,7 @@ const accountProposals = [
   },
   {
     title: 'The Ethereum Account',
+    status: 'Proposed',
     icon: <img src="/brand/eth.svg" width="14" height="22" alt="" />,
     link: 'Read proposal',
     href: '/ethereum-account',
@@ -140,7 +143,7 @@ function DefaultAccountComparison() {
       }}>
         {accountProposals.map(proposal => (
           <div key={proposal.href} className={'account-proposal' + (proposal.href === '/ethereum-account' ? ' demo-glow' : '')}>
-            <h3>{proposal.icon}{proposal.title}</h3>
+            <h3>{proposal.icon}{proposal.title}<small>{proposal.status}</small></h3>
             {proposal.features.map(([title, description]) => (
               <span key={title}><b>{title}</b>{description}</span>
             ))}

@@ -273,13 +273,25 @@
 }
 .account-proposal:not(.demo-glow) { background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff0d }
 .account-proposal > h3 {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) auto;
+  justify-content: start;
   align-items: center;
   min-height: 22px;
-  gap: 9px;
+  gap: 8px;
   font-size: 15px;
   font-weight: 520;
+  text-wrap: balance;
   margin: 0 0 3px;
+}
+.account-proposal > h3 small {
+  background: #ffffff10;
+  border-radius: 5px;
+  padding: 2px 6px;
+  color: #cdced6;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
 }
 .account-proposal > a {
   display: flex;

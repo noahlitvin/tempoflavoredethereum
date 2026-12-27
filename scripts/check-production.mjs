@@ -764,9 +764,15 @@ try {
       assert.equal(await implementation.getByText('Can I switch to Ethereum Default?').count(), 0)
       await checkDefaultPreview()
       assert.equal(await proposals.locator('.account-proposal').count(), 3)
-      assert.deepEqual(await proposals.getByRole('heading').allTextContents(), [
+      const proposalHeadings = proposals.getByRole('heading', { level: 3 })
+      assert.deepEqual(await proposalHeadings.evaluateAll(headings => headings.map(heading => {
+        const title = heading.cloneNode(true)
+        title.querySelector('small')?.remove()
+        return title.textContent.trim()
+      })), [
         'Externally-owned account', 'Frames', 'The Ethereum Account',
       ])
+      assert.deepEqual(await proposalHeadings.locator('small').allTextContents(), ['Current', 'Next', 'Proposed'])
       assert.deepEqual(await proposals.locator('.account-proposal > a').allTextContents(), [
         'Read EIP-7702', 'Read EIP-8141', 'Read proposal',
       ])
