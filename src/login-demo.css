@@ -163,6 +163,10 @@
 .demo-derivatives h2 {
   text-wrap: balance;
 }
+.demo-derivatives .venue-help img[alt="Derive"] {
+  padding: 1px;
+  box-sizing: border-box;
+}
 .demo-agents p,
 .demo-derivatives p,
 .demo-privacy p,

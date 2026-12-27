@@ -287,7 +287,7 @@ function InferenceRoutes() {
       </svg>
       <VenueHelp
         label="How Venice and Cloudflare work"
-        description="In this example, your agent uses Venice credits for DeepSeek and pays Cloudflare per Qwen request via x402."
+        description="Venice offers private inference and accepts USDC on Base. Cloudflare lets you pay per request in stablecoins for select open models."
       >
         {providers.map(([name, id]) => (
           <img key={id} src={'/brand/models/' + id + '.svg'} alt={name} width="22" height="22" />

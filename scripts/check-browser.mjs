@@ -883,7 +883,7 @@ try {
   await page.getByText('You approve each transaction in the app before it’s sent.', { exact: true }).waitFor()
   await save('login-agent-review')
   await providerHelp.hover()
-  assert.match(await page.getByRole('tooltip').innerText(), /Venice.*DeepSeek.*Cloudflare.*per request.*Qwen/)
+  assert.match(await page.getByRole('tooltip').innerText(), /Venice.*private inference.*USDC on Base.*Cloudflare.*per request.*stablecoins/)
   await page.keyboard.press('Escape')
   await button('Next slide').click()
   const privacy = page.locator('.demo-privacy')
