@@ -328,6 +328,8 @@
   }
 }
 @media (max-width: 415px) {
+  .account-filename { font-size: clamp(11px, 3.5vw, 14px); }
+  .account-editor-bar button { min-width: 0; padding-inline: 4px; }
   .account-draft {
     font-size: clamp(11px, 2.95vw, 12px);
     letter-spacing: -0.025em;

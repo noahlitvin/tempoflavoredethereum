@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { SceneLoop } from './Atrium'
 import AccountInterface from './ethereum-account/AccountInterface'
 import core from './ethereum-account/AccountCore.sol?raw'
+import weightedGroup from './ethereum-account/WeightedGroup.sol?raw'
 import basic from './ethereum-account/EthereumAccount.sol?raw'
 import expanded from './ethereum-account/EthereumAccountMore.sol?raw'
 import { cards } from './social'
@@ -11,10 +12,13 @@ import { useMedia } from './useMedia'
 import './ethereum-account.css'
 
 // Display and copy a single file with one license and pragma in either view.
-function draft(variant: string) {
-  const source = variant.replace('import "./AccountCore.sol";', core.slice(core.indexOf('abstract contract')).trimEnd())
+function draft(filename: string, variant: string) {
+  const body = (file: string) => file.replace(/^[\s\S]*?pragma solidity [^;]+;/, '').trim()
+  const source = variant
+    .replace('import "./WeightedGroup.sol";', () => body(weightedGroup))
+    .replace('import "./AccountCore.sol";', () => body(core))
   const lineNumbers = source.trimEnd().split('\n').map((_, i) => i + 1).join('\n')
-  return { source, lineNumbers, highlightedSource: highlightSolidity(source) }
+  return { filename, source, lineNumbers, highlightedSource: highlightSolidity(source) }
 }
 
 const keywords = new Set(`
@@ -49,8 +53,8 @@ function highlightSolidity(text: string) {
   return result
 }
 
-const standardDraft = draft(basic)
-const extendedDraft = draft(expanded)
+const standardDraft = draft('EthereumAccount.sol', basic)
+const extendedDraft = draft('EthereumAccountMore.sol', expanded)
 
 function CopyCode({ source }: { source: string }) {
   const [label, setLabel] = useState('Copy code')
@@ -97,7 +101,7 @@ function AccountDiamond() {
 
 export default function EthereumAccount() {
   const [more, setMore] = useState(false)
-  const { source, lineNumbers, highlightedSource } = more ? extendedDraft : standardDraft
+  const { filename, source, lineNumbers, highlightedSource } = more ? extendedDraft : standardDraft
   return (
     <main id="explorer-content" className="ethereum-account">
       <header className="account-hero">
@@ -159,14 +163,14 @@ export default function EthereumAccount() {
       <section className="account-editor" aria-label="Account source code">
         <div className="account-editor-bar">
           <FileCode2 size={17} aria-hidden />
-          EthereumAccount.sol
+          <span className="account-filename">{filename}</span>
           <span className="account-draft">
             Based on <a href="https://eips.ethereum.org/EIPS/eip-8141">Frames (EIP-8141)</a> and
             the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore <span>(EIP-8571)</span></a>.
           </span>
-          <CopyCode key={String(more)} source={source} />
+          <CopyCode key={filename} source={source} />
         </div>
-        <pre key={String(more)} tabIndex={0} aria-label="EthereumAccount.sol, read-only Solidity source">
+        <pre key={filename} tabIndex={0} aria-label={`${filename}, read-only Solidity source`}>
           <span aria-hidden>{lineNumbers}</span>
           <code>{highlightedSource}</code>
         </pre>

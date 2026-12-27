@@ -78,6 +78,12 @@ try {
     for (const name of ['recover', 'grantAccount', 'editPermissions', 'authenticate', 'authenticateTransaction', 'PermissionsEdited']) {
       assert.equal(text.includes(name + '('), expanded, name)
     }
+    const filename = expanded ? 'EthereumAccountMore.sol' : 'EthereumAccount.sol'
+    assert.equal(await page.locator('.account-filename').innerText(), filename)
+    const source = await page.locator('.account-editor pre code').textContent()
+    assert.doesNotMatch(source, /^import /m)
+    assert.equal(source.includes('function editPermissions('), expanded)
+    assert.equal(source.split('abstract contract AccountCore')[0].includes('contract WeightedGroup'), expanded)
   }
   await checkInterface(false)
   await more.check()
