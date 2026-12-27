@@ -24,7 +24,7 @@
 .implementation-account small { margin-top: 2px }
 .implementation summary { cursor: pointer; font-weight: 500; font-size: 14px; list-style: none }
 .implementation summary::-webkit-details-marker { display: none }
-.implementation details[open] svg { transform: rotate(90deg) }
+.implementation details[open] summary svg { transform: rotate(90deg) }
 .implementation p { color: var(--muted); line-height: 1.55; margin: 0; text-wrap: pretty }
 .implementation-body > a {
   justify-content: space-between;
@@ -63,16 +63,76 @@
 .implementation-options [aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
 .implementation-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 4cqi;
   align-items: start;
 }
 .implementation-grid > :only-child { grid-column: 1 / -1 }
 @container (max-width: 660px) {
   .implementation-grid { grid-template-columns: minmax(0, 1fr) }
-  .implementation-grid > :not(:first-child) { padding-top: 12px; border-top: 1px solid var(--border) }
+  .implementation-grid > .implementation-extensions { padding-top: 12px; border-top: 1px solid var(--border) }
 }
-.implementation-extensions small { color: var(--muted); font-size: 12px }
+.implementation .implementation-empty {
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  text-align: center;
+  text-wrap: balance;
+  background: var(--surface);
+  padding: 22px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.implementation-links { display: flex; gap: 2px; margin-right: -6px }
+.implementation-source {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  opacity: .72;
+}
+.implementation-source:is(:hover, :focus-visible) { background: #ffffff0d; opacity: 1 }
+.implementation-source img[src="/brand/github.svg"] { filter: invert(1) }
+.custom-implementation { display: grid; gap: 10px; min-width: 0; font-size: 13px }
+.custom-implementation label { font-weight: 500 }
+.custom-address {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 7px 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.custom-address:focus-within { border-color: #777780 }
+.custom-address:has([aria-invalid=true]) { border-color: #e49290 }
+.custom-address input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--text);
+  font: 14px var(--mono);
+  border: 0;
+  padding: 0;
+  outline: none;
+}
+.custom-address button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12px;
+  background: var(--surface-hover);
+}
+.custom-address button:hover { background: #ffffff18 }
+.custom-implementation small { color: #f5a6a2; font-size: 12px }
+.custom-implementation p { display: flex; align-items: start; gap: 7px }
+.custom-implementation p svg { flex: none; color: #ffcb84; margin-top: 2px }
+.implementation-extensions small, .extension-settings small { color: var(--muted); font-size: 12px }
 .implementation-features summary, .implementation-extensions summary {
   display: flex;
   align-items: center;
@@ -90,16 +150,25 @@
 .implementation-extension summary { justify-content: start; gap: 6px; margin-right: 36px }
 .implementation-extension > label { display: flex; position: absolute; top: 0; right: -10px; padding: 10px; cursor: pointer }
 .implementation-extension input[type=checkbox] { margin: 0; cursor: pointer; accent-color: var(--text); width: 16px; height: 16px }
-.extension-fields {
+.implementation-settings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 14px;
+  gap: 10px;
+  min-width: 0;
+}
+.implementation-grid + .implementation-settings { margin-top: 16px }
+.extension-settings {
+  container-type: inline-size;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
   font-size: 13px;
+}
+.extension-settings h4 { font-size: 14px; font-weight: 500; margin: 0 0 12px }
+.extension-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 .extension-fields label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; align-content: end }
 .extension-fields :is(input, select) {
@@ -115,6 +184,14 @@
 }
 .extension-fields select { cursor: pointer; text-overflow: ellipsis }
 .extension-wide { grid-column: 1 / -1; min-width: 0 }
+@container (min-width: 560px) {
+  .extension-fields:not(.extension-payment) > .extension-wide:not(:only-child) { grid-column: auto }
+  .extension-key-list { align-content: end }
+}
+@container (min-width: 720px) {
+  .extension-payment { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) }
+  .extension-payment label.extension-wide { grid-column: auto }
+}
 .implementation .extension-fields p { margin: 0; font-size: 12px; overflow-wrap: anywhere }
 .extension-fields strong { font-weight: 500 }
 .extension-key-list { display: grid; gap: 10px }
@@ -133,7 +210,7 @@
 }
 .extension-guardians button { padding: 6px 9px; font-size: 12px }
 @media (pointer: coarse) {
-  .extension-fields input { font-size: 16px }
+  .extension-fields input, .custom-address input { font-size: 16px }
 }
 .permission-example {
   display: grid;
@@ -148,7 +225,6 @@
 .implementation .implementation-warning { color: #ffcb84; font-size: 13px }
 .implementation-apply button { width: 100%; border: none }
 .implementation-apply button:disabled { opacity: .45; cursor: default }
-.implementation label.wa-field input { width: 100%; font: 13px var(--mono) }
 .address-policy { text-align: left }
 .address-policy header .icon { margin-left: auto }
 .address-policy .implementation-account .account-mark { flex: none }
@@ -323,8 +399,8 @@
 }
 /* Keep the save actions clear of the fixed Design Preview button. */
 @container (min-width: 640px) {
-  .implementation-grid + .implementation-apply .implementation-buttons { order: -1 }
-  .implementation-grid + .implementation-apply .policy-compatibility { order: -2 }
+  .implementation-editor .implementation-apply .implementation-buttons { order: -1 }
+  .implementation-editor .implementation-apply .policy-compatibility { order: -2 }
 }
 .implementation-body .implementation-buttons { margin-top: 14px }
 .implementation-body .implementation-buttons .wa-submit { margin-top: 0 }

@@ -12,6 +12,7 @@ import PolicyCompatibility from './PolicyCompatibility'
 import { choices, implementationName, targetAccount, targetChain, type Implementation, type Target } from './implementations'
 import ImplementationNetwork from './ImplementationNetwork'
 import ExtensionOptions, { extensionDefaults } from './ExtensionOptions'
+import { CustomImplementation, ImplementationLinks } from './ImplementationLinks'
 import './implementation.css'
 
 const icons = {
@@ -171,10 +172,10 @@ function DefaultAccountComparison() {
 function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
   const { name } = wallet
   if (name === 'Default') return <DefaultAccountComparison />
-  if (name === 'Custom') return <p className="implementation-warning">Unverified contract. Check its permissions before giving it control of your account.</p>
+  if (name === 'Custom') return null
   return (
     <section className="implementation-features" aria-label="Built in">
-      <div className="policy-label"><h3>Built in</h3></div>
+      <div className="policy-label"><h3>Built in</h3><ImplementationLinks name={name} /></div>
       {features[name].map(([label, detail]) => (
         <details key={label}>
           <summary>{label}<ChevronRight size={14} aria-hidden="true" /></summary>
@@ -186,7 +187,7 @@ function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
         </details>
       ))}
       {name === 'Safe' && wallet.authority !== 'contract' && <p className="implementation-warning">
-        Safe delegation is experimental. Use a compatible deployment. Never delegate to the standard Safe singleton.
+        This design uses Safe’s experimental <a href="https://github.com/5afe/safe-eip7702/blob/main/safe-eip7702-contracts/contracts/SafeEIP7702Proxy.sol" target="_blank" rel="noopener noreferrer">7702 proxy</a>. Never delegate directly to the linked Safe singleton.
       </p>}
     </section>
   )
@@ -199,7 +200,7 @@ function Editor({ demo, target, startOnDefault, close, children }: {
   const [edit, update] = useState<Implementation>()
   const comparing = !edit && startOnDefault && saved.name !== 'Default'
   const draft: Implementation = edit ?? (comparing ? { name: 'Default', authority: saved.authority, extensions: [] } : saved)
-  const options = useRef<HTMLElement>(null)
+  const options = useRef<HTMLDivElement>(null)
   const { name, extensions, address = '' } = draft
   const personal = targetAccount(target) === 'personal'
   const available = name === 'Kernel' || name === 'Safe' ? extensionOptions[name] : []
@@ -221,43 +222,51 @@ function Editor({ demo, target, startOnDefault, close, children }: {
   }
 
   const configuration = name === 'Custom' && (
-    <label className="wa-field">
-      Implementation address
-      <input autoComplete="off" spellCheck={false} placeholder="0x…" value={address}
-        onChange={e => update({ ...draft, address: e.target.value.trim() })} />
-      {address && !valid && <small>Enter a nonzero address with 40 hexadecimal digits after 0x.</small>}
-    </label>
+    <CustomImplementation address={address} valid={valid} network={targetChain(target)}
+      change={value => update({ ...draft, address: value })} />
   )
 
   const capabilities = <BuiltInFeatures key={name} wallet={draft} />
-  const extensionsPanel = available.length > 0 && (
-    <section ref={options} className="implementation-extensions" aria-label="Extensions">
+  const extensionsPanel = available.length > 0 ? (
+    <section className="implementation-extensions" aria-label="Extensions">
       <div className="policy-label">
         <h3>Extensions</h3>
         {extensions.length > 0 && <small>{extensions.length} enabled</small>}
       </div>
-      {available.map(([item, detail]) => {
-        const enabled = extensions.includes(item)
-        const values = draft.settings?.[item] ?? extensionDefaults[item]
-        return <div key={name + item} className="implementation-extension">
+      {available.map(([item, detail]) => (
+        <div key={name + item} className="implementation-extension">
           <details>
             <summary>{item}<ChevronRight size={14} aria-hidden="true" /></summary>
             <p>{detail}</p>
-            {enabled && <ExtensionOptions item={item} values={values} demo={demo} target={target} ready={!changed}
-              change={(field, value) => update({ ...draft, settings: {
-                ...draft.settings, [item]: { ...values, [field]: value },
-              } })} />}
           </details>
           <label>
-            <input type="checkbox" aria-label={item} checked={enabled} onChange={e => {
-              const details = e.currentTarget.closest('.implementation-extension')!.querySelector('details')!
-              details.open = e.target.checked
-              update({ ...draft, extensions: enabled ? extensions.filter(x => x !== item) : [...extensions, item] })
-            }} />
+            <input type="checkbox" aria-label={item} checked={extensions.includes(item)}
+              onChange={e => update({ ...draft, extensions: e.target.checked
+                ? [...extensions, item] : extensions.filter(x => x !== item) })} />
           </label>
         </div>
-      })}
+      ))}
     </section>
+  ) : (name === 'Ambire' || name === 'MetaMask DeleGator') && (
+    <p className="implementation-empty">This implementation has no configuration or extensions.</p>
+  )
+
+  const settings = extensions.length > 0 && (
+    <div ref={options} className="implementation-settings">
+      {available.map(([item]) => {
+        if (!extensions.includes(item)) return null
+        const values = draft.settings?.[item] ?? extensionDefaults[item]
+        return (
+          <section key={name + item} className="extension-settings" aria-label={item}>
+            <h4>{item}</h4>
+            <ExtensionOptions item={item} values={values} demo={demo} target={target} ready={!changed}
+              change={(field, value) => update({ ...draft, settings: {
+                ...draft.settings, [item]: { ...values, [field]: value },
+              } })} />
+          </section>
+        )
+      })}
+    </div>
   )
 
   const actions = changed ? (
@@ -276,7 +285,6 @@ function Editor({ demo, target, startOnDefault, close, children }: {
         <button className="wa-submit" disabled={!valid || blocked} onClick={() => {
           const invalid = options.current?.querySelector<HTMLInputElement>('input:invalid, select:invalid')
           if (invalid) {
-            invalid.closest('details')!.open = true
             invalid.reportValidity()
             return
           }
@@ -293,7 +301,7 @@ function Editor({ demo, target, startOnDefault, close, children }: {
     </div>
   ) : close && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>
 
-  if (close) return <>{configuration}{capabilities}{extensionsPanel}{actions}</>
+  if (close) return <>{configuration}{capabilities}{extensionsPanel}{settings}{actions}</>
 
   return (
     <div className="key-accounts implementation-editor">
@@ -305,6 +313,7 @@ function Editor({ demo, target, startOnDefault, close, children }: {
             {capabilities}
             {extensionsPanel}
           </div>
+          {settings}
           {actions}
         </div>
         {!switching && supportsPolicies(saved) && children}

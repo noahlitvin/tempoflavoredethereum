@@ -105,3 +105,5 @@ The Attestations diagram uses a monochrome SVG adaptation of the [Ethereum Attes
 | [RENGA](https://opensea.io/collection/renga) | [Collection portrait](https://i2c.seadn.io/ethereum/05357f37a6184a97b07f7cefc099d993/b11e36be14a5d31c75b19d03996fed/f3b11e36be14a5d31c75b19d03996fed.gif?frame-time=1&h=250&w=250) |
 
 The fifth slide uses [six model and provider marks](model-marks.md).
+
+The implementation links use the [Etherscan light circle mark](https://etherscan.io/brandassets) and GitHub’s [Octicons mark](https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg) ([MIT license](../public/brand/github-LICENSE.txt)).

@@ -18,7 +18,7 @@ export default function SafeExtensionOptions({ item, values, change }: {
   const step = values.token === 'USDC' ? 0.000001 : 0.00000001
 
   return (
-    <div className="extension-fields">
+    <div className="extension-fields extension-payment">
       <label className="extension-wide">
         {limit ? 'Delegate' : 'Recipient'}
         <input required pattern={addressPattern.source}
