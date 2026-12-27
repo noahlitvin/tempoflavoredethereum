@@ -83,7 +83,12 @@
   border-radius: 12px;
   font-size: 13px;
 }
-.implementation-links { display: flex; gap: 2px; margin-right: -6px }
+.implementation-links { display: flex; align-items: center; gap: 2px }
+.implementation > .implementation-links {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
 .implementation-source {
   display: grid;
   place-items: center;
@@ -430,10 +435,8 @@
   color: var(--bg);
 }
 .key-accounts .implementation-apply button:enabled:hover { opacity: .9 }
-@container (max-width: 430px) {
+@container (max-width: 500px) {
   .implementation-buttons {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
     align-items: stretch;
     width: 100%;
   }
@@ -442,9 +445,14 @@
     padding-inline: 12px;
     text-wrap: balance;
   }
-  .implementation-buttons button:only-child { grid-column: 1 / -1 }
+  .implementation-buttons .wa-submit { flex: 1 }
+  .implementation-buttons .implementation-cancel { width: auto }
   .implementation-action-full { display: none }
   .implementation-action-short { display: inline }
+}
+@container (max-width: 305px) {
+  .implementation-buttons:has(.implementation-links) { flex-wrap: wrap }
+  .implementation-buttons:has(.implementation-links) .wa-submit { flex-basis: 100% }
 }
 
 .policy-compatibility {

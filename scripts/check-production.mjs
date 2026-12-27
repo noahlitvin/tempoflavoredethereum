@@ -194,8 +194,11 @@ try {
     assert.equal(await implementationGrid.locator('.extension-fields').count(), 0)
   }
   async function checkImplementationLinks() {
-    const links = implementationGrid.locator('.implementation-links a')
+    const links = implementation.locator('.implementation-links a')
     assert.equal(await links.count(), 2)
+    if (await implementation.locator('.implementation-cancel').count()) {
+      assert.equal(await implementation.locator('.implementation-cancel + .implementation-links').count(), 1)
+    }
     assert.match(await links.first().getAttribute('href'), /^https:\/\/etherscan\.io\/address\/0x[\da-f]{40}#code$/i)
     assert.match(await links.last().getAttribute('href'), /^https:\/\/github\.com\/.+\/blob\/.+\.sol$/)
   }

@@ -175,7 +175,7 @@ function BuiltInFeatures({ wallet }: { wallet: Implementation }) {
   if (name === 'Custom') return null
   return (
     <section className="implementation-features" aria-label="Built in">
-      <div className="policy-label"><h3>Built in</h3><ImplementationLinks name={name} /></div>
+      <div className="policy-label"><h3>Built in</h3></div>
       {features[name].map(([label, detail]) => (
         <details key={label}>
           <summary>{label}<ChevronRight size={14} aria-hidden="true" /></summary>
@@ -269,6 +269,7 @@ function Editor({ demo, target, startOnDefault, close, children }: {
     </div>
   )
 
+  const links = name !== 'Default' && name !== 'Custom' && <ImplementationLinks name={name} />
   const actions = changed ? (
     <div className="implementation-apply">
       {!blocked && demo.assignments[target].customId && <PolicyCompatibility target={target} implementation={draft} />}
@@ -282,6 +283,7 @@ function Editor({ demo, target, startOnDefault, close, children }: {
       </div>
       <div className="implementation-buttons">
         {!comparing && <button className="implementation-cancel" onClick={() => update(saved)}>Cancel</button>}
+        {links}
         <button className="wa-submit" disabled={!valid || blocked} onClick={() => {
           const invalid = options.current?.querySelector<HTMLInputElement>('input:invalid, select:invalid')
           if (invalid) {
@@ -299,7 +301,10 @@ function Editor({ demo, target, startOnDefault, close, children }: {
         </button>
       </div>
     </div>
-  ) : close && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>
+  ) : <>
+    {links}
+    {close && <Link to="/terminal/security">View Security <ChevronRight size={15} /></Link>}
+  </>
 
   if (close) return <>{configuration}{capabilities}{extensionsPanel}{settings}{actions}</>
 
