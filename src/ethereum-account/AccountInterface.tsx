@@ -1,27 +1,35 @@
 import { KeyRound, Timer, Wallet, ArrowLeftRight, Braces, type LucideIcon } from 'lucide-react'
 
-// Use the struct names from the Solidity draft. The two public mappings
-// generate getters, and receive and fallback have no function selector.
+// The public mappings generate getters. Receive and fallback have no selector.
 type Area = {
   title: string
   icon: LucideIcon
   calls: {
     name: string
     params: string[]
+    moreOnly?: boolean
     view?: boolean
     returns?: string
     summary: string
   }[]
 }
 
-const areas: Area[] = [
+const rotationParams = ['bytes32 oldId', 'uint256 threshold', 'Member[] members', 'bytes[] memberData']
+
+const areas = (more: boolean): Area[] => [
   {
     title: 'Signing keys', icon: KeyRound,
     calls: [
       {
         name: 'setOwners',
-        params: ['bytes32 oldId', 'uint256 threshold', 'Member[] members', 'bytes[] memberData'],
-        summary: 'Replace the signing group and set how many keys must sign, with approval from both groups.',
+        params: rotationParams,
+        summary: more
+          ? 'Set a new signing group and weight threshold with both groups’ approval, keeping existing sessions.'
+          : 'Replace the signing group and set how many keys must sign, with approval from both groups.',
+      },
+      {
+        name: 'recover', params: rotationParams, moreOnly: true,
+        summary: 'Rotate keys with both groups’ approval and invalidate all sessions in the same transaction.',
       },
       {
         name: 'isValidSignature', params: ['bytes32 hash', 'bytes auth'], view: true, returns: 'bytes4',
@@ -38,12 +46,23 @@ const areas: Area[] = [
         summary: 'Issue a session key with a fee sponsor, an expiry, spending limits and allowed calls.',
       },
       {
+        name: 'grantAccount', params: ['address delegate', 'Session policy'], moreOnly: true,
+        summary: 'Give another Ethereum Account a session that follows its current signing group as keys rotate.',
+      },
+      {
+        name: 'editPermissions', moreOnly: true,
+        params: ['bytes32 id', 'uint256 expectedVersion', 'uint256[] caps', 'CallScope[] calls'],
+        summary: 'Replace calls and caps in token order while keeping the current period and spending history. An empty call list pauses the key.',
+      },
+      {
         name: 'session', params: ['bytes32 id'], view: true, returns: 'Session',
         summary: 'See who pays fees, when the key expires and what it can spend or call.',
       },
       {
         name: 'version', params: ['bytes32 id'], view: true, returns: 'uint256',
-        summary: 'See how many times this key has been granted access, even after revocation.',
+        summary: more
+          ? 'Read the revision that advances with each grant or edit, so old signatures can’t authorize new rules.'
+          : 'See how many times this key has been granted access, even after revocation.',
       },
       {
         name: 'revoke', params: ['bytes32 id'],
@@ -72,6 +91,10 @@ const areas: Area[] = [
   {
     title: 'Transaction handling', icon: ArrowLeftRight,
     calls: [
+      {
+        name: 'authenticateTransaction', params: ['bytes data'], moreOnly: true, view: true, returns: 'bytes32',
+        summary: 'Let the Keystore verify a delegate’s current signing group and return its session ID.',
+      },
       {
         name: 'receive', params: [],
         summary: 'Accept ETH sent directly to the account.',
@@ -102,16 +125,16 @@ const policyStructs = [
   },
 ]
 
-export default function AccountInterface() {
+export default function AccountInterface({ more }: { more: boolean }) {
   return (
     <section className="account-interface" aria-labelledby="interface-title">
       <h2 id="interface-title">Interface</h2>
       <div className="interface-list">
-        {areas.map(({ title, icon: Icon, calls }) => (
+        {areas(more).map(({ title, icon: Icon, calls }) => (
           <section key={title}>
             <h3><Icon size={16} aria-hidden />{title}</h3>
             <dl>
-              {calls.map(({ name, params, view, returns, summary }) => (
+              {calls.filter(call => more || !call.moreOnly).map(({ name, params, view, returns, summary }) => (
                 <div key={name}>
                   <dt>
                     <code>
@@ -127,6 +150,14 @@ export default function AccountInterface() {
                   <dd>{summary}</dd>
                 </div>
               ))}
+              {more && title === 'Signing keys' && <div>
+                <dt><code className="interface-struct">struct <strong>Member</strong>{` {
+  address authenticator;
+  bytes32 id;
+  uint8 weight;
+}`}</code></dt>
+                <dd>Each distinct key contributes its weight once. Keys with a combined weight at or above the threshold have full control.</dd>
+              </div>}
             </dl>
           </section>
         ))}

@@ -62,10 +62,51 @@
   color: color-mix(in srgb, var(--muted) 70%, var(--text));
   text-wrap: pretty;
 }
-.account-features h2,
-.account-interface h2 {
+.features-heading {
   grid-column: 1 / -1;
-  margin: 0 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.features-heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: -10px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 18px;
+}
+.features-heading input {
+  appearance: none;
+  cursor: pointer;
+  width: 30px;
+  height: 18px;
+  padding: 2px;
+  margin: 0;
+  border-radius: 10px;
+  background: #92919b;
+}
+.features-heading input::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+.features-heading input:checked { background: var(--primary); }
+.features-heading input:checked::before { transform: translateX(12px); }
+@media (prefers-reduced-motion: no-preference) {
+  .features-heading input { transition: background-color 150ms ease; }
+  .features-heading input::before { transition: transform 150ms ease; }
+}
+.features-heading h2,
+.account-interface h2 {
+  margin: 0;
   color: var(--muted);
   text-align: left;
   font-size: 12px;
@@ -91,6 +132,12 @@
 .account-features strong {
   color: var(--text);
   font-weight: 540;
+}
+.account-features a {
+  white-space: nowrap;
+  font-size: 0.85em;
+  font-weight: 510;
+  text-underline-offset: 3px;
 }
 .rotation-flow {
   display: flex;

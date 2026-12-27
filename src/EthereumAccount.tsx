@@ -3,13 +3,20 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SceneLoop } from './Atrium'
 import AccountInterface from './ethereum-account/AccountInterface'
-import source from './ethereum-account/EthereumAccount.sol?raw'
+import core from './ethereum-account/AccountCore.sol?raw'
+import basic from './ethereum-account/EthereumAccount.sol?raw'
+import expanded from './ethereum-account/EthereumAccountMore.sol?raw'
 import { cards } from './social'
 import { useMedia } from './useMedia'
 import './ethereum-account.css'
 
-// Keep the source selectable as one continuous string, separate from the gutter.
-const lineNumbers = source.trimEnd().split('\n').map((_, i) => i + 1).join('\n')
+// Display and copy a single file with one license and pragma in either view.
+function draft(variant: string) {
+  const source = variant.replace('import "./AccountCore.sol";', core.slice(core.indexOf('abstract contract')).trimEnd())
+  const lineNumbers = source.trimEnd().split('\n').map((_, i) => i + 1).join('\n')
+  return { source, lineNumbers, highlightedSource: highlightSolidity(source) }
+}
+
 const keywords = new Set(`
   pragma solidity import abstract contract interface library is using for struct enum
   function constructor receive fallback modifier event error emit revert
@@ -42,9 +49,10 @@ function highlightSolidity(text: string) {
   return result
 }
 
-const highlightedSource = highlightSolidity(source)
+const standardDraft = draft(basic)
+const extendedDraft = draft(expanded)
 
-function CopyCode() {
+function CopyCode({ source }: { source: string }) {
   const [label, setLabel] = useState('Copy code')
   useEffect(() => {
     if (label === 'Copy code') return
@@ -88,6 +96,8 @@ function AccountDiamond() {
 }
 
 export default function EthereumAccount() {
+  const [more, setMore] = useState(false)
+  const { source, lineNumbers, highlightedSource } = more ? extendedDraft : standardDraft
   return (
     <main id="explorer-content" className="ethereum-account">
       <header className="account-hero">
@@ -102,7 +112,13 @@ export default function EthereumAccount() {
         Anyone could still deploy a custom subaccount as a smart contract with an owner.
       </p>
       <div className="account-features">
-        <h2>Features</h2>
+        <div className="features-heading">
+          <h2>Features</h2>
+          <label>
+            More
+            <input type="checkbox" role="switch" checked={more} onChange={event => setMore(event.target.checked)} />
+          </label>
+        </div>
         <ul>
           <li>
             <strong>Rotate signing keys</strong> in one transaction without changing your Ethereum address.
@@ -116,14 +132,30 @@ export default function EthereumAccount() {
           </li>
           <li><strong>Choose a signing threshold</strong> such as two out of three signing keys.</li>
           <li><strong>Require that threshold</strong> for unrestricted transfers and contract calls.</li>
+          {more && <>
+            <li>
+              <strong>Give keys different weights.</strong> A hardware wallet could sign alone, or your phone and laptop could sign together. <a href="https://tips.sh/1107">TIP-1107</a>
+            </li>
+            <li>
+              <strong>Recover after a compromise.</strong> With enough current signers, rotate keys and revoke every session at once. Routine rotation keeps sessions active as in <a href="https://tips.sh/1111">TIP-1111</a>.
+            </li>
+          </>}
         </ul>
         <ul>
           <li><strong>Issue session keys</strong> limited to specific contracts, functions and recipients. Set an expiry or revoke a key early.</li>
           <li><strong>Set one-time or recurring limits</strong> per token, like 25 USDe every 24 hours. The account checks balances and clears temporary approvals.</li>
           <li><strong>Choose a fee sponsor</strong> to pay for session transactions in a separate frame.</li>
+          {more && <>
+            <li>
+              <strong>Use another account as a session key.</strong> It must meet its own signing threshold for each spend and can’t delegate that permission further. <a href="https://tips.sh/1111">TIP-1111</a>
+            </li>
+            <li>
+              <strong>Edit allowed calls and spending limits</strong> as in <a href="https://tips.sh/1011">TIP-1011</a>. This draft also counts earlier spending in the same period toward the new limit.
+            </li>
+          </>}
         </ul>
       </div>
-      <AccountInterface />
+      <AccountInterface more={more} />
       <section className="account-editor" aria-label="Account source code">
         <div className="account-editor-bar">
           <FileCode2 size={17} aria-hidden />
@@ -132,9 +164,9 @@ export default function EthereumAccount() {
             Based on <a href="https://eips.ethereum.org/EIPS/eip-8141">Frames (EIP-8141)</a> and
             the <a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8571.md">Minimal Keystore <span>(EIP-8571)</span></a>.
           </span>
-          <CopyCode />
+          <CopyCode key={String(more)} source={source} />
         </div>
-        <pre tabIndex={0} aria-label="EthereumAccount.sol, read-only Solidity source">
+        <pre key={String(more)} tabIndex={0} aria-label="EthereumAccount.sol, read-only Solidity source">
           <span aria-hidden>{lineNumbers}</span>
           <code>{highlightedSource}</code>
         </pre>
