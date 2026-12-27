@@ -62,7 +62,8 @@
   color: color-mix(in srgb, var(--muted) 70%, var(--text));
   text-wrap: pretty;
 }
-.account-features h2 {
+.account-features h2,
+.account-interface h2 {
   grid-column: 1 / -1;
   margin: 0 0 4px;
   color: var(--muted);
@@ -113,6 +114,10 @@
   background: var(--primary-soft);
 }
 @media (max-width: 810px) {
+  .ethereum-account .account-intro {
+    font-size: 15px;
+    padding-inline: 0;
+  }
   .rotation-flow {
     gap: 4px;
     font-size: 11px;
@@ -122,6 +127,49 @@
 .account-intro a,
 .account-draft a {
   text-underline-offset: 3px;
+}
+.account-interface {
+  max-width: 860px;
+  margin: 38px auto 0;
+}
+.account-interface h2 { margin-bottom: 16px; }
+.interface-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.interface-list section + section { border-top: 1px solid var(--border); }
+.account-interface h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 20px;
+  background: #f8f8fa;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 550;
+}
+.account-interface h3 svg { color: var(--muted); stroke-width: 1.7; }
+.account-interface dl { margin: 0; padding-inline: 20px; }
+.account-interface dl > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 6%;
+  padding: 16px 0;
+}
+.account-interface dl > div + div { border-top: 1px solid var(--border); }
+.account-interface dt { font: 13px/1.65 var(--mono); letter-spacing: -.02em; }
+.account-interface code { font: inherit; }
+.account-interface strong { color: var(--primary); font-weight: 600; }
+.interface-param { white-space: nowrap; }
+.interface-result { color: var(--muted); white-space: nowrap; }
+.account-interface dd {
+  margin: 0;
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: 14px;
+  text-wrap: pretty;
 }
 .account-editor {
   margin-top: 36px;
@@ -237,7 +285,7 @@
   .ethereum-account .account-intro {
     max-width: 460px;
     margin-top: 26px;
-    font-size: 15px;
+    padding-inline: 8px;
     text-align: left;
     text-wrap: pretty;
   }
@@ -250,6 +298,11 @@
     row-gap: 10px;
   }
   .account-features ul { gap: 10px; }
+  .account-interface { max-width: 460px; margin-top: 28px; }
+  .account-interface h2 { margin: 0 8px 12px; }
+  .account-interface h3 { padding-inline: 14px; }
+  .account-interface dl { padding-inline: 14px; }
+  .account-interface dl > div { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 0; }
   .account-editor { margin-top: 24px; }
   .account-editor-bar {
     padding: 7px 4px 7px 12px;
