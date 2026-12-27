@@ -382,31 +382,10 @@
     overflow-y: auto;
     border-radius: 20px;
   }
-  .feature-toggle {
+  .login > .feature-toggle {
     position: fixed;
     left: calc(12px + env(safe-area-inset-left));
     bottom: calc(14px + env(safe-area-inset-bottom));
     z-index: 11;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 13px;
-    height: 36px;
-    border: 1px solid #ffffff1f;
-    border-radius: 999px;
-    background: linear-gradient(125deg, #30293e, #1d1b23);
-    color: #f6f3ff;
-    font-size: 12px;
-    font-weight: 510;
-    letter-spacing: -0.01em;
-    box-shadow: 0 3px 14px #0002;
-  }
-  .feature-toggle svg {
-    width: 16px;
-    height: 16px;
-    color: #c9afff;
-  }
-  .feature-toggle:active {
-    background: #393144;
   }
 }

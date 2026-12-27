@@ -238,7 +238,7 @@ export default function ProtocolChat({ protocol, demo, actions }: {
             </div>
             {actions}
             <div className="chat-context">
-              {compact && <button onClick={() => setBrowse(true)}><Layers size={16} />Protocols</button>}
+              {compact && <button className="feature-toggle" onClick={() => setBrowse(true)}><Layers />Protocols</button>}
               {!empty && <button className="chat-reset" aria-label="New chat" data-tooltip="New chat" onClick={() => {
                 setTurns([])
                 setDraft('')
