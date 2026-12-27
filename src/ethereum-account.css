@@ -209,6 +209,11 @@
 .account-interface dl > div + div { border-top: 1px solid var(--border); }
 .account-interface dt { font: 13px/1.65 var(--mono); letter-spacing: -.02em; }
 .account-interface code { font: inherit; }
+.account-interface h3 code {
+  margin-left: auto;
+  color: var(--muted);
+  font: 12px var(--mono);
+}
 .account-interface strong { color: var(--primary); font-weight: 600; }
 .interface-struct { white-space: pre-wrap; }
 .interface-param { white-space: nowrap; }

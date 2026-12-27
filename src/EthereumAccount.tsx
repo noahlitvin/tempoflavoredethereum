@@ -116,7 +116,7 @@ export default function EthereumAccount() {
           <h2>Features</h2>
           <label>
             More
-            <input type="checkbox" role="switch" checked={more} onChange={event => setMore(event.target.checked)} />
+            <input type="checkbox" role="switch" autoComplete="off" checked={more} onChange={event => setMore(event.target.checked)} />
           </label>
         </div>
         <ul>

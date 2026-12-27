@@ -68,6 +68,23 @@ const nav = async (name) => {
 }
 const usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
 try {
+  await open('/ethereum-account')
+  const more = page.locator('.account-features').getByRole('switch', { name: 'More' })
+  const accountInterface = page.locator('.account-interface')
+  const checkInterface = async (expanded) => {
+    assert.equal(await more.isChecked(), expanded)
+    const text = await accountInterface.innerText()
+    assert.match(text, /setOwners\(/)
+    for (const name of ['recover', 'grantAccount', 'editPermissions', 'authenticate', 'authenticateTransaction', 'PermissionsEdited']) {
+      assert.equal(text.includes(name + '('), expanded, name)
+    }
+  }
+  await checkInterface(false)
+  await more.check()
+  await checkInterface(true)
+  await more.uncheck()
+  await checkInterface(false)
+
   await open('/')
   await page
     .getByRole('heading', {

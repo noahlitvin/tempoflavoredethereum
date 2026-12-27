@@ -1,9 +1,12 @@
-import { KeyRound, Timer, Wallet, ArrowLeftRight, Braces, type LucideIcon } from 'lucide-react'
+import { KeyRound, Timer, Wallet, ArrowLeftRight, Braces, Scale, Radio, type LucideIcon } from 'lucide-react'
 
 // The public mappings generate getters. Receive and fallback have no selector.
 type Area = {
   title: string
   icon: LucideIcon
+  moreOnly?: boolean
+  contract?: string
+  events?: boolean
   calls: {
     name: string
     params: string[]
@@ -34,6 +37,19 @@ const areas = (more: boolean): Area[] => [
       {
         name: 'isValidSignature', params: ['bytes32 hash', 'bytes auth'], view: true, returns: 'bytes4',
         summary: 'Check whether the account’s signing group approved a message.',
+      },
+    ],
+  },
+  {
+    title: 'Weighted signatures', icon: Scale, moreOnly: true, contract: 'WeightedGroup',
+    calls: [
+      {
+        name: 'authenticate', params: ['bytes32 hash', 'bytes data'], view: true, returns: 'bytes32',
+        summary: 'Check the signatures on a message and return the group ID if their combined weight meets the threshold.',
+      },
+      {
+        name: 'authenticateTransaction', params: ['bytes data'], view: true, returns: 'bytes32',
+        summary: 'Check the proofs for the current transaction and count each signing key’s weight once.',
       },
     ],
   },
@@ -105,6 +121,27 @@ const areas = (more: boolean): Area[] => [
       },
     ],
   },
+  {
+    title: 'Account events', icon: Radio, moreOnly: true, events: true,
+    calls: [
+      {
+        name: 'OwnersSet', params: ['bytes32 indexed id', 'uint256 threshold', 'Member[] members'],
+        summary: 'Records the signing group, each key’s weight and the threshold when the account is created or its keys rotate.',
+      },
+      {
+        name: 'SessionsCancelled', params: ['uint256 epoch'],
+        summary: 'Marks the start of a new session epoch after recovery. All earlier sessions are invalid.',
+      },
+      {
+        name: 'AccountGranted', params: ['bytes32 indexed id', 'address indexed delegate'],
+        summary: 'Links a session ID to the Ethereum Account that can spend within its limits.',
+      },
+      {
+        name: 'PermissionsEdited', params: ['bytes32 indexed id', 'uint256 version'],
+        summary: 'Identifies the updated session and its new version so wallets can refresh the allowed calls and limits.',
+      },
+    ],
+  },
 ]
 
 const policyStructs = [
@@ -130,14 +167,15 @@ export default function AccountInterface({ more }: { more: boolean }) {
     <section className="account-interface" aria-labelledby="interface-title">
       <h2 id="interface-title">Interface</h2>
       <div className="interface-list">
-        {areas(more).map(({ title, icon: Icon, calls }) => (
+        {areas(more).filter(area => more || !area.moreOnly).map(({ title, icon: Icon, calls, contract, events }) => (
           <section key={title}>
-            <h3><Icon size={16} aria-hidden />{title}</h3>
+            <h3><Icon size={16} aria-hidden />{title}{contract && <code>{contract}</code>}</h3>
             <dl>
               {calls.filter(call => more || !call.moreOnly).map(({ name, params, view, returns, summary }) => (
                 <div key={name}>
                   <dt>
                     <code>
+                      {events && 'event '}
                       <strong>{name}</strong>(<wbr />{params.map((param, index) => (
                         <span key={param}>{index > 0 && ', '}<span className="interface-param">{param}</span></span>
                       ))})
@@ -150,7 +188,7 @@ export default function AccountInterface({ more }: { more: boolean }) {
                   <dd>{summary}</dd>
                 </div>
               ))}
-              {more && title === 'Signing keys' && <div>
+              {contract === 'WeightedGroup' && <div>
                 <dt><code className="interface-struct">struct <strong>Member</strong>{` {
   address authenticator;
   bytes32 id;
