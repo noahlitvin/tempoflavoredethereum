@@ -79,7 +79,18 @@ export default function Tooltip() {
       tip.hidden = false
       const rect = active.getBoundingClientRect()
       if (networks) return positionNetworks(tip, rect, JSON.parse(text))
-      tip.textContent = text
+      const list = active.hasAttribute('data-tooltip-list')
+      if (list) {
+        const items = document.createElement('ul')
+        for (const label of text.split('\n')) {
+          const item = document.createElement('li')
+          item.textContent = label
+          items.append(item)
+        }
+        tip.replaceChildren(items)
+        tip.scrollTop = 0
+        tip.style.maxHeight = Math.max(rect.top - 14, innerHeight - rect.bottom - 14) + 'px'
+      } else tip.textContent = text
       if (active.dataset.tooltipTitle) {
         const title = document.createElement('strong')
         title.textContent = active.dataset.tooltipTitle
@@ -124,7 +135,7 @@ export default function Tooltip() {
         if (event.pointerType === 'touch' || !active) return
         const next = event.relatedTarget as Node | null
         if (active.contains(next) || tip.contains(next)) return
-        if (!tip.hidden && active.hasAttribute('data-network-list')) {
+        if (!tip.hidden && active.matches('[data-network-list], [data-tooltip-list]')) {
           window.clearTimeout(pending)
           pending = window.setTimeout(close, 100)
         } else close()

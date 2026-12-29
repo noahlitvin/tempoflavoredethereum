@@ -22,6 +22,21 @@
   font-weight: 600;
   margin-bottom: 2px;
 }
+#explorer-tooltip:has(> ul) {
+  padding: 8px 12px;
+  text-align: left;
+  pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#explorer-tooltip > ul {
+  margin: 0;
+  padding-left: 14px;
+  list-style: disc;
+}
+#explorer-tooltip > ul li::marker {
+  color: #777780;
+}
 #explorer-tooltip.wide {
   max-width: min(440px, 100vw - 24px);
 }

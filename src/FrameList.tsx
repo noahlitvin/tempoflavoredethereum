@@ -22,14 +22,14 @@ export function FrameSequence({ frames, hash }: { frames: Frame[]; hash: string 
   const network = useChain()
   const modes = frameResults(frames).map(result => result.mode)
   const total = modes.length + (modes.length === 1 ? ' frame' : ' frames')
-  const types = modes.join(' · ')
   return (
     <Link
       className="frame-sequence"
       to={onChain('/tx/' + hash, network)}
-      aria-label={total + ', ' + types}
+      aria-label={total + ', ' + modes.join(', ')}
       data-tooltip-title={total}
-      data-tooltip={types}
+      data-tooltip={modes.join('\n')}
+      data-tooltip-list
     >
       {modes.slice(0, 6).map((mode, i) => {
         const Icon = frameIcons[mode]

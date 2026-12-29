@@ -45,7 +45,6 @@
     transition: transform 160ms ease;
   }
 }
-.devnet-label,
 .frame-usage,
 .frame-status,
 .frame-heading button {
@@ -56,7 +55,7 @@
 .hegota-activity .frame-sequence {
   width: fit-content;
   min-height: 24px;
-  gap: 6px;
+  gap: 4px;
   color: var(--muted);
 }
 .hegota-activity .frame-sequence:is(:hover, :focus-visible) {
@@ -267,7 +266,7 @@
     justify-self: center;
   }
   .hegota-activity .frame-sequence {
-    gap: 3px;
+    gap: 2px;
   }
   .hegota-activity .frame-sequence svg {
     width: 13px;
@@ -305,6 +304,7 @@
 .hegota-switch:hover {
   color: var(--text);
 }
+.devnet-label,
 .detail-count,
 .frame-count {
   display: inline-block;
