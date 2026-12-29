@@ -19,8 +19,13 @@
 }
 #explorer-tooltip > strong {
   display: block;
+  color: #63636c;
+  font-size: 10px;
   font-weight: 600;
-  margin-bottom: 2px;
+  line-height: 16px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
 }
 #explorer-tooltip:has(> ul) {
   padding: 8px 12px;

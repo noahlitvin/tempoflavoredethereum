@@ -56,7 +56,7 @@ try {
   await tooltip.locator('strong').waitFor()
   const total = await tooltip.locator('strong').innerText()
   const types = tooltip.locator('li')
-  assert.match(total, /^\d+ frames?$/)
+  assert.match(total, /^\d+ FRAMES?$/)
   assert.equal(await types.count(), parseInt(total, 10))
   const iconClasses = icons => icons.evaluateAll(nodes => nodes.map(icon => icon.getAttribute('class')))
   assert.deepEqual(await iconClasses(types.locator('svg')), await iconClasses(sequence.locator('svg')))
