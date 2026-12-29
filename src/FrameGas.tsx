@@ -1,4 +1,4 @@
-import { frameIcons } from './FrameList'
+import { frameIcons, frameLabel } from './FrameList'
 import type { frameResults } from './frames'
 import './frame-gas.css'
 
@@ -39,7 +39,7 @@ export function FrameGas({ results }: { results: ReturnType<typeof frameResults>
               return (
                 <li key={index}>
                   <span className="frame-index mono">{index}</span>
-                  <span className="frame-mode"><Icon size={16} />{mode}</span>
+                  <span className="frame-mode"><Icon size={16} />{frameLabel(mode)}</span>
                   <span className="frame-gas-track" aria-hidden="true">
                     {execution != null && state != null && execution + state === total ? (
                       <>

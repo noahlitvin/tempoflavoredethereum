@@ -11,6 +11,10 @@ type Result = ReturnType<typeof frameResults>[number]
 export const frameIcons = { Proof: Fingerprint, Verify: ShieldCheck, Sender: ArrowUpRight, Default: Box, Unknown: Box }
 const gas = (value?: string) => value == null ? '—' : Number(value).toLocaleString('en-US')
 
+export function frameLabel(mode: Result['mode']) {
+  return mode === 'Sender' ? 'Execute' : mode
+}
+
 // Devnet transfers are often only a few gwei. Keep the exact wei value available.
 export function frameValue(raw: string) {
   return BigInt(raw) > 0n && BigInt(raw) < 1_000_000_000_000n
@@ -21,14 +25,15 @@ export function frameValue(raw: string) {
 export function FrameSequence({ frames, hash }: { frames: Frame[]; hash: string }) {
   const network = useChain()
   const modes = frameResults(frames).map(result => result.mode)
+  const labels = modes.map(frameLabel)
   const total = modes.length + (modes.length === 1 ? ' frame' : ' frames')
   return (
     <Link
       className="frame-sequence"
       to={onChain('/tx/' + hash, network)}
-      aria-label={total + ', ' + modes.join(', ')}
+      aria-label={total + ', ' + labels.join(', ')}
       data-tooltip-title={total}
-      data-tooltip={modes.join('\n')}
+      data-tooltip={labels.join('\n')}
       data-tooltip-list
     >
       {modes.slice(0, 6).map((mode, i) => {
@@ -55,7 +60,7 @@ function description({ frame, mode }: Result, target: string) {
   }
   if (Number(frame.value) > 0) return frameValue(frame.value)
   const selector = frame.data?.slice(0, 10)
-  return methods[selector] || 'Call'
+  return methods[selector] || (mode === 'Sender' ? 'Target' : 'Call')
 }
 
 function FrameDetails({ result, target, renderLog }: {
@@ -71,6 +76,7 @@ function FrameDetails({ result, target, renderLog }: {
       {status === 'Rolled back' && <p>This call succeeded, but another frame in the batch failed. Its changes were discarded.</p>}
       {status === 'Skipped' && <p>An earlier frame in the batch failed, so this call never ran.</p>}
       <dl className="details">
+        {mode === 'Sender' && <div><dt>Mode</dt><dd className="mono">SENDER</dd></div>}
         <div>
           <dt>{mode === 'Proof' ? 'Verifier' : 'Target'}</dt>
           <dd><Address value={target} detail /> <Copy value={target} /></dd>
@@ -138,7 +144,7 @@ export function Frames({ results, sender, pending, renderLog }: {
             <li key={index}>
               <button className="frame-summary" aria-expanded={expanded} aria-controls={detailId} onClick={() => toggle(index)}>
                 <span className="frame-index mono">{index}</span>
-                <span className="frame-mode"><Icon size={16} />{mode}</span>
+                <span className="frame-mode"><Icon size={16} />{frameLabel(mode)}</span>
                 <span className="frame-purpose">
                   {description(result, target)}
                   {mode !== 'Proof' && <span className="mono muted"><Short value={target} compact /></span>}
@@ -196,7 +202,7 @@ export function FrameActivity({ results, transfers, sender, payer, fee }: {
           <span><ArrowUpRight /></span>
           {calls.length === 1 ? (
             <><strong>Called</strong><Address value={calls[0].frame.target ?? sender} compact /></>
-          ) : <strong>{calls.length} sender calls succeeded</strong>}
+          ) : <strong>{calls.length} calls succeeded</strong>}
         </div>
       )}
       {transfers.slice(0, expanded ? undefined : 3).map(log => (

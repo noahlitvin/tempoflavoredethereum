@@ -57,6 +57,7 @@ try {
   const types = tooltip.locator('li')
   assert.match(total, /^\d+ frames?$/)
   assert.equal(await types.count(), parseInt(total, 10))
+  assert.ok(!(await types.allTextContents()).includes('Sender'))
   assert.equal(await types.first().evaluate(item => getComputedStyle(item).textAlign), 'left')
   await page.keyboard.press('Escape')
   await capture('activity')
@@ -140,6 +141,7 @@ try {
   const from = '0x' + 'c'.repeat(40)
   const tx = { type: '0x6', hash, from, blockHash: '0x' + 'b'.repeat(64), blockNumber: '0xa', nonce: '0x1' }
   const frame = { mode: '0x1', flags: '0x3', data: '0x', value: '0x0', executionGas: '0x5000', stateGas: '0x0' }
+  const frames = [frame, { ...frame, mode: '0x2', flags: '0x0' }]
   let complete = false
   await page.route('**/api/**', route => {
     const request = route.request()
@@ -148,22 +150,29 @@ try {
     if (method === 'eth_getTransactionByHash') return route.fulfill({ json: tx })
     if (method === 'eth_getTransactionReceipt') {
       const receipt = { type: '0x6', status: '0x0', gasUsed: '0x500', logs: [] }
-      if (complete) Object.assign(receipt, { payer: from, frameReceipts: [{ status: '0x1', logs: [] }] })
+      if (complete) Object.assign(receipt, { payer: from, frameReceipts: frames.map(() => ({ status: '0x1', logs: [] })) })
       return route.fulfill({ json: receipt })
     }
     if (method === 'eth_getBlockByNumber') {
       assert.deepEqual(params, [tx.blockNumber, true])
-      const block = { hash: tx.blockHash, transactions: [{ ...tx, frames: [frame] }] }
+      const block = { hash: tx.blockHash, transactions: [{ ...tx, frames }] }
       return route.fulfill({ json: block })
     }
     assert.equal(method, 'eth_getBlockByHash')
     return route.fulfill({ json: { timestamp: '0x1' } })
   })
   await page.goto(base + '/tx/' + hash + '?network=' + devnet)
-  await page.locator('.frame-status', { hasText: 'Unknown' }).waitFor()
+  await page.locator('.frame-status', { hasText: 'Unknown' }).nth(1).waitFor()
   complete = true
   await page.getByRole('button', { name: 'Retry' }).click()
-  await page.locator('.frame-status', { hasText: 'Success' }).waitFor()
+  await page.locator('.frame-status', { hasText: 'Success' }).nth(1).waitFor()
+  assert.deepEqual(await page.locator('.frame-mode').allTextContents(), ['Verify', 'Execute'])
+  await page.locator('.frame-summary').last().click()
+  assert.equal(await page.locator('.frame-details dt', { hasText: 'Mode' }).locator('+ dd').innerText(), 'SENDER')
+  await page.getByRole('button', { name: 'Gas', exact: true }).click()
+  const gasModes = page.locator('.frame-gas .frame-mode')
+  await gasModes.nth(1).waitFor()
+  assert.deepEqual(await gasModes.allTextContents(), ['Verify', 'Execute'])
   await page.getByRole('button', { name: 'Raw', exact: true }).click()
   assert.deepEqual(JSON.parse(await page.locator('.chain-tabs pre').innerText()), tx)
   assert.deepEqual(errors, [])
