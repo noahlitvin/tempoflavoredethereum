@@ -294,8 +294,8 @@
   gap: 16px;
 }
 .feed-controls .chain-controls {
-  padding-right: 16px;
-  border-right: 1px solid var(--border);
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
 }
 .hegota-switch {
   color: var(--muted);
@@ -440,7 +440,7 @@
     gap: 10px;
   }
   .feed-controls .chain-controls {
-    padding-right: 10px;
+    padding-left: 10px;
   }
   .feed-controls .chain-controls .value-ghost:first-child {
     display: none;

@@ -29,8 +29,10 @@ try {
   await capture('blocks')
   for (const width of [320, 375, 1280]) {
     await size(width)
-    const right = await toggle.boundingBox()
+    const hegota = await toggle.boundingBox()
+    const right = await page.locator('.feed-controls .chain-controls').boundingBox()
     const heading = await page.locator('.feed-heading').boundingBox()
+    assert.ok(hegota.x + hegota.width < right.x)
     assert.ok(Math.abs(right.x + right.width - heading.x - heading.width) < 2 && heading.height <= 36)
   }
   await toggle.click()
