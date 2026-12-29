@@ -173,17 +173,15 @@
   .directory[aria-label='Protocols'] th:nth-child(2) {
     width: 36%;
   }
-  .directory.with-category th:nth-child(3) {
-    width: 24%;
+  /* Fit “Onchain Capital Allocator” and give the remaining space to the figures. */
+  .directory[aria-label='Protocols'].with-category th:nth-child(3) {
+    width: 180px;
   }
   .directory[aria-label='Protocols']:has(th:nth-child(6)) {
     min-width: 1000px;
   }
   .directory[aria-label='Protocols']:has(th:nth-child(6)) th:nth-child(2) {
     width: 25%;
-  }
-  .directory.with-category:has(th:nth-child(6)) th:nth-child(3) {
-    width: 18%;
   }
   .directory[aria-label='Protocols'] td:nth-child(2),
   .directory.with-category td:nth-child(3) {
