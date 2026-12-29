@@ -10,13 +10,15 @@ const paths = {
   token: '/token/0x123',
 }
 async function checkTags(path, key) {
-  const response = await fetch(origin + path + '?test=1', { headers: { Accept: 'text/html' } })
+  const url = new URL(path, origin)
+  url.searchParams.set('test', '1')
+  const response = await fetch(url, { headers: { Accept: 'text/html' } })
   assert.ok(response.ok, path)
   const html = await response.text()
   const account = key === 'ethereum-account'
   const title = account ? 'The Ethereum Account' : 'Ethereum'
   assert.ok(html.includes(`<title>${account ? title : 'Tempo-flavored Ethereum'}</title>`), path + ' title')
-  const version = { terminal: '?v=2', 'ethereum-account': '?v=3' }[key] ?? ''
+  const version = { activity: '?v=2', terminal: '?v=2', 'ethereum-account': '?v=3' }[key] ?? ''
   const image = origin + '/og/' + key + '.png' + version
   const [heading, description, alt = heading + ' — ' + description] = cards[key]
   for (const [tag, value] of Object.entries({
@@ -29,7 +31,7 @@ async function checkTags(path, key) {
     'twitter:image': image,
     'og:image:alt': alt,
     'twitter:image:alt': alt,
-    'og:url': origin + (key === 'terminal' ? '/terminal' : path),
+    'og:url': origin + (key === 'terminal' ? '/terminal' : url.pathname),
   })) {
     assert.ok(html.includes(`"${tag}" content="${value}"`), path + ' ' + tag)
   }
@@ -44,6 +46,7 @@ for (const key of Object.keys(cards)) {
   assert.equal(data.readUInt32BE(20), 630)
   console.log(image)
 }
+await checkTags('/activity?network=hegota', 'activity')
 for (const path of ['/terminal/security', '/wallet', '/wallet/protocols/cowswap']) {
   await checkTags(path, 'terminal')
 }

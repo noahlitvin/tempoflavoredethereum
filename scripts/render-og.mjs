@@ -86,9 +86,9 @@ async function accountCard(title, description) {
   </main>`
 }
 
-async function terminalCard(title) {
-  // Use the checked-in demo dashboard so account data and dates stay deterministic.
-  const screen = (await readFile('docs/screenshots/wallet.png')).toString('base64')
+async function browserCard(title, screenshot, theme) {
+  // Use the checked-in captures so transaction and account data stay deterministic.
+  const screen = (await readFile('docs/screenshots/' + screenshot)).toString('base64')
   return `<!doctype html><meta charset="utf-8">
   <style>
     ${inter}
@@ -110,6 +110,17 @@ async function terminalCard(title) {
     }
     body::before { top:162px; left:-660px; transform:rotate(39deg) skewX(18deg) }
     body::after { right:-583px; top:164px; transform:rotate(-38deg) skewX(-9deg) }
+    body.activity {
+      background:
+        radial-gradient(ellipse 62% 48% at 49% -5%, #080a18 4%, #171534 46%, transparent 88%),
+        radial-gradient(ellipse 32% 54% at -4% 88%, #b7fff7, #6bc8f9 38%, transparent 90%),
+        radial-gradient(ellipse 36% 64% at 105% 64%, #fff1cb, #ffb4d9 27%, transparent 80%),
+        radial-gradient(ellipse 36% 55% at 102% 0, #335fad, transparent 80%),
+        radial-gradient(ellipse 40% 49% at 0 10%, #724cb8, transparent 76%),
+        linear-gradient(173deg, #11162c 7%, #7468da 43%, #ad93fb 64%, #5141b9);
+    }
+    .activity::before { top:138px; left:-585px; transform:rotate(22deg) skewX(-15deg) }
+    .activity::after { top:155px; right:-600px; transform:rotate(-26deg) skewX(15deg) }
     h1 {
       position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
       height:201px; margin:0; gap:20px; font-weight:510; font-size:75px; line-height:1;
@@ -121,18 +132,21 @@ async function terminalCard(title) {
       border-radius:20px; border:1px solid #19191b; outline:1px solid #ffffff8a;
       box-shadow:0 8px 16px #33275638, 0 26px 66px -5px #1d165597;
     }
+    .activity main { border-radius:20px 20px 0 0 }
     main img { display:block; width:100% }
     header { height:32px; display:flex; align-items:center; margin-left:14px }
     header::before { content:''; width:10px; height:10px; background:#ff625c; border-radius:50%;
       box-shadow:17px 0 #ffbf45, 34px 0 #35ca59 }
   </style>
+  <body class="${theme}">
   <h1><img src="data:image/svg+xml;base64,${diamond}" alt="">${title}</h1>
   <main><header></header><img src="data:image/png;base64,${screen}" alt=""></main>`
 }
 
 function template(key, [title, description]) {
   if (key === 'ethereum-account') return accountCard(title, description)
-  if (key === 'terminal') return terminalCard(title)
+  if (key === 'terminal') return browserCard(title, 'wallet.png', key)
+  if (key === 'activity') return browserCard('Ethereum ' + title, 'activity-feed.png', key)
   if (key === 'home') return homeCard(description)
   return `<!doctype html><meta charset="utf-8">
   <style>

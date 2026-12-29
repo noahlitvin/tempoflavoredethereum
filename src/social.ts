@@ -3,7 +3,11 @@ import { accountTitle } from './project.ts'
 export const cards = {
   home: ['Ethereum', 'The platform for a neutral and uncensored internet'],
   blocks: ['Blocks', 'Explore blocks on Ethereum'],
-  activity: ['Activity', 'Follow transactions on Ethereum'],
+  activity: [
+    'Activity',
+    'Follow transactions on Ethereum',
+    'Ethereum Activity shows Hegotá transactions and frame icons in a dark browser window over a luminous gradient',
+  ],
   tokens: ['Tokens', 'Explore tokens on Ethereum'],
   protocols: ['Protocols', 'Explore Ethereum protocols and liquidity'],
   block: ['Block', 'Explore transactions in an Ethereum block'],
@@ -35,7 +39,7 @@ export function socialTags(url: URL) {
   const title = card === 'ethereum-account' ? accountTitle : 'Ethereum'
   const [heading, description, alt = heading + ' — ' + description] = cards[card]
   const image = new URL('/og/' + card + '.png', url.origin)
-  if (card === 'terminal') image.searchParams.set('v', '2')
+  if (card === 'terminal' || card === 'activity') image.searchParams.set('v', '2')
   if (card === 'ethereum-account') image.searchParams.set('v', '3')
   const metadata = {
     'og:type': 'website',
