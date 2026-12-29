@@ -89,7 +89,7 @@ function TokenLink({ address }: { address: string }) {
   )
 }
 
-function Action({ tx, receipt }: { tx: Transaction; receipt?: Receipt | null }) {
+function Action({ tx, receipt, showCount = true }: { tx: Transaction; receipt?: Receipt | null; showCount?: boolean }) {
   const network = useChain()
   if (isFrameTransaction(tx)) {
     const calls = tx.frames?.filter(f => Number(f.mode) === 2) ?? []
@@ -107,10 +107,11 @@ function Action({ tx, receipt }: { tx: Transaction; receipt?: Receipt | null }) 
             {same && <> <span className="muted">to</span> <Address value={target} compact /></>}
           </span>
         )}
-        <Link className="frame-count" to={onChain('/tx/' + tx.hash, network)}>
-          {tx.frames?.length ? tx.frames.length + (tx.frames.length === 1 ? ' frame' : ' frames') : 'Frame transaction'}
-        </Link>
-        {tx.frames && <FrameSequence frames={tx.frames} />}
+        {showCount && (
+          <Link className="frame-count" to={onChain('/tx/' + tx.hash, network)}>
+            {tx.frames?.length ? tx.frames.length + (tx.frames.length === 1 ? ' frame' : ' frames') : 'Frame transaction'}
+          </Link>
+        )}
       </span>
     )
   }
@@ -225,8 +226,17 @@ function ActivityRows({ transactions }: Pick<Feed, 'transactions'>) {
         <Hash value={t.hash} to={onChain('/tx/' + t.hash, network)} compact />
       </td>
       <td>
-        <Action tx={t} />
+        <Action tx={t} showCount={network === 'mainnet'} />
       </td>
+      {network !== 'mainnet' && (
+        <td>
+          {t.frames?.length ? (
+            <FrameSequence frames={t.frames} hash={t.hash} />
+          ) : (
+            <span className="muted" data-tooltip={isFrameTransaction(t) ? 'Frame list unavailable' : undefined}>—</span>
+          )}
+        </td>
+      )}
       <td>
         <Time value={t.timestamp} />
       </td>
@@ -357,14 +367,14 @@ function ActivityFeed() {
         <ExplorerTable
           name="Activity"
           className={devnet ? 'chain-activity hegota-activity' : 'chain-activity'}
-          columns={['Hash', 'Description', 'Time']}
+          columns={devnet ? ['Hash', 'Description', 'Frames', 'Time'] : ['Hash', 'Description', 'Time']}
           loading={(!loaded || !!pending) && !older.error}
           ghostCount={20}
           after={older.error ? <State {...older} /> : <div ref={end} style={{ height: 1 }} />}
         >
           <ActivityRows transactions={rows} />
           {loaded && !rows.length && !pending && !next && (
-            <tr><td colSpan={3}>No transactions yet.</td></tr>
+            <tr><td colSpan={devnet ? 4 : 3}>No transactions yet.</td></tr>
           )}
         </ExplorerTable>
       )}

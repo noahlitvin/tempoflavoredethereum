@@ -17,6 +17,11 @@
   overflow-wrap: anywhere;
   box-shadow: var(--shadow);
 }
+#explorer-tooltip > strong {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
 #explorer-tooltip.wide {
   max-width: min(440px, 100vw - 24px);
 }

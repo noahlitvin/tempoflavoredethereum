@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
-import { CircleX, Fuel, ArrowUpRight, Box, ChevronDown, ChevronRight, Fingerprint, ShieldCheck } from 'lucide-react'
+import { CircleX, Fuel, ArrowUpRight, Box, ChevronDown, Fingerprint, ShieldCheck } from 'lucide-react'
 import { approvalScope, frameResults, proofName, type Frame, type Log } from './frames'
 import { Address, Copy, Short, units } from './shared'
-import { networks, useChain } from './useChain'
+import { Link } from 'react-router-dom'
+import { networks, onChain, useChain } from './useChain'
 import { methods } from './methods'
 import './frames.css'
 
@@ -17,27 +18,25 @@ export function frameValue(raw: string) {
     : units(raw, 18, 8) + ' ETH'
 }
 
-// Consecutive calls of the same mode share one label in the feed only.
-export function FrameSequence({ frames }: { frames: Frame[] }) {
-  const groups: { mode: Result['mode']; count: number }[] = []
-  for (const { mode } of frameResults(frames)) {
-    const last = groups.at(-1)
-    if (last?.mode === mode) last.count++
-    else groups.push({ mode, count: 1 })
-  }
+export function FrameSequence({ frames, hash }: { frames: Frame[]; hash: string }) {
+  const network = useChain()
+  const modes = frameResults(frames).map(result => result.mode)
+  const total = modes.length + (modes.length === 1 ? ' frame' : ' frames')
+  const types = modes.join(' · ')
   return (
-    <span className="frame-sequence">
-      {groups.slice(0, 4).map(({ mode, count }, i) => {
+    <Link
+      className="frame-sequence"
+      to={onChain('/tx/' + hash, network)}
+      aria-label={total + ', ' + types}
+      data-tooltip-title={total}
+      data-tooltip={types}
+    >
+      {modes.slice(0, 6).map((mode, i) => {
         const Icon = frameIcons[mode]
-        return (
-          <span key={i}>
-            {!!i && <ChevronRight size={12} />}
-            <Icon size={15} /><span>{mode}</span>{count > 1 && <span className="mode-count">×{count}</span>}
-          </span>
-        )
+        return <Icon key={i} size={15} aria-hidden="true" />
       })}
-      {groups.length > 4 && '…'}
-    </span>
+      {modes.length > 6 && <span>…</span>}
+    </Link>
   )
 }
 

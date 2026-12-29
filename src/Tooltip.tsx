@@ -80,6 +80,11 @@ export default function Tooltip() {
       const rect = active.getBoundingClientRect()
       if (networks) return positionNetworks(tip, rect, JSON.parse(text))
       tip.textContent = text
+      if (active.dataset.tooltipTitle) {
+        const title = document.createElement('strong')
+        title.textContent = active.dataset.tooltipTitle
+        tip.prepend(title)
+      }
       const { offsetWidth: width, offsetHeight: height } = tip
       const center = rect.left + (rect.width - width) / 2
       const above = rect.top - height - 6
@@ -96,7 +101,7 @@ export default function Tooltip() {
       function open() {
         if (!el.isConnected) return close()
         el.setAttribute('aria-describedby', tip.id)
-        content.observe(el, { attributeFilter: ['data-tooltip'] })
+        content.observe(el, { attributeFilter: ['data-tooltip', 'data-tooltip-title'] })
         bounds.observe(el)
         position()
       }
