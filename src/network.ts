@@ -1,7 +1,7 @@
 export const networks = {
   mainnet: 'Ethereum mainnet',
-  'hegota-devnet-0': 'Hegota Devnet 0',
-  'hegota-devnet-1': 'Hegota Devnet 1',
+  'hegota-devnet-0': 'Hegotá Devnet 0',
+  'hegota-devnet-1': 'Hegotá Devnet 1',
 }
 
 export type Network = keyof typeof networks

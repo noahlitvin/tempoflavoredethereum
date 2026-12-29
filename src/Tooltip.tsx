@@ -82,9 +82,11 @@ export default function Tooltip() {
       const list = active.hasAttribute('data-tooltip-list')
       if (list) {
         const items = document.createElement('ul')
-        for (const label of text.split('\n')) {
+        const icons = active.querySelectorAll(':scope > svg')
+        for (const [i, label] of text.split('\n').entries()) {
           const item = document.createElement('li')
-          item.textContent = label
+          if (icons[i]) item.append(icons[i].cloneNode(true))
+          item.append(label)
           items.append(item)
         }
         tip.replaceChildren(items)

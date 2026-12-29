@@ -159,3 +159,53 @@ test('persistent partial frame receipts remain inspectable and retriable', async
   assert.deepEqual(await read(), full)
   assert.equal(calls.length, 3)
 })
+
+test('Hegota fee payers use only validated receipts on the same block and transaction', async t => {
+  const network = 'hegota-devnet-0'
+  const from = '0x' + 'a'.repeat(40)
+  const sponsor = '0x' + 'b'.repeat(40)
+  const transactions = Array.from({ length: 21 }, (_, i) => ({ hash: String(i), type: '0x6', from, frames: [{}] }))
+  const block = { hash: 'block', number: '0x1', transactions }
+  const receipt = { blockHash: block.hash, type: '0x6', payer: sponsor }
+  const { recent, activityPage, rpc, calls } = await fixture(t, ({ method }) =>
+    method === 'eth_getBlockByNumber' ? block : [
+      { ...receipt, transactionHash: '20' },
+      { blockHash: block.hash, transactionHash: '3', payer: 'invalid' },
+      { ...receipt, transactionHash: '1', blockHash: 'orphan' },
+      { ...receipt, transactionHash: '0', payer: from },
+    ])
+  const first = await recent(undefined, network, true)
+  const next = await activityPage(1, 20, block.hash, network)
+  assert.equal(first.transactions[0].payer, from)
+  assert.equal(first.transactions[1].payer, undefined)
+  assert.equal(first.transactions[2].payer, undefined)
+  assert.equal(first.transactions[3].payer, undefined)
+  assert.equal(next.transactions[0].payer, sponsor)
+  assert.deepEqual(await rpc('eth_getBlockByNumber', ['latest', true], network), block)
+  assert.deepEqual(calls.map(c => c.method), ['eth_getBlockByNumber', 'eth_getBlockReceipts'])
+})
+
+test('an unavailable receipt method leaves the Hegota feed usable without guessing sponsorship', async t => {
+  const tx = { hash: 'a', type: '0x6', from: '0x' + 'a'.repeat(40), frames: [{}] }
+  const block = { hash: 'block', number: '0x1', transactions: [tx] }
+  const { recent, calls } = await fixture(t, ({ method }) =>
+    method === 'eth_getBlockByNumber' ? block : new Response(null, { status: 503 }))
+  const feed = await recent(undefined, 'hegota-devnet-1', true)
+  assert.equal(feed.transactions[0].hash, tx.hash)
+  assert.equal(feed.transactions[0].payer, undefined)
+  assert.equal(calls.length, 2)
+})
+
+test('sparse devnet block receipts retry within the optional lookup budget', async t => {
+  const network = 'hegota-devnet-1'
+  const tx = { hash: 'hash', type: '0x6', frames: [{}] }
+  const block = { hash: 'block', number: '0x1', transactions: [tx] }
+  const payer = '0x' + 'c'.repeat(40)
+  const { recent, calls } = await fixture(t, ({ method }, i) =>
+    method === 'eth_getBlockByNumber' ? block : [
+      { type: tx.type, blockHash: block.hash, transactionHash: tx.hash, payer: i === 3 ? payer : undefined },
+    ])
+  const feed = await recent(undefined, network, true)
+  assert.equal(feed.transactions[0].payer, payer)
+  assert.equal(calls.length, 3)
+})

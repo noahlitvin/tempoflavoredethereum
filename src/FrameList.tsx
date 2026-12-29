@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { CircleX, Fuel, ArrowUpRight, Box, ChevronDown, Fingerprint, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, Box, ChevronDown, Fingerprint, ShieldCheck } from 'lucide-react'
 import { approvalScope, frameResults, proofName, type Frame, type Log } from './frames'
 import { Address, Copy, Short, units } from './shared'
 import { Link } from 'react-router-dom'
@@ -36,7 +36,7 @@ export function FrameSequence({ frames, hash }: { frames: Frame[]; hash: string 
       data-tooltip={labels.join('\n')}
       data-tooltip-list
     >
-      {modes.slice(0, 6).map((mode, i) => {
+      {modes.map((mode, i) => {
         const Icon = frameIcons[mode]
         return <Icon key={i} size={15} aria-hidden="true" />
       })}
@@ -71,6 +71,10 @@ function FrameDetails({ result, target, renderLog }: {
   const { frame, receipt, mode, status, batch } = result
   const scope = approvalScope(frame.flags)
   const data = frame.data
+  const execution = gas(receipt?.executionGasUsed) + ' of ' + gas(frame.executionGas)
+  const state = gas(receipt?.stateGasUsed) + ' of ' + gas(frame.stateGas)
+  const flags = String(frame.flags)
+  const meaning = batch ? 'Atomic batch ' + batch : scope !== 'None' ? scope + ' allowed' : 'No flags set'
   return (
     <div className="frame-details">
       {status === 'Rolled back' && <p>This call succeeded, but another frame in the batch failed. Its changes were discarded.</p>}
@@ -82,12 +86,15 @@ function FrameDetails({ result, target, renderLog }: {
           <dd><Address value={target} detail /> <Copy value={target} /></dd>
         </div>
         {mode !== 'Proof' && <div><dt>Value</dt><dd>{units(frame.value, 18, 18)} ETH</dd></div>}
-        <div><dt>Execution gas</dt><dd>{gas(receipt?.executionGasUsed)} of {gas(frame.executionGas)}</dd></div>
-        <div><dt>State gas</dt><dd>{gas(receipt?.stateGasUsed)} of {gas(frame.stateGas)}</dd></div>
+      </dl>
+      <dl className="frame-metrics">
+        <div><dt>Execution gas</dt><dd tabIndex={0} data-tooltip={execution + ' gas'}>{execution}</dd></div>
+        <div><dt>State gas</dt><dd tabIndex={0} data-tooltip={state + ' gas'}>{state}</dd></div>
         <div>
           <dt>Flags</dt>
-          <dd>{scope !== 'None' && scope + ' allowed · '}{batch && 'Atomic batch ' + batch + ' · '}
-            <span className="mono">{frame.flags}</span>
+          <dd className="frame-flags">
+            <span className="mono" tabIndex={0} data-tooltip={meaning}>{flags}</span>
+            <Copy value={flags} />
           </dd>
         </div>
       </dl>
@@ -168,67 +175,19 @@ export function Frames({ results, sender, pending, renderLog }: {
   )
 }
 
-// Summarize committed effects from the receipt. An ETH value on the frame
-// alone is only an intention, especially for skipped or rolled-back calls.
-export function FrameActivity({ results, transfers, sender, payer, fee }: {
-  results: Result[]
-  transfers: Log[]
-  sender: string
-  payer?: string
-  fee: bigint | null
-}) {
-  const [expanded, setExpanded] = useState(false)
-  const network = useChain()
-  const failed = results.findIndex(r => r.status === 'Failed')
-  const batch = results[failed]?.batch
-  const calls = results.filter(r => r.mode === 'Sender' && r.status === 'Success')
-  const paid = payer && fee != null
-  if (failed < 0 && !calls.length && !transfers.length && !paid) return null
+export function TransactionAccounts({ sender, payer }: { sender: string; payer?: string }) {
   return (
-    <section className="panel frame-activity">
-      <div className="frame-heading">
-        <h2>Activity</h2>
-        <span className="frame-network muted">{networks[network]}</span>
+    <dl className="panel tx-accounts">
+      <div>
+        <dt>Sender</dt>
+        <dd><Address value={sender} compact /> <Copy value={sender} /></dd>
       </div>
-      {failed >= 0 && (
-        <div className="frame-effect">
-          <span className="negative"><CircleX /></span>
-          <strong>Frame {failed} failed</strong>
-          {batch && <span className="muted">Batch {batch} rolled back</span>}
-        </div>
-      )}
-      {!transfers.length && !!calls.length && (
-        <div className="frame-effect">
-          <span><ArrowUpRight /></span>
-          {calls.length === 1 ? (
-            <><strong>Called</strong><Address value={calls[0].frame.target ?? sender} compact /></>
-          ) : <strong>{calls.length} calls succeeded</strong>}
-        </div>
-      )}
-      {transfers.slice(0, expanded ? undefined : 3).map(log => (
-        <div className="frame-effect" key={log.logIndex}>
-          <span><ArrowUpRight /></span>
-          <Address value={'0x' + log.topics[1].slice(-40)} compact />
-          <strong>sent</strong>
-          <span tabIndex={0} data-tooltip={BigInt(log.data) + ' wei'}>{frameValue(log.data)}</span>
-          <span className="muted">to</span>
-          <Address value={'0x' + log.topics[2].slice(-40)} compact />
-        </div>
-      ))}
-      {transfers.length > 3 && (
-        <button className="frame-more" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-          {expanded ? 'Show fewer transfers' : 'Show ' + (transfers.length - 3) + ' more transfers'}
-        </button>
-      )}
-      {paid && (
-        <div className="frame-effect">
-          <span><Fuel /></span>
-          <Address value={payer} compact />
-          <strong>{payer.toLowerCase() === sender.toLowerCase() ? 'paid' : 'sponsored'}</strong>
-          <span tabIndex={0} data-tooltip={fee + ' wei'}>{units(String(fee), 18, 10)} ETH</span>
-          <span className="muted">in fees</span>
-        </div>
-      )}
-    </section>
+      <div>
+        <dt><span tabIndex={0} data-tooltip={payerHelp}>Paymaster</span></dt>
+        <dd>{payer ? <><Address value={payer} compact /> <Copy value={payer} /></> : '—'}</dd>
+      </div>
+    </dl>
   )
 }
+
+export const payerHelp = 'The account that paid the transaction fee. This can be the sender.'

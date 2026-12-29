@@ -31,11 +31,19 @@
 }
 #explorer-tooltip > ul {
   margin: 0;
-  padding-left: 14px;
-  list-style: disc;
+  padding: 0;
+  list-style: none;
 }
-#explorer-tooltip > ul li::marker {
-  color: #777780;
+#explorer-tooltip > ul li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 20px;
+}
+#explorer-tooltip > ul svg {
+  width: 14px;
+  height: 14px;
+  color: #54545f;
 }
 #explorer-tooltip.wide {
   max-width: min(440px, 100vw - 24px);

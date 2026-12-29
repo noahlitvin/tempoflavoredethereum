@@ -1,0 +1,111 @@
+.tx-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.summary-split {
+  display: flex;
+  margin-left: auto;
+  anchor-name: --summary-button;
+}
+.summary-split button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  height: 32px;
+  gap: 6px;
+  padding: 0 11px;
+  border: 0;
+  background: var(--action);
+  color: white;
+  font-weight: 500;
+  font-size: 13px;
+  border-radius: 9px 0 0 9px;
+}
+.summary-split button + button {
+  padding: 0 8px;
+  border-left: 1px solid #ffffff40;
+  border-radius: 0 9px 9px 0;
+}
+.summary-split button:hover {
+  background: var(--action-hover);
+}
+.summary-options {
+  padding: 6px;
+  margin: auto;
+  width: min(240px, 100vw - 32px);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+@supports (position-anchor: --summary-button) {
+  .summary-options {
+    position-anchor: --summary-button;
+    margin: 0;
+    inset: calc(anchor(bottom) + 6px) anchor(right) auto auto;
+    position-try-fallbacks: flip-block;
+  }
+}
+.summary-options small,
+.summary-options p {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+  padding: 6px 10px;
+}
+.summary-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  background: transparent;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+}
+.summary-options button:hover {
+  background: var(--surface-hover);
+}
+.summary-options svg {
+  color: var(--primary);
+}
+.tx-summary {
+  flex: 0 0 100%;
+  overflow-wrap: anywhere;
+}
+.tx-summary header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.tx-summary .copy {
+  margin-left: auto;
+}
+.tx-summary .icon {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  color: var(--muted);
+}
+.tx-summary p {
+  line-height: 1.55;
+}
+@container (max-width: 590px) {
+  .tx-toolbar .detail-tabs:has(+ .summary-split) {
+    max-width: calc(100% - 80px);
+  }
+  .summary-split button span {
+    display: none;
+  }
+}

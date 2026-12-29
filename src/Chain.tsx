@@ -10,7 +10,8 @@ import { methods } from './methods'
 import { networks, onChain, useChain, type Network } from './useChain'
 import { frameResults, isFrameTransaction, type Frame, type FrameReceipt, type Log } from './frames'
 import { FrameGas } from './FrameGas'
-import { FrameActivity, FrameSequence, Frames, FrameStatus, frameValue } from './FrameList'
+import { FrameSequence, Frames, FrameStatus, frameValue, TransactionAccounts, payerHelp } from './FrameList'
+import { TransactionSummary } from './TransactionSummary'
 import './chain.css'
 
 type Transaction = {
@@ -44,7 +45,7 @@ type Header = {
 type BlockData = Header & { transactions: Transaction[] }
 type Feed = {
   blocks: (Header & { transactionCount: number })[]
-  transactions: (Transaction & { timestamp: string })[]
+  transactions: (Transaction & { timestamp: string; payer?: string })[]
 }
 type Receipt = {
   payer?: string
@@ -89,7 +90,7 @@ function TokenLink({ address }: { address: string }) {
   )
 }
 
-function Action({ tx, receipt, showCount = true }: { tx: Transaction; receipt?: Receipt | null; showCount?: boolean }) {
+function Action({ tx, receipt }: { tx: Transaction; receipt?: Receipt | null }) {
   const network = useChain()
   if (isFrameTransaction(tx)) {
     const calls = tx.frames?.filter(f => Number(f.mode) === 2) ?? []
@@ -107,11 +108,9 @@ function Action({ tx, receipt, showCount = true }: { tx: Transaction; receipt?: 
             {same && <> <span className="muted">to</span> <Address value={target} compact /></>}
           </span>
         )}
-        {showCount && (
-          <Link className="frame-count" to={onChain('/tx/' + tx.hash, network)}>
-            {tx.frames?.length ? tx.frames.length + (tx.frames.length === 1 ? ' frame' : ' frames') : 'Frame transaction'}
-          </Link>
-        )}
+        <Link className="frame-count" to={onChain('/tx/' + tx.hash, network)}>
+          {tx.frames?.length ? tx.frames.length + (tx.frames.length === 1 ? ' frame' : ' frames') : 'Frame transaction'}
+        </Link>
       </span>
     )
   }
@@ -217,6 +216,26 @@ function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
   })
 }
 
+function HegotaCells({ tx }: { tx: Feed['transactions'][number] }) {
+  const framed = isFrameTransaction(tx)
+  const payer = framed ? tx.payer : tx.from
+  return (
+    <>
+      <td data-label="Sender"><Address value={tx.from} compact /></td>
+      <td data-label="Paymaster">
+        {payer ? <Address value={payer} compact /> : <span className="muted" data-tooltip="Fee payer unavailable">—</span>}
+      </td>
+      <td>
+        {tx.frames?.length ? (
+          <FrameSequence frames={tx.frames} hash={tx.hash} />
+        ) : (
+          <span className="muted" data-tooltip={framed ? 'Frame list unavailable' : undefined}>—</span>
+        )}
+      </td>
+    </>
+  )
+}
+
 function ActivityRows({ transactions }: Pick<Feed, 'transactions'>) {
   const network = useChain()
   const delay = useFeedRowDelay()
@@ -225,24 +244,24 @@ function ActivityRows({ transactions }: Pick<Feed, 'transactions'>) {
       <td>
         <Hash value={t.hash} to={onChain('/tx/' + t.hash, network)} compact />
       </td>
-      <td>
-        <Action tx={t} showCount={network === 'mainnet'} />
-      </td>
-      {network !== 'mainnet' && (
-        <td>
-          {t.frames?.length ? (
-            <FrameSequence frames={t.frames} hash={t.hash} />
-          ) : (
-            <span className="muted" data-tooltip={isFrameTransaction(t) ? 'Frame list unavailable' : undefined}>—</span>
-          )}
-        </td>
-      )}
+      {network === 'mainnet' ? <td><Action tx={t} /></td> : <HegotaCells tx={t} />}
       <td>
         <Time value={t.timestamp} />
       </td>
     </tr>
   ))
 }
+
+const hegotaColumns = [
+  'Hash',
+  'Sender',
+  {
+    label: 'Paymaster',
+    content: <span tabIndex={0} data-tooltip={payerHelp}>Paymaster</span>,
+  },
+  'Frames',
+  'Time',
+]
 
 // The next position includes the block hash to detect forks and the offset
 // so the first transaction of the following page is never skipped.
@@ -258,8 +277,8 @@ function nextPage(feed: Feed) {
 function HegotaSwitch({ checked }: { checked: boolean }) {
   const [, setParams] = useSearchParams()
   return (
-    <label className="hegota-switch" data-tooltip="Explore EIP-8141 frame transactions on the Hegota devnet">
-      Hegota
+    <label className="hegota-switch" data-tooltip="Explore EIP-8141 frame transactions on the Hegotá devnet">
+      Hegotá
       <input
         type="checkbox"
         role="switch"
@@ -281,7 +300,7 @@ function FeedHeading({ title, children, resolving }: {
   return (
     <div className="heading feed-heading">
       <h1>{title}</h1>
-      {devnet && <span className="devnet-label muted">{networks[network].replace('Hegota ', '')}</span>}
+      {devnet && <span className="devnet-label muted">{networks[network].replace('Hegotá ', '')}</span>}
       <div className="feed-controls">
         <HegotaSwitch checked={devnet || !!resolving} />
         {children}
@@ -307,6 +326,7 @@ export function ChainFeed({ title }: { title: 'Activity' | 'Blocks' }) {
 function ActivityFeed() {
   const network = useChain()
   const devnet = network !== 'mainnet'
+  const columns = devnet ? hegotaColumns : ['Hash', 'Description', 'Time']
   const path = onChain(devnet ? 'recent?activity=1' : 'recent', network)
   const [live, setLive] = useState(true)
   const [rows, setRows] = useState<Feed['transactions']>([])
@@ -324,7 +344,7 @@ function ActivityFeed() {
     const first = head.data.transactions[0]
     if (first && latest.current?.hash === first.hash && latest.current.blockHash === first.blockHash) return
     setLoaded(true)
-    const partial = head.data.transactions.some(tx => isFrameTransaction(tx) && !tx.frames?.length)
+    const partial = head.data.transactions.some(tx => isFrameTransaction(tx) && (!tx.frames?.length || !tx.payer))
     latest.current = partial ? undefined : first
     setRows(head.data.transactions)
     setNext(nextPage(head.data))
@@ -367,14 +387,14 @@ function ActivityFeed() {
         <ExplorerTable
           name="Activity"
           className={devnet ? 'chain-activity hegota-activity' : 'chain-activity'}
-          columns={devnet ? ['Hash', 'Description', 'Frames', 'Time'] : ['Hash', 'Description', 'Time']}
+          columns={columns}
           loading={(!loaded || !!pending) && !older.error}
           ghostCount={20}
           after={older.error ? <State {...older} /> : <div ref={end} style={{ height: 1 }} />}
         >
           <ActivityRows transactions={rows} />
           {loaded && !rows.length && !pending && !next && (
-            <tr><td colSpan={devnet ? 4 : 3}>No transactions yet.</td></tr>
+            <tr><td colSpan={columns.length}>No transactions yet.</td></tr>
           )}
         </ExplorerTable>
       )}
@@ -812,6 +832,7 @@ export function Tx() {
   const { tx, receipt, frames } = data ?? {}
   const framed = tx && (isFrameTransaction(tx) || !!receipt?.frameReceipts?.length)
   const results = framed ? frameResults(frames ?? [], receipt?.frameReceipts) : []
+  const showAccounts = network !== 'mainnet' || framed
   const incomplete = framed && receipt && (!receipt.payer || !results.length || results.some(r => r.status === 'Unknown'))
   const attempts = useRef(0)
   useEffect(() => {
@@ -859,9 +880,7 @@ export function Tx() {
               'Status',
               'Block',
               'Time',
-              'From',
-              'To',
-              'Value',
+              ...(showAccounts ? ['Network', 'Type'] : ['From', 'To', 'Value']),
               'Fee',
               'Gas used',
               'Gas price',
@@ -893,11 +912,11 @@ export function Tx() {
                   )}
                 </Field>
               )}
-              <Field label={framed ? 'Sender' : 'From'}>
-                <Address value={tx.from} detail />
-              </Field>
-              {!framed && (
-                <Field label="To">{tx.to ? <Address value={tx.to} detail /> : 'Contract creation'}</Field>
+              {!showAccounts && (
+                <>
+                  <Field label="From"><Address value={tx.from} detail /></Field>
+                  <Field label="To">{tx.to ? <Address value={tx.to} detail /> : 'Contract creation'}</Field>
+                </>
               )}
               {receipt?.contractAddress && (
                 <Field label="Created">
@@ -914,11 +933,6 @@ export function Tx() {
                   <span tabIndex={0} data-tooltip={fee + ' wei'}>{units(fee.toString(), 18, 10)} ETH</span>
                 </Field>
               )}
-              {framed && (
-                <Field label="Fee payer">
-                  {receipt?.payer ? <Address value={receipt.payer} detail /> : '—'}
-                </Field>
-              )}
               {receipt && (
                 <Field label="Gas used">
                   <GasUsage used={receipt.gasUsed} limit={tx.gas} />
@@ -931,28 +945,37 @@ export function Tx() {
           </section>
         )}
         <div className="chain-tabs">
-          <DetailTabs
-            labels={tabs}
-            active={tab}
-            onChange={(name) => {
-              params.set('tab', name.toLowerCase())
-              setParams(params)
-            }}
-            renderLabel={(name) => name === 'Events' && data ? (
-              <>{name} <span className="detail-count">{logs.length}</span></>
-            ) : name}
-          />
+          <div className="tx-toolbar">
+            <DetailTabs
+              labels={tabs}
+              active={tab}
+              onChange={(name) => {
+                params.set('tab', name.toLowerCase())
+                setParams(params)
+              }}
+              renderLabel={(name) => name === 'Events' && data ? (
+                <>{name} <span className="detail-count">{logs.length}</span></>
+              ) : name}
+            />
+            {tx && framed && (
+              <TransactionSummary key={tx.hash} results={results} transfers={logs.filter(isNativeTransfer)}
+                sender={tx.from} payer={receipt?.payer} fee={fee} pending={!receipt} />
+            )}
+          </div>
+          {tx && showAccounts && tab === 'Overview' && (
+            <TransactionAccounts sender={tx.from} payer={framed ? receipt?.payer : tx.from} />
+          )}
           {!tx && (
             <>
               <section className="panel" aria-busy="true">
-                <h2>{tab === 'Overview' ? 'Activity' : tab}</h2>
+                <h2>{tab === 'Overview' ? (showAccounts ? 'Sender' : 'Activity') : tab}</h2>
                 <p>
                   <Ghost width={280} />
                 </p>
               </section>
               {tab === 'Overview' && (
                 <section className="panel" aria-busy="true">
-                  <h2>Input data</h2>
+                  <h2>{showAccounts ? 'Frames' : 'Input data'}</h2>
                   <p>
                     <Ghost width={120} />
                   </p>
@@ -962,8 +985,6 @@ export function Tx() {
           )}
           {tx && framed && tab === 'Overview' && (
             <>
-              <FrameActivity results={results} transfers={logs.filter(isNativeTransfer)}
-                sender={tx.from} payer={receipt?.payer} fee={fee} />
               <Frames results={results} sender={tx.from} pending={!receipt} renderLog={renderLog} />
               {incomplete && (
                 <State error="The devnet returned incomplete frame data." retry={retry} />
@@ -973,13 +994,15 @@ export function Tx() {
           )}
           {tx && !framed && tab === 'Overview' && (
             <>
-              <section className="panel">
-                <h2>Activity</h2>
-                <Action tx={tx} receipt={receipt} />
-                {receipt?.status === '0x0' && (
-                  <p className="negative">Execution failed. The sender still paid the transaction fee.</p>
-                )}
-              </section>
+              {!showAccounts && (
+                <section className="panel">
+                  <h2>Activity</h2>
+                  <Action tx={tx} receipt={receipt} />
+                  {receipt?.status === '0x0' && (
+                    <p className="negative">Execution failed. The sender still paid the transaction fee.</p>
+                  )}
+                </section>
+              )}
               <Transfers logs={logs} />
               <section className="panel">
                 <h2>

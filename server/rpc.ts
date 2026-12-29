@@ -36,7 +36,7 @@ async function acquire(providers: Client['providers'], tried: Set<string>, deadl
     const available = providers.filter((p) => !tried.has(p.url) && p.active < 2)
     const provider = available.sort((a, b) => a.next - b.next)[0]
     const wait = provider ? provider.next - Date.now() : 100
-    if (wait > 2000) break
+    if (wait > 2000 || Date.now() + wait >= deadline) break
     if (provider && wait <= 0) {
       provider.next = Date.now() + 350
       provider.active++
@@ -55,9 +55,11 @@ function backoff(header: string | null) {
 
 class InvalidCall extends Error {}
 
-async function request(providers: Client['providers'], method: string, params: unknown[], close: boolean) {
+async function request(
+  providers: Client['providers'], method: string, params: unknown[], close: boolean, optionalDeadline?: number,
+) {
   const tried = new Set<string>()
-  const deadline = Date.now() + 12_000
+  const deadline = optionalDeadline ?? Date.now() + 12_000
   while (tried.size < providers.length) {
     const provider = await acquire(providers, tried, deadline)
     tried.add(provider.url)
@@ -67,7 +69,7 @@ async function request(providers: Client['providers'], method: string, params: u
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(close && { Connection: 'close' }) },
         body: JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params }),
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(optionalDeadline ? Math.max(1, deadline - Date.now()) : 5000),
       })
       if (!response.ok) {
         const retry = response.headers.get('retry-after')
@@ -94,7 +96,9 @@ async function request(providers: Client['providers'], method: string, params: u
       if (body.result === null && tried.size === 1 && providers.length > 1 && method.startsWith('eth_getBlockBy')) continue
       return body.result
     } catch (error) {
-      if (error instanceof InvalidCall) throw error
+      // Optional enrichment must not put the whole devnet on cooldown if a
+      // client lacks block receipts. Explicit rate limits above still apply.
+      if (optionalDeadline || error instanceof InvalidCall) throw error
       const penalty = 1000 * 2 ** Math.min(6, ++provider.failures)
       provider.next = Math.max(provider.next, Date.now() + penalty)
     } finally {
@@ -105,7 +109,7 @@ async function request(providers: Client['providers'], method: string, params: u
 }
 
 // The devnet gateway balances across clients with different JSON serializers.
-// Retry a sparse type-6 reply once on the same network. Never cache an
+// Retry a sparse type-6 reply on the same network. Never cache an
 // incomplete payload, or replace one with fields from another transaction.
 type FramePayload = {
   type?: string
@@ -115,7 +119,14 @@ type FramePayload = {
   transactions?: FramePayload[]
 }
 
+function isPayer(value: unknown): value is string {
+  return typeof value === 'string' && /^0x[0-9a-f]{40}$/i.test(value)
+}
+
 function incomplete(method: string, data: FramePayload | null) {
+  if (method === 'eth_getBlockReceipts') {
+    return !Array.isArray(data) || !data.length || data.some(r => Number(r?.type) === 6 && !isPayer(r.payer))
+  }
   if (!data) return false
   if (method.startsWith('eth_getBlockBy')) {
     return data.transactions?.some(tx => Number(tx.type) === 6 && !tx.frames?.length) ?? false
@@ -134,18 +145,25 @@ export async function rpc(method: string, params: unknown[] = [], network: Netwo
   if (inFlight) return inFlight
   if (pending.size >= 40) throw new Error('Too many requests. Try again shortly.')
 
-  // Keep-alive can pin both attempts to the same devnet client. Close
+  // Keep-alive can pin repeated attempts to the same devnet client. Close
   // connections for frame-bearing reads so a retry can reach a different node.
-  const close = network !== 'mainnet' && (method.startsWith('eth_getTransaction') || params[1] === true)
-  const promise = request(providers, method, params, close)
+  // Give fee payer lookup a single budget including queue time and any retry.
+  const blockReceipts = method === 'eth_getBlockReceipts'
+  const deadline = blockReceipts ? Date.now() + 1800 : undefined
+  const close = network !== 'mainnet' && (blockReceipts || method.startsWith('eth_getTransaction') || params[1] === true)
+  const promise = request(providers, method, params, close, deadline)
     .then(async (result) => {
-      if (network !== 'mainnet' && incomplete(method, result)) {
-        const retry = await request(providers, method, params, true).catch(() => null)
-        if (!retry || incomplete(method, retry)) return result
+      const original = result
+      let retries = blockReceipts ? 2 : 1
+      while (network !== 'mainnet' && incomplete(method, result)) {
+        if (retries === 0) return original
+        retries--
+        const retry = await request(providers, method, params, true, deadline).catch(() => null)
+        if (!retry) return original
         result = retry
       }
       const byNumber = method === 'eth_getBlockByNumber' && /^0x/.test(String(params[0]))
-      const immutable = method === 'eth_getBlockByHash'
+      const immutable = method === 'eth_getBlockByHash' || blockReceipts
       // Short-lived at the head, longer for block reads. Never pin missing data.
       if (result !== null) {
         remember(cache, key, result, immutable ? 180_000 : byNumber ? 90_000 : 4000)
@@ -165,12 +183,14 @@ export async function rpc(method: string, params: unknown[] = [], network: Netwo
   return promise
 }
 
+type BlockTransaction = { hash: string; type?: string; frames?: unknown[] }
+type ActivityTransaction = BlockTransaction & { timestamp: string; payer?: string }
 type Block = {
   number: string
   timestamp: string
   hash: string
   parentHash: string
-  transactions: { hash: string }[] | string[]
+  transactions: BlockTransaction[] | string[]
 }
 const hex = (height: number) => '0x' + height.toString(16)
 
@@ -192,7 +212,9 @@ export async function recent(start?: number, network: Network = 'mainnet', activ
     return block
   }
   // Avoid racing different clients for height and block while devnets sync.
-  if (activity && network !== 'mainnet') return sliceActivity(await read(start == null ? 'latest' : hex(start), true), 0)
+  if (activity && network !== 'mainnet') {
+    return sliceActivity(await read(start == null ? 'latest' : hex(start), true), 0, network)
+  }
   const height = start ?? Number(await rpc('eth_blockNumber', [], network))
   if (!Number.isSafeInteger(height) || height < 0) throw new Error('Invalid block height.')
   const raw = await Promise.all(Array.from({ length: Math.min(10, height + 1) }, (_, i) => read(hex(height - i), i === 0)))
@@ -228,17 +250,32 @@ export async function activityPage(height: number, offset: number, expected: str
   const block = (await rpc('eth_getBlockByNumber', [number, true], network)) as Block | null
   if (!block || block.number !== number || block.hash !== expected)
     throw new Error('The chain changed. Continue live activity to refresh.')
-  return sliceActivity(block, offset)
+  return sliceActivity(block, offset, network)
 }
 
-function sliceActivity(block: Block, offset: number) {
+async function sliceActivity(block: Block, offset: number, network: Network) {
   const { transactions, ...header } = block
   if (offset > transactions.length) throw new Error('Invalid transaction offset.')
+  const page = transactions.slice(offset, offset + 20).map((tx): ActivityTransaction => {
+    if (typeof tx === 'string') throw new Error('Missing transaction data.')
+    return { ...tx, timestamp: block.timestamp }
+  })
+  // A sender can delegate payment. Match the receipt to the pinned block
+  // and transaction, never by array position or by inspecting frame targets.
+  const framed = page.filter(tx => Number(tx.type) === 6 || tx.frames?.length)
+  if (network !== 'mainnet' && framed.length) {
+    const receipts = await rpc('eth_getBlockReceipts', [block.hash], network).catch(() => null)
+    const payers = new Map<string, string>()
+    if (Array.isArray(receipts)) {
+      for (const receipt of receipts) {
+        if (receipt?.blockHash !== block.hash || !isPayer(receipt.payer)) continue
+        payers.set(receipt.transactionHash, receipt.payer)
+      }
+    }
+    for (const tx of framed) tx.payer = payers.get(tx.hash)
+  }
   return {
     blocks: [{ ...header, transactionCount: transactions.length }],
-    transactions: transactions.slice(offset, offset + 20).map((tx) => {
-      if (typeof tx === 'string') throw new Error('Missing transaction data.')
-      return { ...tx, timestamp: block.timestamp }
-    }),
+    transactions: page,
   }
 }

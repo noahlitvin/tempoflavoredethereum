@@ -53,11 +53,15 @@ test('Hegota activity, paging and receipt reads preserve the selected network ac
   const network = 'hegota-devnet-0'
   const tx = { hash, type: '0x6', frames: [{ mode: '0x3', data: '0x12' }] }
   const block = { number: '0x19de3', hash, timestamp: '0x6b33cab4', transactions: Array(21).fill(tx) }
-  const receipt = { transactionHash: hash, frameReceipts: [{ status: '0x1' }] }
+  const receipt = { blockHash: hash, transactionHash: hash, payer: address, frameReceipts: [{ status: '0x1' }] }
   const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://rpc.hegota-devnet-0.ethpandaops.io')
     const { id, method, params } = JSON.parse(options.body)
     if (method === 'eth_getTransactionReceipt') return Response.json({ id, result: receipt })
+    if (method === 'eth_getBlockReceipts') {
+      assert.deepEqual(params, [hash])
+      return Response.json({ id, result: [receipt] })
+    }
     assert.equal(method, 'eth_getBlockByNumber')
     assert.deepEqual(params, ['latest', true])
     return Response.json({ id, result: block })
@@ -71,9 +75,10 @@ test('Hegota activity, paging and receipt reads preserve the selected network ac
   assert.equal(first.data.blocks.length, 1)
   assert.equal(first.data.transactions.length, 20)
   assert.deepEqual(first.data.transactions[0].frames, tx.frames)
+  assert.equal(first.data.transactions[0].payer, address)
   const next = await request('/api/live?path=activity/105955/20/' + hash + '&network=' + network)
-  assert.deepEqual(next.data.transactions, [{ ...tx, timestamp: block.timestamp }])
-  assert.equal(fetch.mock.callCount(), 1)
+  assert.deepEqual(next.data.transactions, [{ ...tx, payer: address, timestamp: block.timestamp }])
+  assert.equal(fetch.mock.callCount(), 2)
   const detail = await request('/api/live?path=rpc&network=' + network, {
     method: 'POST',
     parsed: { method: 'eth_getTransactionReceipt', params: [hash] },
@@ -108,6 +113,7 @@ test('only allowed read requests reach public RPCs and POST responses cannot be 
   assert.deepEqual(await request('/rpc', { method: 'POST', stream: JSON.stringify(body) }), expected)
   for (const input of [
     { parsed: { method: 'eth_sendTransaction', params: [{}] } },
+    { parsed: { method: 'eth_getBlockReceipts', params: [hash] } },
     { parsed: { ...body, extra: 'x'.repeat(2048) } },
     { stream: '{bad' },
     { stream: JSON.stringify({ ...body, extra: '€'.repeat(1000) }) },
