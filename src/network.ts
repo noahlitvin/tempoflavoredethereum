@@ -5,6 +5,11 @@ export const networks = {
 }
 
 export type Network = keyof typeof networks
+export const hegotaNetworkId = 'hegota-devnet-0'
+
+export function resolveNetwork(value: string) {
+  return value === 'hegota' ? hegotaNetworkId : value
+}
 
 export function isNetwork(value: string): value is Network {
   return Object.hasOwn(networks, value)

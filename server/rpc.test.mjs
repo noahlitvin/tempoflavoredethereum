@@ -119,23 +119,11 @@ test('a devnet failure never retries on another chain', async (t) => {
   assert.equal(calls[0].url, 'https://rpc.hegota-devnet-1.ethpandaops.io')
 })
 
-test('Hegota waits for the fork time and a post-fork head before switching devnets', async (t) => {
-  const fork = 1798564140
-  const { hegotaNetwork, calls } = await fixture(t, (_, i) => ({ timestamp: '0x' + (fork - 2 + i).toString(16) }))
-  let now = fork * 1000 - 1
-  t.mock.method(Date, 'now', () => now)
+test('Hegota stays on Devnet 0 without probing other networks', async (t) => {
+  const { hegotaNetwork, calls } = await fixture(t, () => ({ timestamp: '0xffffffff' }))
+  t.mock.method(Date, 'now', () => Date.UTC(2027, 0, 1))
   assert.equal(await hegotaNetwork(), 'hegota-devnet-0')
   assert.equal(calls.length, 0)
-  now++
-  assert.equal(await hegotaNetwork(), 'hegota-devnet-0')
-  now += 5000
-  assert.equal(await hegotaNetwork(), 'hegota-devnet-1')
-  assert.equal(calls.length, 2)
-  for (const call of calls) {
-    assert.equal(call.url, 'https://rpc.hegota-devnet-1.ethpandaops.io')
-    assert.equal(call.method, 'eth_getBlockByNumber')
-    assert.deepEqual(call.params, ['latest', false])
-  }
 })
 
 test('incomplete devnet frame data retries on the same network before caching', async t => {

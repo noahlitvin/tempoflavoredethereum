@@ -2,7 +2,7 @@ import { DetailTabs } from './DetailTabs'
 import { ExplorerTable, Ghost, GhostRows, RefreshNotice } from './ExplorerTable'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Address, Copy, Hash, Short, State, Time, api, rpc, short, units, useData } from './shared'
 import { useScrollEnd } from './useScrollEnd'
 import { catalog } from './catalog'
@@ -290,10 +290,9 @@ function HegotaSwitch({ checked }: { checked: boolean }) {
   )
 }
 
-function FeedHeading({ title, children, resolving }: {
+function FeedHeading({ title, children }: {
   title: string
   children?: ReactNode
-  resolving?: boolean
 }) {
   const network = useChain()
   const devnet = network !== 'mainnet'
@@ -301,7 +300,7 @@ function FeedHeading({ title, children, resolving }: {
     <div className="heading feed-heading">
       <h1>{title}</h1>
       <div className="feed-controls">
-        <HegotaSwitch checked={devnet || !!resolving} />
+        <HegotaSwitch checked={devnet} />
         {children}
       </div>
     </div>
@@ -309,17 +308,7 @@ function FeedHeading({ title, children, resolving }: {
 }
 
 export function ChainFeed({ title }: { title: 'Activity' | 'Blocks' }) {
-  const [params] = useSearchParams()
-  const resolve = params.get('network') === 'hegota'
-  const current = useData<Network>(resolve ? 'hegota' : '', () => api('hegota'))
-  if (!resolve) return title === 'Activity' ? <ActivityFeed /> : <BlocksFeed />
-  if (current.data) return <Navigate replace to={onChain('/' + title.toLowerCase(), current.data)} />
-  return (
-    <>
-      <FeedHeading title={title} resolving />
-      <State {...current} />
-    </>
-  )
+  return title === 'Activity' ? <ActivityFeed /> : <BlocksFeed />
 }
 
 function ActivityFeed() {
@@ -786,7 +775,8 @@ function renderLog(log: Log) {
   return (
     <details className="chain-event" key={log.logIndex}>
       <summary>
-        Log {fmt(log.logIndex)} ·{' '}
+        <ChevronRight size={14} aria-hidden="true" />
+        <span className="detail-count">Log {fmt(log.logIndex)}</span>
         {isTransfer(log) ? 'Transfer' : short(log.topics[0]) || 'Anonymous event'}
       </summary>
       <Address value={log.address} />

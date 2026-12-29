@@ -7,6 +7,7 @@ import Token from './Token'
 import { lazy, Suspense, useEffect, useLayoutEffect, ViewTransition } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useChain } from './useChain'
+import { hegotaNetworkId } from './network'
 import Shell from './Shell'
 import { ChainFeed, Block, Tx } from './Chain'
 import AddressPage from './Address'
@@ -72,6 +73,13 @@ export default function App() {
       ? accountTitle
       : (title ? title[0].toUpperCase() + title.slice(1) + ' · ' : '') + projectTitle
   }, [pathname])
+  // Keep old transaction and block links on their original chain.
+  const params = new URLSearchParams(search)
+  const legacyFeed = /^\/(activity|blocks)\/?$/.test(pathname) && network !== 'mainnet'
+  if (params.get('network') !== 'hegota' && (legacyFeed || network === hegotaNetworkId)) {
+    params.set('network', 'hegota')
+    return <Navigate replace to={{ pathname, search: params.toString(), hash }} />
+  }
   if (pathname === '/ethereum-account' || pathname === '/ethereum-account/') {
     return <Suspense fallback={<main className="ethereum-account" />}><EthereumAccount /></Suspense>
   }

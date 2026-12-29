@@ -151,8 +151,21 @@
   border: 0;
 }
 .chain-event summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 500;
+}
+.chain-event summary::-webkit-details-marker {
+  display: none;
+}
+.chain-event summary > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.chain-event[open] summary > svg {
+  transform: rotate(90deg);
 }
 .chain-event .address-link,
 .chain-event pre {

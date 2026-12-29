@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises'
-import type { Network } from '../src/network.ts'
+import { hegotaNetworkId, type Network } from '../src/network.ts'
 
 const rpcUrls = [
   'https://ethereum-rpc.publicnode.com',
@@ -194,13 +194,9 @@ type Block = {
 }
 const hex = (height: number) => '0x' + height.toString(16)
 
-// https://config.hegota-devnet-1.ethpandaops.io/el/genesis.json (bogotaTime)
-// Genesis precedes Frames. Wait for a post-fork head before moving new visits.
-const bogotaTime = 1798564140
+// Older clients resolve the Hegotá switch through /api/hegota.
 export async function hegotaNetwork(): Promise<Network> {
-  if (Date.now() < bogotaTime * 1000) return 'hegota-devnet-0'
-  const head = (await rpc('eth_getBlockByNumber', ['latest', false], 'hegota-devnet-1')) as Block | null
-  return Number(head?.timestamp) >= bogotaTime ? 'hegota-devnet-1' : 'hegota-devnet-0'
+  return hegotaNetworkId
 }
 
 export async function recent(start?: number, network: Network = 'mainnet', activity = false) {

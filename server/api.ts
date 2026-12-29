@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { isNetwork } from '../src/network.ts'
+import { isNetwork, resolveNetwork } from '../src/network.ts'
 import { activityPage, hegotaNetwork, recent, rpc } from './rpc.ts'
 
 const address = /^0x[0-9a-f]{40}$/i
@@ -83,7 +83,7 @@ function route(req: Request) {
 export async function handle(req: Request, url = route(req)) {
   const path = url.pathname
   const networks = url.searchParams.getAll('network')
-  const network = networks[0] ?? 'mainnet'
+  const network = resolveNetwork(networks[0] ?? 'mainnet')
   if (networks.length > 1 || !isNetwork(network)) throw new BadRequest('Unsupported network.')
   if (path === '/rpc' && req.method === 'POST') {
     const { method, params } = (await requestBody(req, 2048)) as { method: string; params: unknown[] }

@@ -50,7 +50,7 @@ test('live API caches the head briefly and preserves historical and activity rou
 })
 
 test('Hegota activity, paging and receipt reads preserve the selected network across rewrites', async (t) => {
-  const network = 'hegota-devnet-0'
+  const network = 'hegota'
   const tx = { hash, type: '0x6', frames: [{ mode: '0x3', data: '0x12' }] }
   const block = { number: '0x19de3', hash, timestamp: '0x6b33cab4', transactions: Array(21).fill(tx) }
   const receipt = { blockHash: hash, transactionHash: hash, payer: address, frameReceipts: [{ status: '0x1' }] }
@@ -66,11 +66,9 @@ test('Hegota activity, paging and receipt reads preserve the selected network ac
     assert.deepEqual(params, ['latest', true])
     return Response.json({ id, result: block })
   })
-  const clock = t.mock.method(Date, 'now', () => 1798564140000 - 1)
   const selection = await request('/api/live?path=hegota')
-  assert.equal(selection.data, network)
+  assert.equal(selection.data, 'hegota-devnet-0')
   assert.match(selection.cache, /s-maxage=10$/)
-  clock.mock.restore()
   const first = await request('/api/recent?network=' + network + '&activity=1')
   assert.equal(first.data.blocks.length, 1)
   assert.equal(first.data.transactions.length, 20)

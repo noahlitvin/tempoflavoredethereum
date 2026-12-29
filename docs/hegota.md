@@ -6,14 +6,14 @@ Research checked on 29 December 2026 at 15:01 UTC. [EIP-8141](https://eips.ether
 
 ## Choosing the network
 
-Activity and Blocks open on Ethereum mainnet. Turning on **Hegotá** selects the joint Ethereum testing network running Frames. The selected network travels in the URL so a transaction, its block and the return trip to Activity stay on the same chain.
+Activity and Blocks open on Ethereum mainnet. Turning on **Hegotá** selects Devnet 0 with `?network=hegota`. The selected network travels in the URL so a transaction, its block and the return trip to Activity stay on the same chain.
 
 | Network | Chain ID | Public execution RPC | Frames availability |
 | --- | ---: | --- | --- |
 | [hegota-devnet-0](https://hegota-devnet-0.ethpandaops.io/) | 705632405 | [rpc.hegota-devnet-0.ethpandaops.io](https://rpc.hegota-devnet-0.ethpandaops.io) | [Fork active](https://config.hegota-devnet-0.ethpandaops.io/el/genesis.json). Observed type 6 transactions in block 105,962. |
 | [hegota-devnet-1](https://hegota-devnet-1.ethpandaops.io/) | 702633016 | [rpc.hegota-devnet-1.ethpandaops.io](https://rpc.hegota-devnet-1.ethpandaops.io) | [Genesis](https://config.hegota-devnet-1.ethpandaops.io/el/genesis.json) at 15:00 UTC on 29 December, with `bogotaTime` set to 17:09 UTC that day. |
 
-Devnet 1 was still before the fork during this check. The switch selects it once both the clock and its latest execution block reach the fork timestamp. Existing links keep their explicit network. Future devnets need a new endpoint and a check against the [testing team's fork scope](https://notes.ethereum.org/@ethpandaops/hegota-devnet-1).
+The switch stays on Devnet 0. Older Activity and Blocks links to either devnet redirect to `?network=hegota`. Explicit Devnet 1 transaction, block and address links still open on their original chain.
 
 ## What the explorer shows
 

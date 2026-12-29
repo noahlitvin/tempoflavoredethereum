@@ -22,10 +22,12 @@ async function size(width) {
 }
 
 try {
+  await page.goto(base + '/activity?network=hegota-devnet-1')
+  await page.waitForURL(base + '/activity?network=hegota')
   await page.goto(base + '/blocks')
   await toggle.click()
   await page.locator('.chain-blocks tbody tr:not(.table-ghost)').first().waitFor()
-  assert.match(network(), /^hegota-devnet-\d+$/)
+  assert.equal(network(), 'hegota')
   await capture('blocks')
   for (const width of [320, 375, 1280]) {
     await size(width)
@@ -43,7 +45,7 @@ try {
   const sequence = page.locator('.hegota-activity .frame-sequence').first()
   await sequence.waitFor()
   const devnet = network()
-  assert.match(devnet, /^hegota-devnet-\d+$/)
+  assert.equal(devnet, 'hegota')
   assert.ok(await toggle.isChecked())
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
   assert.deepEqual(await page.locator('.hegota-activity th').allTextContents(), ['Hash', 'Sender', 'Paymaster', 'Frames', 'Time'])
@@ -124,7 +126,7 @@ try {
     await page.getByRole('search').locator('input').fill(failed)
     await page.locator('.suggestions button').first().click()
     await page.getByText('Rolled back', { exact: true }).waitFor()
-    assert.equal(network(), 'hegota-devnet-0')
+    assert.equal(network(), 'hegota')
     assert.deepEqual(await page.locator('.frame-status').allTextContents(),
       ['Success', 'Success', 'Rolled back', 'Failed', 'Skipped'])
     await page.locator('.details time').waitFor()
