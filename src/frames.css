@@ -1,5 +1,6 @@
 .hegota-switch,
 .frame-heading,
+.frame-heading h2,
 .frame-sequence,
 .frame-mode,
 .frame-data,
@@ -416,8 +417,7 @@
   justify-content: space-between;
   margin-bottom: 12px;
 }
-.block-tx-heading .detail-count,
-.frame-heading .detail-count {
+.block-tx-heading .detail-count {
   margin-left: 4px;
 }
 .frame-filter {
