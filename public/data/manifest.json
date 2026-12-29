@@ -1,49 +1,48 @@
 {
-  "updatedAt": "2026-12-22T22:39:31.169Z",
+  "updatedAt": "2026-12-29T15:04:47.912Z",
   "files": {
     "tokens.json": {
-      "bytes": 4822,
-      "sha256": "3388d63833f18646a6738f0712811abdfcf67e9f560a7f825e854f4f950147f9"
+      "bytes": 4819,
+      "sha256": "15c3dba19d920d556163dfb65ad2abb7eebacf1152ca3061cdc36cbe7aa9eb1c"
     },
     "token-stats.json": {
-      "bytes": 177450,
-      "sha256": "401434e7b16554820a708db298f63bf342f99125da3ab4e750522e252abd21f7"
+      "bytes": 176821,
+      "sha256": "9260114f3b49c8560760b516ea8828f58988a9c4d43a3e735cfd1df4a5a863e0"
     },
     "lend.json": {
       "bytes": 75,
-      "sha256": "2c3b8435bf75bdef1613da4253645280095fc77892d99724b53ba0959caafb07"
+      "sha256": "1e065211ccf23307151ebaea4e11059d60e241380381642a2e21355580c58c22"
     },
     "markets-all.json": {
-      "bytes": 1922819,
-      "sha256": "b18f9416bc16793243a48429a6f52722230eb92fa7e0c737366db60b2c93861a"
+      "bytes": 1923443,
+      "sha256": "b3e91945a08aaeba82f54d3571732a64e04bfb58e9133873a74650a831f87ece"
     },
     "markets-0.json": {
-      "bytes": 1565453,
-      "sha256": "f900909985b0a302247c386add8264835100a1d2789695b504298bc87958bc3d"
+      "bytes": 1579671,
+      "sha256": "fac40b1b1aee57977bfad11c0b5ec27132b09dd54e43f85deec6100adc1ababf"
     },
     "markets-1.json": {
-      "bytes": 1486223,
-      "sha256": "0651a5049533b34a9cc177f3fce1ed7f7e5c38689d54af45a9fa7c1cc12e6302"
+      "bytes": 1489664,
+      "sha256": "7dbd04766d02e95dcc6dbd2267b173dd8c33b657e00ac7924cd076cb841b85d2"
     },
     "markets-2.json": {
-      "bytes": 1249376,
-      "sha256": "b0ebe0df41eb445f773d24b74e3db8e964f116663494d962c9ff2f0e869d16dd"
+      "bytes": 1249854,
+      "sha256": "d11ef76d91af160eb00dc29c9f6527d073f3adc00caa7ad3f4b11e3aa94f36a0"
     },
     "markets-chains.json": {
-      "updatedAt": "2026-12-23T18:14:59.742Z",
-      "bytes": 1810446,
-      "sha256": "e791fe05cb0e70a0efc37a90f117915a1b2b4a184c17f27655ad08b9468c3453"
+      "bytes": 1780813,
+      "sha256": "de63d7497fa9d1fe52a7add1a613f32c6d61d397ef2e80fac0bad1602a45fe2b"
     }
   },
   "coverage": {
     "api.coingecko.com/api/v3/coins/markets": 30,
-    "api.ethbeat.org/v1/projects": 11,
-    "api.llama.fi/protocols": 9247,
+    "api.ethbeat.org/v1/projects": 13,
+    "api.llama.fi/protocols": 9300,
     "api.llama.fi/v2/chains": 61,
     "api.llama.fi/v2/metrics/bridges": 94,
-    "api.llama.fi/v2/metrics/derivatives": 53,
+    "api.llama.fi/v2/metrics/derivatives": 52,
     "api.llama.fi/v2/metrics/derivatives?category=interest-rate-derivatives": 2,
-    "api.llama.fi/v2/metrics/dexs": 362,
+    "api.llama.fi/v2/metrics/dexs": 364,
     "api.llama.fi/v2/metrics/dexs?category=prediction-market": 20,
     "api.llama.fi/v2/metrics/open-interest": 31,
     "api.llama.fi/v2/metrics/open-interest?category=interest-rate-derivatives": 2,
@@ -51,12 +50,12 @@
     "api.llama.fi/v2/metrics/options?dataType=dailyNotionalVolume": 15,
     "coins.llama.fi/percentage": 31,
     "coins.llama.fi/prices": 31,
-    "protocols-0": 2156,
-    "protocols-1": 2003,
-    "protocols-2": 1486,
-    "protocols-all": 2903,
-    "protocols-chains": 3294,
+    "protocols-0": 2184,
+    "protocols-1": 2012,
+    "protocols-2": 1487,
+    "protocols-all": 2906,
+    "protocols-chains": 3236,
     "stablecoins.llama.fi/stablecoins": 491,
-    "yields.llama.fi/pools": 8674
+    "yields.llama.fi/pools": 8746
   }
 }
