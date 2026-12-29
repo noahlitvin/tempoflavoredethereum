@@ -300,7 +300,6 @@ function FeedHeading({ title, children, resolving }: {
   return (
     <div className="heading feed-heading">
       <h1>{title}</h1>
-      {devnet && <span className="devnet-label muted">{networks[network].replace('Hegotá ', '')}</span>}
       <div className="feed-controls">
         <HegotaSwitch checked={devnet || !!resolving} />
         {children}

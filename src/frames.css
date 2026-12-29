@@ -255,9 +255,6 @@
   .feed-heading {
     gap: 8px;
   }
-  .feed-heading .devnet-label {
-    display: none;
-  }
   .feed-heading .chain-controls {
     gap: 6px;
   }
@@ -369,7 +366,6 @@
 .hegota-switch:hover {
   color: var(--text);
 }
-.devnet-label,
 .detail-count,
 .frame-count {
   display: inline-block;
