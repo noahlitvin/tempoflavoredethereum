@@ -49,6 +49,39 @@ test('live API caches the head briefly and preserves historical and activity rou
   assert.match(page.cache, /s-maxage=60$/)
 })
 
+test('Hegota activity, paging and receipt reads preserve the selected network across rewrites', async (t) => {
+  const network = 'hegota-devnet-0'
+  const tx = { hash, type: '0x6', frames: [{ mode: '0x3', data: '0x12' }] }
+  const block = { number: '0x19de3', hash, timestamp: '0x6b33cab4', transactions: Array(21).fill(tx) }
+  const receipt = { transactionHash: hash, frameReceipts: [{ status: '0x1' }] }
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://rpc.hegota-devnet-0.ethpandaops.io')
+    const { id, method, params } = JSON.parse(options.body)
+    if (method === 'eth_getTransactionReceipt') return Response.json({ id, result: receipt })
+    assert.equal(method, 'eth_getBlockByNumber')
+    assert.deepEqual(params, ['latest', true])
+    return Response.json({ id, result: block })
+  })
+  const clock = t.mock.method(Date, 'now', () => 1798564140000 - 1)
+  const selection = await request('/api/live?path=hegota')
+  assert.equal(selection.data, network)
+  assert.match(selection.cache, /s-maxage=10$/)
+  clock.mock.restore()
+  const first = await request('/api/recent?network=' + network + '&activity=1')
+  assert.equal(first.data.blocks.length, 1)
+  assert.equal(first.data.transactions.length, 20)
+  assert.deepEqual(first.data.transactions[0].frames, tx.frames)
+  const next = await request('/api/live?path=activity/105955/20/' + hash + '&network=' + network)
+  assert.deepEqual(next.data.transactions, [{ ...tx, timestamp: block.timestamp }])
+  assert.equal(fetch.mock.callCount(), 1)
+  const detail = await request('/api/live?path=rpc&network=' + network, {
+    method: 'POST',
+    parsed: { method: 'eth_getTransactionReceipt', params: [hash] },
+  })
+  assert.deepEqual(detail.data, receipt)
+  assert.equal(detail.cache, 'no-store')
+})
+
 test('the address index receives the page cursor and each page has its own cache lifetime', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url.hostname, 'api.routescan.io')
@@ -104,7 +137,11 @@ test('contract token mode survives a rewrite and read results are never cached a
 
 test('invalid routes, snapshot routes and upstream failures never produce cacheable responses', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }))
-  for (const path of ['recent?height=-1', 'markets', 'tokens', 'lend', 'token-stats', 'loop', 'live?path=recent&path=rpc']) {
+  for (const path of [
+    'recent?height=-1', 'markets', 'tokens', 'lend', 'token-stats', 'loop', 'live?path=recent&path=rpc',
+    'recent?network=constructor', 'recent?network=', 'live?path=recent&network=https://example.org',
+    'recent?network=mainnet&network=hegota-devnet-0', 'address/' + address + '/holdings?network=hegota-devnet-1',
+  ]) {
     const response = await request('/api/' + path)
     assert.equal(response.status, 400)
     assert.equal(response.cache, 'no-store')

@@ -2,14 +2,21 @@ import { DetailTabs } from './DetailTabs'
 import { ExplorerTable, Ghost, GhostRows, RefreshNotice } from './ExplorerTable'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Address, Copy, Hash, Short, State, Time, api, rpc, short, units, useData } from './shared'
 import { useScrollEnd } from './useScrollEnd'
 import { catalog } from './catalog'
 import { methods } from './methods'
+import { networks, onChain, useChain, type Network } from './useChain'
+import { frameResults, isFrameTransaction, type Frame, type FrameReceipt, type Log } from './frames'
+import { FrameGas } from './FrameGas'
+import { FrameActivity, FrameSequence, Frames, FrameStatus, frameValue } from './FrameList'
 import './chain.css'
 
 type Transaction = {
+  type?: string
+  frames?: Frame[]
+  maxFee?: string
   hash: string
   from: string
   to: string | null
@@ -17,8 +24,8 @@ type Transaction = {
   blockNumber: string
   blockHash: string
   transactionIndex: string
-  gas: string
-  gasPrice: string
+  gas?: string
+  gasPrice?: string
   input: string
   nonce: string
   maxFeePerGas?: string
@@ -39,11 +46,12 @@ type Feed = {
   blocks: (Header & { transactionCount: number })[]
   transactions: (Transaction & { timestamp: string })[]
 }
-type Log = { address: string; logIndex: string; topics: string[]; data: string }
 type Receipt = {
+  payer?: string
+  frameReceipts?: FrameReceipt[]
   status?: string
   gasUsed: string
-  effectiveGasPrice: string
+  effectiveGasPrice?: string
   contractAddress?: string
   blobGasUsed?: string
   blobGasPrice?: string
@@ -54,19 +62,21 @@ const fmt = (n: string | number) => Number(n).toLocaleString('en-US')
 const hex = (n: number) => '0x' + n.toString(16)
 const isHash = (s: string) => /^0x[\da-f]{64}$/i.test(s)
 
-async function fetchBlock(id: string): Promise<BlockData> {
+async function fetchBlock(id: string, network: Network): Promise<BlockData> {
   const byHash = isHash(id)
   if (!byHash && (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)))) {
     throw Error('Enter a block number or a 32-byte block hash.')
   }
   const block = byHash
-    ? await rpc('eth_getBlockByHash', [id, true])
-    : await rpc('eth_getBlockByNumber', [hex(Number(id)), true])
-  if (!block) throw Error('Block not found on Ethereum mainnet.')
+    ? await rpc('eth_getBlockByHash', [id, true], network)
+    : await rpc('eth_getBlockByNumber', [hex(Number(id)), true], network)
+  if (!block) throw Error('Block not found on ' + networks[network] + '.')
   return block
 }
 
 function TokenLink({ address }: { address: string }) {
+  const network = useChain()
+  if (network !== 'mainnet') return <Address value={address} compact />
   const token = catalog.find((t) => t.address === address.toLowerCase())
   return (
     <Link data-tooltip={address} to={'/token/' + address}>
@@ -80,6 +90,30 @@ function TokenLink({ address }: { address: string }) {
 }
 
 function Action({ tx, receipt }: { tx: Transaction; receipt?: Receipt | null }) {
+  const network = useChain()
+  if (isFrameTransaction(tx)) {
+    const calls = tx.frames?.filter(f => Number(f.mode) === 2) ?? []
+    const first = calls[0]
+    const target = first?.target ?? tx.from
+    const same = calls.every(f => (f.target ?? tx.from) === target)
+    const method = first && methods[first.data?.slice(0, 10)]
+    return (
+      <span className="chain-action frame-action">
+        <Address value={tx.from} compact />
+        {first && (
+          <span className="frame-intent">
+            {calls.length > 1 ? calls.length + ' calls' : Number(first.value) > 0
+              ? <span data-tooltip={BigInt(first.value) + ' wei'}>{frameValue(first.value)}</span> : method || 'Call'}
+            {same && <> <span className="muted">to</span> <Address value={target} compact /></>}
+          </span>
+        )}
+        <Link className="frame-count" to={onChain('/tx/' + tx.hash, network)}>
+          {tx.frames?.length ? tx.frames.length + (tx.frames.length === 1 ? ' frame' : ' frames') : 'Frame transaction'}
+        </Link>
+        {tx.frames && <FrameSequence frames={tx.frames} />}
+      </span>
+    )
+  }
   const selector = tx.input?.slice(0, 10)
   if (tx.to && selector === '0xa9059cbb' && tx.input.length === 138) {
     return (
@@ -147,10 +181,11 @@ function useFeedRowDelay() {
 }
 
 function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
+  const network = useChain()
   const delay = useFeedRowDelay()
   const maximum = Math.max(1, ...blocks.map((b) => b.transactionCount))
   return blocks.map((b) => {
-    const url = '/block/' + Number(b.number)
+    const url = onChain('/block/' + Number(b.number), network)
     const height = fmt(b.number)
     return (
       <tr key={b.hash} ref={delay}>
@@ -161,7 +196,7 @@ function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
           </Link>
         </td>
         <td>
-          <Link className="mono" data-tooltip={b.hash} to={'/block/' + b.hash}>
+          <Link className="mono" data-tooltip={b.hash} to={onChain('/block/' + b.hash, network)}>
             <span>{b.hash.slice(0, 16)}</span>…<span>{b.hash.slice(-16)}</span>
           </Link>
         </td>
@@ -182,11 +217,12 @@ function BlockRows({ blocks }: Pick<Feed, 'blocks'>) {
 }
 
 function ActivityRows({ transactions }: Pick<Feed, 'transactions'>) {
+  const network = useChain()
   const delay = useFeedRowDelay()
   return transactions.map((t) => (
     <tr key={t.hash} ref={delay}>
       <td>
-        <Hash value={t.hash} to={'/tx/' + t.hash} compact />
+        <Hash value={t.hash} to={onChain('/tx/' + t.hash, network)} compact />
       </td>
       <td>
         <Action tx={t} />
@@ -209,14 +245,67 @@ function nextPage(feed: Feed) {
   return Number(block.number) > 0 ? 'activity/' + (Number(block.number) - 1) + '/0/' + block.parentHash : ''
 }
 
-export function Activity() {
+function HegotaSwitch({ checked }: { checked: boolean }) {
+  const [, setParams] = useSearchParams()
+  return (
+    <label className="hegota-switch" data-tooltip="Explore EIP-8141 frame transactions on the Hegota devnet">
+      Hegota
+      <input
+        type="checkbox"
+        role="switch"
+        autoComplete="off"
+        checked={checked}
+        onChange={() => setParams(checked ? {} : { network: 'hegota' })}
+      />
+    </label>
+  )
+}
+
+function FeedHeading({ title, children, resolving }: {
+  title: string
+  children?: ReactNode
+  resolving?: boolean
+}) {
+  const network = useChain()
+  const devnet = network !== 'mainnet'
+  return (
+    <div className="heading feed-heading">
+      <h1>{title}</h1>
+      {devnet && <span className="devnet-label muted">{networks[network].replace('Hegota ', '')}</span>}
+      <div className="feed-controls">
+        {children}
+        <HegotaSwitch checked={devnet || !!resolving} />
+      </div>
+    </div>
+  )
+}
+
+export function ChainFeed({ title }: { title: 'Activity' | 'Blocks' }) {
+  const [params] = useSearchParams()
+  const resolve = params.get('network') === 'hegota'
+  const current = useData<Network>(resolve ? 'hegota' : '', () => api('hegota'))
+  if (!resolve) return title === 'Activity' ? <ActivityFeed /> : <BlocksFeed />
+  if (current.data) return <Navigate replace to={onChain('/' + title.toLowerCase(), current.data)} />
+  return (
+    <>
+      <FeedHeading title={title} resolving />
+      <State {...current} />
+    </>
+  )
+}
+
+function ActivityFeed() {
+  const network = useChain()
+  const devnet = network !== 'mainnet'
+  const path = onChain(devnet ? 'recent?activity=1' : 'recent', network)
   const [live, setLive] = useState(true)
   const [rows, setRows] = useState<Feed['transactions']>([])
   const [next, setNext] = useState('')
   const [pending, load] = useState('')
   const end = useScrollEnd(!pending && next, () => load(next))
-  const head = useData<Feed>(live ? 'recent' : '', () => api('recent'), 12_000)
-  const older = useData<Feed>(pending, () => api(pending))
+  const head = useData<Feed>(live ? path : '', () => api(path), 12_000)
+  const older = useData<Feed>(pending, () => api(onChain(pending, network)))
+  const [loaded, setLoaded] = useState(false)
   const latest = useRef<Transaction | undefined>(undefined)
 
   useLayoutEffect(() => {
@@ -224,7 +313,9 @@ export function Activity() {
     // A tall screen may already show two pages. Keep both when a poll repeats the same head.
     const first = head.data.transactions[0]
     if (first && latest.current?.hash === first.hash && latest.current.blockHash === first.blockHash) return
-    latest.current = first
+    setLoaded(true)
+    const partial = head.data.transactions.some(tx => isFrameTransaction(tx) && !tx.frames?.length)
+    latest.current = partial ? undefined : first
     setRows(head.data.transactions)
     setNext(nextPage(head.data))
     load('')
@@ -258,21 +349,23 @@ export function Activity() {
   }
   return (
     <>
-      <div className="heading">
-        <h1>Activity</h1>
-        {(!head.error || !!rows.length) && <LiveControl live={live} toggle={toggle} pending={!rows.length} />}
-      </div>
+      <FeedHeading title="Activity">
+        {(!head.error || !!rows.length) && <LiveControl live={live} toggle={toggle} pending={!loaded} />}
+      </FeedHeading>
       {head.error && (rows.length ? <RefreshNotice retry={head.retry} /> : <State {...head} />)}
       {(rows.length > 0 || !head.error) && (
         <ExplorerTable
           name="Activity"
-          className="chain-activity"
+          className={devnet ? 'chain-activity hegota-activity' : 'chain-activity'}
           columns={['Hash', 'Description', 'Time']}
-          loading={(!rows.length || !!pending) && !older.error}
+          loading={(!loaded || !!pending) && !older.error}
           ghostCount={20}
           after={older.error ? <State {...older} /> : <div ref={end} style={{ height: 1 }} />}
         >
           <ActivityRows transactions={rows} />
+          {loaded && !rows.length && !pending && !next && (
+            <tr><td colSpan={3}>No transactions yet.</td></tr>
+          )}
         </ExplorerTable>
       )}
     </>
@@ -287,14 +380,15 @@ function joinBlocks(newer: Feed['blocks'], older: Feed['blocks']) {
   return start < 0 ? newer : [...newer, ...older.slice(start)]
 }
 
-export function Blocks() {
+function BlocksFeed() {
+  const network = useChain()
   const [live, setLive] = useState(true)
   const [rows, setRows] = useState<Feed['blocks']>([])
   const [height, setHeight] = useState<number>()
-  const { data, error, retry } = useData<Feed>(live ? 'recent' : '', () => api('recent'), 12_000)
+  const { data, error, retry } = useData<Feed>(live ? 'recent' : '', () => api(onChain('recent', network)), 12_000)
   const path = height == null ? '' : 'recent?height=' + height
   const older = useData<Feed>(path, async () => {
-    const page: Feed = await api(path)
+    const page: Feed = await api(onChain(path, network))
     if (page.blocks[0]?.hash !== rows.at(-1)?.parentHash) {
       throw Error('The block chain changed. Refresh the latest blocks.')
     }
@@ -350,10 +444,9 @@ export function Blocks() {
 
   return (
     <>
-      <div className="heading">
-        <h1>Blocks</h1>
+      <FeedHeading title="Blocks">
         {(!error || !!rows.length) && <LiveControl live={live} toggle={toggle} pending={!revealed} />}
-      </div>
+      </FeedHeading>
       {error && (rows.length ? <RefreshNotice retry={retry} /> : <State error={error} retry={retry} />)}
       {(rows.length > 0 || !error) && (
         <ExplorerTable
@@ -395,12 +488,34 @@ function PendingDetails({ fields }: { fields: string[] }) {
   )
 }
 
+function GasUsage({ used, limit }: { used: string; limit?: string }) {
+  if (!limit || !Number(limit)) return <>{fmt(used)}</>
+  const ratio = Number(used) / Number(limit)
+  return (
+    <span className="gas-usage">
+      {fmt(used)} <small className="muted">of {fmt(limit)} ({(100 * ratio).toFixed(1)}%)</small>
+      <span aria-hidden="true"><i style={{ width: Math.min(100, 100 * ratio) + '%' }} /></span>
+    </span>
+  )
+}
+
 function BlockTransactions({ rows }: { rows?: Transaction[] }) {
+  const network = useChain()
   const [limit, setLimit] = useState(25)
-  const end = useScrollEnd(rows && limit < rows.length ? limit : null, () => setLimit(limit + 25))
+  const [onlyFrames, setOnlyFrames] = useState(false)
+  const frames = network === 'mainnet' ? [] : rows?.filter(isFrameTransaction) ?? []
+  const visible = onlyFrames ? frames : rows
+  const end = useScrollEnd(visible && limit < visible.length ? limit : null, () => setLimit(limit + 25))
   return (
     <section className="panel">
-      <h2>Transactions</h2>
+      <div className="block-tx-heading">
+        <h2>Transactions {rows && <span className="detail-count">{fmt(rows.length)}</span>}</h2>
+        {frames.length > 0 && frames.length !== rows?.length && (
+          <button className="frame-filter" onClick={() => setOnlyFrames(!onlyFrames)} aria-pressed={onlyFrames}>
+            Frames only <span className="detail-count">{fmt(frames.length)}</span>
+          </button>
+        )}
+      </div>
       <div className="table-wrap">
         {(!rows || rows.length > 0) && (
           <table aria-busy={!rows} className="block-transactions">
@@ -413,16 +528,16 @@ function BlockTransactions({ rows }: { rows?: Transaction[] }) {
             </thead>
             <tbody>
               {!rows && <GhostRows columns={3} count={16} />}
-              {rows?.slice(0, limit).map((t) => (
+              {visible?.slice(0, limit).map((t) => (
                 <tr key={t.hash}>
                   <td>
-                    <Link to={'/tx/' + t.hash}>{fmt(t.transactionIndex)}</Link>
+                    <Link to={onChain('/tx/' + t.hash, network)}>{fmt(t.transactionIndex)}</Link>
                   </td>
                   <td>
                     <Action tx={t} />
                   </td>
                   <td>
-                    <Hash value={t.hash} to={'/tx/' + t.hash} compact />
+                    <Hash value={t.hash} to={onChain('/tx/' + t.hash, network)} compact />
                   </td>
                 </tr>
               ))}
@@ -431,27 +546,33 @@ function BlockTransactions({ rows }: { rows?: Transaction[] }) {
         )}
       </div>
       {rows?.length === 0 && <span className="muted">No transactions in this block.</span>}
+      {!!visible?.length && (
+        <p className="block-tx-progress muted">
+          {fmt(Math.min(limit, visible.length))} of {fmt(visible.length)} {onlyFrames ? 'frame transactions' : 'transactions'}
+        </p>
+      )}
       <div ref={end} style={{ height: 1 }} />
     </section>
   )
 }
 
 export function Block() {
+  const network = useChain()
   const { id = '' } = useParams()
-  const { data: b, error, retry } = useData<BlockData>(id, () => fetchBlock(id))
+  const { data: b, error, retry } = useData<BlockData>(id, () => fetchBlock(id, network))
   const { data: final, error: finalError } = useData(
     'finalized',
-    () => rpc('eth_getBlockByNumber', ['finalized', false]),
+    () => rpc('eth_getBlockByNumber', ['finalized', false], network),
     60_000,
   )
-  const { data: head } = useData('height', () => rpc('eth_blockNumber'), 12_000)
+  const { data: head } = useData('height', () => rpc('eth_blockNumber', [], network), 12_000)
   if (error) return <State error={error} retry={retry} />
   const n = b ? Number(b.number) : /^\d+$/.test(id) ? Number(id) : NaN
   const done = final && n <= Number(final.number)
   return (
     <>
       <div className="heading">
-        <Link to="/blocks">Blocks</Link>
+        <Link to={onChain('/blocks', network)}>Blocks</Link>
         <ChevronRight size={14} />
         <h1>
           Block <span className="chain-id">{Number.isFinite(n) ? fmt(n) : <Short value={id} compact />}</span>
@@ -459,12 +580,12 @@ export function Block() {
         <Copy value={Number.isFinite(n) ? String(n) : id} />
         <div className="chain-controls">
           {n > 0 && (
-            <Link className="icon" aria-label="Previous block" to={'/block/' + (n - 1)}>
+            <Link className="icon" aria-label="Previous block" to={onChain('/block/' + (n - 1), network)}>
               <ChevronLeft size={18} />
             </Link>
           )}
           {n < Number(head) && (
-            <Link className="icon" aria-label="Next block" to={'/block/' + (n + 1)}>
+            <Link className="icon" aria-label="Next block" to={onChain('/block/' + (n + 1), network)}>
               <ChevronRight size={18} />
             </Link>
           )}
@@ -482,7 +603,6 @@ export function Block() {
               'Fee recipient',
               'Transactions',
               'Gas used',
-              'Gas limit',
               'Base fee',
             ]}
           />
@@ -490,6 +610,7 @@ export function Block() {
           <section className="panel">
             <h2>Details</h2>
             <dl className="details">
+              {network !== 'mainnet' && <Field label="Network">{networks[network]}</Field>}
               <Field label="Block">{fmt(n)}</Field>
               <Field label="Status">
                 {final === undefined && !finalError ? (
@@ -508,7 +629,7 @@ export function Block() {
               </Field>
               {n > 0 && (
                 <Field label="Parent">
-                  <Hash value={b.parentHash} to={'/block/' + b.parentHash} detail />{' '}
+                  <Hash value={b.parentHash} to={onChain('/block/' + b.parentHash, network)} detail />{' '}
                   <Copy value={b.parentHash} />
                 </Field>
               )}
@@ -520,9 +641,8 @@ export function Block() {
               </Field>
               <Field label="Transactions">{fmt(b.transactions.length)}</Field>
               <Field label="Gas used">
-                {fmt(b.gasUsed)} ({((100 * Number(b.gasUsed)) / Number(b.gasLimit)).toFixed(1)}%)
+                <GasUsage used={b.gasUsed} limit={b.gasLimit} />
               </Field>
-              <Field label="Gas limit">{fmt(b.gasLimit)}</Field>
               {b.baseFeePerGas && <Field label="Base fee">{units(b.baseFeePerGas, 9)} gwei</Field>}
             </dl>
           </section>
@@ -533,14 +653,22 @@ export function Block() {
   )
 }
 
-async function fetchTransaction(id: string) {
+async function fetchTransaction(id: string, network: Network) {
   if (!isHash(id)) throw Error('Enter a 32-byte transaction hash.')
   const [tx, receipt]: [Transaction, Receipt | null] = await Promise.all([
-    rpc('eth_getTransactionByHash', [id]),
-    rpc('eth_getTransactionReceipt', [id]),
+    rpc('eth_getTransactionByHash', [id], network),
+    rpc('eth_getTransactionReceipt', [id], network),
   ])
-  if (!tx) throw Error('Transaction not found on Ethereum mainnet.')
-  return { tx, receipt }
+  if (!tx) throw Error('Transaction not found on ' + networks[network] + '.')
+  // Some clients omit frames on the hash lookup. The feed's full block is
+  // usually still cached. Match hashes so a reorg cannot supply other data.
+  let frames = tx.frames
+  if (!frames?.length && tx.blockNumber && (isFrameTransaction(tx) || receipt?.frameReceipts?.length)) {
+    const block: BlockData | null = await rpc('eth_getBlockByNumber', [tx.blockNumber, true], network).catch(() => null)
+    if (block && block.hash === tx.blockHash)
+      frames = block.transactions.find(item => item.hash === tx.hash)?.frames
+  }
+  return { tx, receipt, frames }
 }
 
 // ERC-20 and ERC-721 share an event signature. An indexed fourth topic
@@ -549,6 +677,11 @@ const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4
 const isTransfer = (log: Log) =>
   log.topics[0] === transferTopic &&
   (log.topics.length === 4 || (log.topics.length === 3 && isHash(log.data)))
+
+// EIP-7708 uses the Transfer signature for native ETH on Hegota.
+const isNativeTransfer = (log: Log) =>
+  log.address.toLowerCase() === '0xfffffffffffffffffffffffffffffffffffffffe' &&
+  log.topics.length === 3 && isTransfer(log)
 
 function TransferAmount({ log, decimals }: { log: Log; decimals?: number }) {
   const nft = log.topics[3]
@@ -561,7 +694,8 @@ function TransferAmount({ log, decimals }: { log: Log; decimals?: number }) {
 }
 
 function Transfers({ logs }: { logs: Log[] }) {
-  const transfers = logs.filter(isTransfer)
+  const network = useChain()
+  const transfers = logs.filter(log => isTransfer(log) && (network === 'mainnet' || !isNativeTransfer(log)))
   // Bound metadata lookups even if a receipt contains hundreds of logs.
   const addresses = [...new Set(transfers.filter((log) => !log.topics[3]).map((log) => log.address))].slice(
     0,
@@ -571,7 +705,7 @@ function Transfers({ logs }: { logs: Log[] }) {
     const values: Record<string, number> = {}
     await Promise.all(
       addresses.map(async (to) => {
-        const raw = await rpc('eth_call', [{ to, data: '0x313ce567' }, 'latest']).catch(() => null)
+        const raw = await rpc('eth_call', [{ to, data: '0x313ce567' }, 'latest'], network).catch(() => null)
         if (isHash(raw) && Number(raw) <= 255) values[to] = Number(raw)
       }),
     )
@@ -619,27 +753,31 @@ function Transfers({ logs }: { logs: Log[] }) {
   )
 }
 
+function renderLog(log: Log) {
+  return (
+    <details className="chain-event" key={log.logIndex}>
+      <summary>
+        Log {fmt(log.logIndex)} ·{' '}
+        {isTransfer(log) ? 'Transfer' : short(log.topics[0]) || 'Anonymous event'}
+      </summary>
+      <Address value={log.address} />
+      {log.topics.map((value, i) => (
+        <div key={i}>
+          <strong>Topic {i}</strong>
+          <pre>{value}</pre>
+        </div>
+      ))}
+      <strong>Data</strong>
+      <pre>{log.data}</pre>
+    </details>
+  )
+}
+
 function Events({ logs }: { logs: Log[] }) {
   if (!logs.length) return <section className="panel">No events in this receipt.</section>
   return (
     <section className="panel">
-      {logs.map((log) => (
-        <details className="chain-event" key={log.logIndex}>
-          <summary>
-            Log {fmt(log.logIndex)} ·{' '}
-            {isTransfer(log) ? 'Transfer' : short(log.topics[0]) || 'Anonymous event'}
-          </summary>
-          <Address value={log.address} />
-          {log.topics.map((value, i) => (
-            <div key={i}>
-              <strong>Topic {i}</strong>
-              <pre>{value}</pre>
-            </div>
-          ))}
-          <strong>Data</strong>
-          <pre>{log.data}</pre>
-        </details>
-      ))}
+      {logs.map(renderLog)}
     </section>
   )
 }
@@ -655,26 +793,37 @@ function TxStatus({ receipt }: { receipt: Receipt | null }) {
 }
 
 export function Tx() {
+  const network = useChain()
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const { data, error, retry } = useData<Awaited<ReturnType<typeof fetchTransaction>>>(id, () =>
-    fetchTransaction(id),
+    fetchTransaction(id, network),
   )
+  const { tx, receipt, frames } = data ?? {}
+  const framed = tx && (isFrameTransaction(tx) || !!receipt?.frameReceipts?.length)
+  const results = framed ? frameResults(frames ?? [], receipt?.frameReceipts) : []
+  const incomplete = framed && receipt && (!receipt.payer || !results.length || results.some(r => r.status === 'Unknown'))
+  const attempts = useRef(0)
   useEffect(() => {
-    if (!data || data.receipt) return
-    const timer = window.setTimeout(retry, 12_000)
+    if (!data || (receipt && !incomplete)) return
+    // A gateway can serve the same sparse client for several seconds.
+    // Keep what we have visible and try again after its routing changes.
+    if (incomplete && attempts.current >= 2) return
+    const timer = window.setTimeout(() => {
+      if (incomplete) attempts.current++
+      retry()
+    }, incomplete ? 6000 : 12_000)
     return () => window.clearTimeout(timer)
-  }, [data, error])
+  }, [data, error, incomplete])
   const blockHash = data?.tx.blockHash
   const { data: block, error: blockError } = useData<Header | null>(blockHash || '', () =>
-    rpc('eth_getBlockByHash', [blockHash, false]),
+    rpc('eth_getBlockByHash', [blockHash, false], network),
   )
   if (!data && error) return <State error={error} retry={retry} />
-  const { tx, receipt } = data ?? {}
-  const logs = receipt?.logs ?? []
+  const logs = receipt?.logs?.length ? receipt.logs : results.flatMap(({ receipt }) => receipt?.logs ?? [])
   const gasPrice = receipt?.effectiveGasPrice ?? tx?.gasPrice
   const fee =
-    receipt && gasPrice != null
+    receipt?.gasUsed != null && gasPrice != null
       ? BigInt(receipt.gasUsed) * BigInt(gasPrice) +
         BigInt(receipt.blobGasUsed || 0) * BigInt(receipt.blobGasPrice || 0)
       : null
@@ -683,7 +832,7 @@ export function Tx() {
   return (
     <>
       <div className="heading">
-        <Link to="/activity">Activity</Link>
+        <Link to={onChain('/activity', network)}>Activity</Link>
         <ChevronRight size={14} />
         <h1>
           Transaction{' '}
@@ -693,7 +842,7 @@ export function Tx() {
         </h1>
         <Copy value={id} />
       </div>
-      <div className="split">
+      <div className={framed ? 'split frame-transaction' : 'split'}>
         {!tx ? (
           <PendingDetails
             fields={[
@@ -714,12 +863,13 @@ export function Tx() {
           <section className="panel">
             <h2>Details</h2>
             <dl className="details">
+              {network !== 'mainnet' && <Field label="Network">{networks[network]}</Field>}
               <Field label="Status">
-                <TxStatus receipt={receipt ?? null} />
+                {framed && receipt ? <FrameStatus results={results} /> : <TxStatus receipt={receipt ?? null} />}
               </Field>
               {tx.blockNumber && (
                 <Field label="Block">
-                  <Link to={'/block/' + Number(tx.blockNumber)}>{fmt(tx.blockNumber)}</Link>
+                  <Link to={onChain('/block/' + Number(tx.blockNumber), network)}>{fmt(tx.blockNumber)}</Link>
                 </Field>
               )}
               {blockHash && (
@@ -733,24 +883,35 @@ export function Tx() {
                   )}
                 </Field>
               )}
-              <Field label="From">
+              <Field label={framed ? 'Sender' : 'From'}>
                 <Address value={tx.from} detail />
               </Field>
-              <Field label="To">{tx.to ? <Address value={tx.to} detail /> : 'Contract creation'}</Field>
+              {!framed && (
+                <Field label="To">{tx.to ? <Address value={tx.to} detail /> : 'Contract creation'}</Field>
+              )}
               {receipt?.contractAddress && (
                 <Field label="Created">
                   <Address value={receipt.contractAddress} detail />
                 </Field>
               )}
-              <Field label="Value">{units(tx.value, 18, 18)} ETH</Field>
+              {framed ? (
+                <Field label="Type">Frame transaction (0x06)</Field>
+              ) : (
+                <Field label="Value">{units(tx.value, 18, 18)} ETH</Field>
+              )}
               {fee != null && (
                 <Field label="Fee">
                   <span tabIndex={0} data-tooltip={fee + ' wei'}>{units(fee.toString(), 18, 10)} ETH</span>
                 </Field>
               )}
+              {framed && (
+                <Field label="Fee payer">
+                  {receipt?.payer ? <Address value={receipt.payer} detail /> : '—'}
+                </Field>
+              )}
               {receipt && (
                 <Field label="Gas used">
-                  {fmt(receipt.gasUsed)} of {fmt(tx.gas)}
+                  <GasUsage used={receipt.gasUsed} limit={tx.gas} />
                 </Field>
               )}
               {gasPrice && <Field label="Gas price">{units(gasPrice, 9, 9)} gwei</Field>}
@@ -763,8 +924,13 @@ export function Tx() {
           <DetailTabs
             labels={tabs}
             active={tab}
-            onChange={(name) => setParams({ tab: name.toLowerCase() })}
-            renderLabel={(name) => (name === 'Events' && data ? name + ' (' + logs.length + ')' : name)}
+            onChange={(name) => {
+              params.set('tab', name.toLowerCase())
+              setParams(params)
+            }}
+            renderLabel={(name) => name === 'Events' && data ? (
+              <>{name} <span className="detail-count">{logs.length}</span></>
+            ) : name}
           />
           {!tx && (
             <>
@@ -784,7 +950,18 @@ export function Tx() {
               )}
             </>
           )}
-          {tx && tab === 'Overview' && (
+          {tx && framed && tab === 'Overview' && (
+            <>
+              <FrameActivity results={results} transfers={logs.filter(isNativeTransfer)}
+                sender={tx.from} payer={receipt?.payer} fee={fee} />
+              <Frames results={results} sender={tx.from} pending={!receipt} renderLog={renderLog} />
+              {incomplete && (
+                <State error="The devnet returned incomplete frame data." retry={retry} />
+              )}
+              <Transfers logs={logs} />
+            </>
+          )}
+          {tx && !framed && tab === 'Overview' && (
             <>
               <section className="panel">
                 <h2>Activity</h2>
@@ -807,14 +984,16 @@ export function Tx() {
             </>
           )}
           {tx && tab === 'Events' && <Events logs={logs} />}
+          {tx && framed && tab === 'Gas' && <FrameGas results={results} />}
           {tx && tab === 'Gas' && (
             <section className="panel">
               <h2>Gas</h2>
               <dl className="details">
-                <Field label="Gas limit">{fmt(tx.gas)}</Field>
+                {tx.gas && <Field label="Gas limit">{fmt(tx.gas)}</Field>}
+                {tx.maxFee && <Field label="Max fee">{units(tx.maxFee, 18, 18)} ETH</Field>}
                 {receipt && (
                   <Field label="Gas used">
-                    {fmt(receipt.gasUsed)} ({((Number(receipt.gasUsed) / Number(tx.gas)) * 100).toFixed(2)}%)
+                    {fmt(receipt.gasUsed)}{tx.gas && ' (' + ((Number(receipt.gasUsed) / Number(tx.gas)) * 100).toFixed(2) + '%)'}
                   </Field>
                 )}
                 {gasPrice && <Field label="Gas price">{units(gasPrice, 9, 9)} gwei</Field>}

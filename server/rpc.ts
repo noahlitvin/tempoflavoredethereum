@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import type { Network } from '../src/network.ts'
 
 const rpcUrls = [
   'https://ethereum-rpc.publicnode.com',
@@ -7,12 +8,22 @@ const rpcUrls = [
   'https://1rpc.io/eth',
 ]
 
-const providers = rpcUrls.map((url) => ({ url, next: 0, active: 0, failures: 0 }))
-const cache = new Map<string, { expires: number; value: unknown }>()
-const pending = new Map<string, Promise<unknown>>()
+function client(urls: string[]) {
+  return {
+    providers: urls.map((url) => ({ url, next: 0, active: 0, failures: 0 })),
+    cache: new Map<string, { expires: number; value: unknown }>(),
+    pending: new Map<string, Promise<unknown>>(),
+  }
+}
+type Client = ReturnType<typeof client>
+const clients: Record<Network, Client> = {
+  mainnet: client(rpcUrls),
+  'hegota-devnet-0': client(['https://rpc.hegota-devnet-0.ethpandaops.io']),
+  'hegota-devnet-1': client(['https://rpc.hegota-devnet-1.ethpandaops.io']),
+}
 let id = 0
 
-function remember(key: string, value: unknown, ttl: number) {
+function remember(cache: Client['cache'], key: string, value: unknown, ttl: number) {
   cache.delete(key)
   cache.set(key, { expires: Date.now() + ttl, value })
   if (cache.size > 128) cache.delete(cache.keys().next().value!)
@@ -20,7 +31,7 @@ function remember(key: string, value: unknown, ttl: number) {
 
 // Rotate by first available slot. Re-check on wakeup so concurrent requests
 // also observe a Retry-After received while they were waiting.
-async function acquire(tried: Set<string>, deadline: number) {
+async function acquire(providers: Client['providers'], tried: Set<string>, deadline: number) {
   while (Date.now() < deadline) {
     const available = providers.filter((p) => !tried.has(p.url) && p.active < 2)
     const provider = available.sort((a, b) => a.next - b.next)[0]
@@ -44,17 +55,17 @@ function backoff(header: string | null) {
 
 class InvalidCall extends Error {}
 
-async function request(method: string, params: unknown[]) {
+async function request(providers: Client['providers'], method: string, params: unknown[], close: boolean) {
   const tried = new Set<string>()
   const deadline = Date.now() + 12_000
   while (tried.size < providers.length) {
-    const provider = await acquire(tried, deadline)
+    const provider = await acquire(providers, tried, deadline)
     tried.add(provider.url)
     const requestId = ++id
     try {
       const response = await fetch(provider.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(close && { Connection: 'close' }) },
         body: JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params }),
         signal: AbortSignal.timeout(5000),
       })
@@ -80,7 +91,7 @@ async function request(method: string, params: unknown[]) {
       }
       provider.failures = 0
       // Public nodes may temporarily disagree at the tip of the chain.
-      if (body.result === null && tried.size === 1 && method.startsWith('eth_getBlockBy')) continue
+      if (body.result === null && tried.size === 1 && providers.length > 1 && method.startsWith('eth_getBlockBy')) continue
       return body.result
     } catch (error) {
       if (error instanceof InvalidCall) throw error
@@ -93,7 +104,29 @@ async function request(method: string, params: unknown[]) {
   throw new Error('Could not read from public Ethereum RPCs. Try again shortly.')
 }
 
-export async function rpc(method: string, params: unknown[] = []): Promise<unknown> {
+// The devnet gateway balances across clients with different JSON serializers.
+// Retry a sparse type-6 reply once on the same network. Never cache an
+// incomplete payload, or replace one with fields from another transaction.
+type FramePayload = {
+  type?: string
+  frames?: unknown[]
+  frameReceipts?: unknown[]
+  payer?: string
+  transactions?: FramePayload[]
+}
+
+function incomplete(method: string, data: FramePayload | null) {
+  if (!data) return false
+  if (method.startsWith('eth_getBlockBy')) {
+    return data.transactions?.some(tx => Number(tx.type) === 6 && !tx.frames?.length) ?? false
+  }
+  if (Number(data.type) !== 6) return false
+  if (method === 'eth_getTransactionReceipt') return !data.frameReceipts?.length || !data.payer
+  return method === 'eth_getTransactionByHash' && !data.frames?.length
+}
+
+export async function rpc(method: string, params: unknown[] = [], network: Network = 'mainnet'): Promise<unknown> {
+  const { cache, pending, providers } = clients[network]
   const key = JSON.stringify([method, params])
   const hit = cache.get(key)
   if (hit && hit.expires > Date.now()) return hit.value
@@ -101,16 +134,28 @@ export async function rpc(method: string, params: unknown[] = []): Promise<unkno
   if (inFlight) return inFlight
   if (pending.size >= 40) throw new Error('Too many requests. Try again shortly.')
 
-  const promise = request(method, params)
-    .then((result) => {
+  // Keep-alive can pin both attempts to the same devnet client. Close
+  // connections for frame-bearing reads so a retry can reach a different node.
+  const close = network !== 'mainnet' && (method.startsWith('eth_getTransaction') || params[1] === true)
+  const promise = request(providers, method, params, close)
+    .then(async (result) => {
+      if (network !== 'mainnet' && incomplete(method, result)) {
+        const retry = await request(providers, method, params, true).catch(() => null)
+        if (!retry || incomplete(method, retry)) return result
+        result = retry
+      }
       const byNumber = method === 'eth_getBlockByNumber' && /^0x/.test(String(params[0]))
       const immutable = method === 'eth_getBlockByHash'
       // Short-lived at the head, longer for block reads. Never pin missing data.
       if (result !== null) {
-        remember(key, result, immutable ? 180_000 : byNumber ? 90_000 : 4000)
-        if (byNumber && params[1] && Array.isArray(result.transactions)) {
+        remember(cache, key, result, immutable ? 180_000 : byNumber ? 90_000 : 4000)
+        const latest = method === 'eth_getBlockByNumber' && params[0] === 'latest' && result.number
+        if ((byNumber || latest) && params[1] && Array.isArray(result.transactions)) {
+          // Reuse the numbered block for subsequent Activity pages at the same height.
+          const number = byNumber ? params[0] : result.number
+          if (latest) remember(cache, JSON.stringify([method, [number, true]]), result, 90_000)
           const hashes = result.transactions.map((tx: { hash: string }) => tx.hash)
-          remember(JSON.stringify([method, [params[0], false]]), { ...result, transactions: hashes }, 90_000)
+          remember(cache, JSON.stringify([method, [number, false]]), { ...result, transactions: hashes }, 90_000)
         }
       }
       return result
@@ -129,26 +174,36 @@ type Block = {
 }
 const hex = (height: number) => '0x' + height.toString(16)
 
-export async function recent(start?: number) {
-  const height = start ?? Number(await rpc('eth_blockNumber'))
-  if (!Number.isSafeInteger(height) || height < 0) throw new Error('Invalid mainnet height.')
-  const read = async (index: number, full: boolean) => {
-    const number = hex(height - index)
-    const block = (await rpc('eth_getBlockByNumber', [number, full])) as Block | null
-    if (block?.number !== number || !Array.isArray(block.transactions)) {
-      throw new Error('Waiting for mainnet nodes to sync. Try again shortly.')
+// https://config.hegota-devnet-1.ethpandaops.io/el/genesis.json (bogotaTime)
+// Genesis precedes Frames. Wait for a post-fork head before moving new visits.
+const bogotaTime = 1798564140
+export async function hegotaNetwork(): Promise<Network> {
+  if (Date.now() < bogotaTime * 1000) return 'hegota-devnet-0'
+  const head = (await rpc('eth_getBlockByNumber', ['latest', false], 'hegota-devnet-1')) as Block | null
+  return Number(head?.timestamp) >= bogotaTime ? 'hegota-devnet-1' : 'hegota-devnet-0'
+}
+
+export async function recent(start?: number, network: Network = 'mainnet', activity = false) {
+  const read = async (number: string, full: boolean) => {
+    const block = (await rpc('eth_getBlockByNumber', [number, full], network)) as Block | null
+    if (!block?.number || (number !== 'latest' && block.number !== number) || !Array.isArray(block.transactions)) {
+      throw new Error('Waiting for nodes to sync. Try again shortly.')
     }
     return block
   }
-  const raw = await Promise.all(Array.from({ length: Math.min(10, height + 1) }, (_, i) => read(i, i === 0)))
+  // Avoid racing different clients for height and block while devnets sync.
+  if (activity && network !== 'mainnet') return sliceActivity(await read(start == null ? 'latest' : hex(start), true), 0)
+  const height = start ?? Number(await rpc('eth_blockNumber', [], network))
+  if (!Number.isSafeInteger(height) || height < 0) throw new Error('Invalid block height.')
+  const raw = await Promise.all(Array.from({ length: Math.min(10, height + 1) }, (_, i) => read(hex(height - i), i === 0)))
   // Invalidate headers across a possible reorg instead of serving a broken chain.
   if (raw.some((block, i) => i && raw[i - 1].parentHash !== block.hash)) {
     for (const block of raw) {
       for (const full of [true, false]) {
-        cache.delete(JSON.stringify(['eth_getBlockByNumber', [block.number, full]]))
+        clients[network].cache.delete(JSON.stringify(['eth_getBlockByNumber', [block.number, full]]))
       }
     }
-    throw new Error('Mainnet nodes disagree on recent blocks. Try again shortly.')
+    throw new Error('Nodes disagree on recent blocks. Try again shortly.')
   }
   const blocks = raw.map(({ transactions, ...block }) => ({
     ...block,
@@ -158,7 +213,7 @@ export async function recent(start?: number) {
   for (const [i, block] of raw.entries()) {
     if (transactions.length === 20) break
     if (!block.transactions.length) continue
-    const full = i === 0 ? block : await read(i, true)
+    const full = i === 0 ? block : await read(block.number, true)
     for (const tx of full.transactions.slice(0, 20 - transactions.length)) {
       if (typeof tx !== 'string') transactions.push({ ...tx, timestamp: full.timestamp })
     }
@@ -168,11 +223,15 @@ export async function recent(start?: number) {
 
 // Slice on the server so scrolling a busy block never sends its entire
 // calldata to the browser again for every group of visible rows.
-export async function activityPage(height: number, offset: number, expected: string) {
+export async function activityPage(height: number, offset: number, expected: string, network: Network = 'mainnet') {
   const number = hex(height)
-  const block = (await rpc('eth_getBlockByNumber', [number, true])) as Block | null
+  const block = (await rpc('eth_getBlockByNumber', [number, true], network)) as Block | null
   if (!block || block.number !== number || block.hash !== expected)
     throw new Error('The chain changed. Continue live activity to refresh.')
+  return sliceActivity(block, offset)
+}
+
+function sliceActivity(block: Block, offset: number) {
   const { transactions, ...header } = block
   if (offset > transactions.length) throw new Error('Invalid transaction offset.')
   return {

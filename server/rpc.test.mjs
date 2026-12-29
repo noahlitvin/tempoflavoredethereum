@@ -100,3 +100,62 @@ test('activity continues by offset within a pinned block and rejects reorgs', as
   await assert.rejects(activityPage(16, 0, 'orphaned'), /chain changed/)
   assert.equal(calls.length, 1)
 })
+
+test('same-height blocks and their inferred headers stay on their own network', async (t) => {
+  const { calls, rpc } = await fixture(t, (_, i) => ({ transactions: [{ hash: String(i) }] }))
+  const networks = ['mainnet', 'hegota-devnet-0', 'hegota-devnet-1']
+  const blocks = (full) => Promise.all(networks.map((network) => rpc('eth_getBlockByNumber', ['0x5', full], network)))
+  assert.deepEqual((await blocks(true)).map((b) => b.transactions[0].hash), ['1', '2', '3'])
+  assert.deepEqual((await blocks(false)).map((b) => b.transactions[0]), ['1', '2', '3'])
+  assert.equal(calls.length, 3)
+  assert.equal(calls[1].url, 'https://rpc.hegota-devnet-0.ethpandaops.io')
+  assert.equal(calls[2].url, 'https://rpc.hegota-devnet-1.ethpandaops.io')
+})
+
+test('a devnet failure never retries on another chain', async (t) => {
+  const { calls, rpc } = await fixture(t, () => new Response(null, { status: 503 }))
+  await assert.rejects(rpc('eth_chainId', [], 'hegota-devnet-1'), /Could not read/)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, 'https://rpc.hegota-devnet-1.ethpandaops.io')
+})
+
+test('Hegota waits for the fork time and a post-fork head before switching devnets', async (t) => {
+  const fork = 1798564140
+  const { hegotaNetwork, calls } = await fixture(t, (_, i) => ({ timestamp: '0x' + (fork - 2 + i).toString(16) }))
+  let now = fork * 1000 - 1
+  t.mock.method(Date, 'now', () => now)
+  assert.equal(await hegotaNetwork(), 'hegota-devnet-0')
+  assert.equal(calls.length, 0)
+  now++
+  assert.equal(await hegotaNetwork(), 'hegota-devnet-0')
+  now += 5000
+  assert.equal(await hegotaNetwork(), 'hegota-devnet-1')
+  assert.equal(calls.length, 2)
+  for (const call of calls) {
+    assert.equal(call.url, 'https://rpc.hegota-devnet-1.ethpandaops.io')
+    assert.equal(call.method, 'eth_getBlockByNumber')
+    assert.deepEqual(call.params, ['latest', false])
+  }
+})
+
+test('incomplete devnet frame data retries on the same network before caching', async t => {
+  const network = 'hegota-devnet-0'
+  const sparse = { type: '0x6', hash: 'tx' }
+  const full = { ...sparse, frames: [{ mode: '0x3' }] }
+  const { calls, rpc } = await fixture(t, (_, i) => i === 1 ? sparse : full)
+  const read = () => rpc('eth_getTransactionByHash', ['tx'], network)
+  assert.deepEqual(await read(), full)
+  assert.deepEqual(await read(), full)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].url, calls[1].url)
+})
+
+test('persistent partial frame receipts remain inspectable and retriable', async t => {
+  const sparse = { type: '0x6', status: '0x1' }
+  const full = { ...sparse, payer: 'account', frameReceipts: [{ status: '0x0' }] }
+  const { calls, rpc } = await fixture(t, (_, i) => i <= 2 ? sparse : full)
+  const read = () => rpc('eth_getTransactionReceipt', ['tx'], 'hegota-devnet-1')
+  assert.deepEqual(await read(), sparse)
+  assert.deepEqual(await read(), full)
+  assert.equal(calls.length, 3)
+})

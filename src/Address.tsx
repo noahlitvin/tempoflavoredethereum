@@ -6,6 +6,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import { Address, Copy, Hash, Short, State, Time, rpc, short, units, useData } from './shared'
 import { catalog } from './catalog'
+import { networks, onChain, useChain } from './useChain'
 import { methods } from './methods'
 import { exportPage } from './csv'
 import './address.css'
@@ -203,17 +204,19 @@ export default function AddressPage() {
   const [query] = useSearchParams()
   const choice = query.get('tab') || ''
   const tab = Object.hasOwn(tabs, choice) ? (choice as Tab) : 'Activity'
-  const known = catalog.some((token) => token.address === id.toLowerCase())
+  const network = useChain()
+  const devnet = network !== 'mainnet'
+  const known = !devnet && catalog.some((token) => token.address === id.toLowerCase())
   const valid = /^0x[0-9a-fA-F]{40}$/.test(id)
   const { data, error, retry } = useData(
     valid ? id : '',
     async () => {
       const [balance, nonce, code] = await Promise.all(
         ['eth_getBalance', 'eth_getTransactionCount', 'eth_getCode'].map((method) =>
-          rpc(method, [id, 'latest']),
+          rpc(method, [id, 'latest'], network),
         ),
       )
-      const type = code === '0x' ? 'Account' : code.startsWith('0xef0100') ? 'Delegated account' : 'Contract'
+      const type = code === '0x' ? 'Account' : /^0xef010[01]/.test(code) ? 'Delegated account' : 'Contract'
       return { balance, nonce, type }
     },
     60000,
@@ -275,7 +278,13 @@ export default function AddressPage() {
           </section>
           <AddressNote tab={tab} />
         </aside>
-        {interact && contract ? (
+        {devnet ? (
+          <section className="panel">
+            <h2>{networks[network]}</h2>
+            <p className="muted address-note">Address history is unavailable on this devnet.</p>
+            <Link to={onChain('/activity', network)}>View network activity</Link>
+          </section>
+        ) : interact && contract ? (
           <div className="address-index">
             <div className="heading">
               <AddressTabs tab="Interact" contract />

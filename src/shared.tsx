@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
+import { onChain, useChain, type Network } from './useChain'
 import { Link } from 'react-router-dom'
 import { Check, Copy as CopyIcon, LoaderCircle } from 'lucide-react'
 
@@ -18,8 +19,8 @@ export async function api(path: string, body?: unknown, signal?: AbortSignal) {
   if (!response.ok) throw Error(value.error || 'Data unavailable. Please try again.')
   return value
 }
-export function rpc(method: string, params: unknown[] = []) {
-  return api('rpc', { method, params })
+export function rpc(method: string, params: unknown[] = [], network: Network = 'mainnet') {
+  return api(onChain('rpc', network), { method, params })
 }
 
 export function useData<T = any>(key: string, fetcher: () => Promise<T>, intervalMs = 0) {
@@ -140,9 +141,10 @@ export function Hash({ value, to, ...format }: Identifier & { to: string }) {
   )
 }
 export function Address({ value, ...format }: Identifier) {
+  const network = useChain()
   if (!value) return <>Contract creation</>
   return (
-    <Link data-tooltip={value} to={'/address/' + value} className="address-link mono">
+    <Link data-tooltip={value} to={onChain('/address/' + value, network)} className="address-link mono">
       <i
         style={{
           background:

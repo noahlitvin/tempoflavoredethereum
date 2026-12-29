@@ -13,6 +13,7 @@ import {
   SquareTerminal,
   X,
 } from 'lucide-react'
+import { onChain, useChain } from './useChain'
 import { docsUrl } from './project'
 import { openDialog } from './openDialog'
 import { useSlidingHighlight } from './useSlidingHighlight'
@@ -38,6 +39,11 @@ export default function Shell() {
   const products = useRef<HTMLButtonElement>(null)
   const drawer = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
+  const network = useChain()
+  function pagePath(label: string) {
+    const path = '/' + label.toLowerCase()
+    return label === 'Activity' || label === 'Blocks' ? onChain(path, network) : path
+  }
   const navigation = useSlidingHighlight<HTMLElement>(pathname)
 
   useEffect(() => {
@@ -110,7 +116,7 @@ export default function Shell() {
         </div>
         <nav ref={navigation} aria-label="Primary" id="eth-nav" className="sliding-highlight">
           {pages.map(({ label }) => (
-            <NavLink key={label} to={'/' + label.toLowerCase()}>
+            <NavLink key={label} to={pagePath(label)}>
               {label}
             </NavLink>
           ))}
@@ -154,7 +160,7 @@ export default function Shell() {
           </header>
           <nav aria-label="Primary">
             {pages.map(({ label, hint, icon: Icon }) => (
-              <NavLink key={label} to={'/' + label.toLowerCase()} aria-label={label}>
+              <NavLink key={label} to={pagePath(label)} aria-label={label}>
                 <Icon strokeWidth={1.6} />
                 <span>
                   {label}

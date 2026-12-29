@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { mkdir } from 'node:fs/promises'
+
+const base = process.env.EXPLORER_URL || 'http://127.0.0.1:5193'
+const out = process.env.HEGOTA_OUT
+if (out) await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' })
+const page = await browser.newPage({ viewport: { width: 1280, height: 840 }, reducedMotion: 'reduce' })
+const errors = []
+page.on('pageerror', error => errors.push(error.message))
+const toggle = page.getByRole('switch', { name: 'Hegota' })
+const network = () => new URL(page.url()).searchParams.get('network')
+const rows = page.locator('.chain-activity tbody tr:not(.table-ghost)')
+async function capture(name) {
+  await page.evaluate(() => document.fonts.ready)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
+  if (out) await page.screenshot({ path: out + '/' + name + '.png' })
+}
+async function size(width) {
+  await page.setViewportSize({ width, height: 840 })
+}
+
+try {
+  await page.goto(base + '/blocks')
+  await toggle.click()
+  await page.locator('.chain-blocks tbody tr:not(.table-ghost)').first().waitFor()
+  assert.match(network(), /^hegota-devnet-\d+$/)
+  await capture('blocks')
+  for (const width of [320, 375, 1280]) {
+    await size(width)
+    const right = await toggle.boundingBox()
+    const heading = await page.locator('.feed-heading').boundingBox()
+    assert.ok(Math.abs(right.x + right.width - heading.x - heading.width) < 2 && heading.height <= 36)
+  }
+  await toggle.click()
+  await page.waitForURL(base + '/blocks')
+  await page.goto(base + '/activity')
+  assert.equal(await toggle.isChecked(), false)
+  await toggle.click()
+  await page.locator('.frame-action').first().waitFor()
+  const devnet = network()
+  assert.match(devnet, /^hegota-devnet-\d+$/)
+  assert.ok(await toggle.isChecked())
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await capture('activity')
+  await size(390)
+  await capture('activity-mobile')
+  await size(320)
+  await capture('activity-small')
+  await size(1280)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await rows.nth(20).waitFor()
+  const hashes = await rows.locator('td:first-child a').evaluateAll(a => a.map(el => el.href))
+  assert.equal(new Set(hashes).size, hashes.length)
+  assert.ok(hashes.every(href => new URL(href).searchParams.get('network') === devnet))
+  await page.locator('.frame-action a[href^="/tx/"]').first().click()
+  await page.locator('.frame-summary').first().waitFor()
+  assert.equal(network(), devnet)
+  console.log('Latest frame transaction', page.url())
+  await page.locator('.frame-summary').first().click()
+  await page.locator('.frame-details').waitFor()
+  await capture('latest')
+  await page.getByRole('button', { name: 'Gas', exact: true }).click()
+  assert.equal(network(), devnet)
+  await page.locator('.frame-gas li').first().waitFor()
+  await capture('gas')
+  await page.locator('.details a[href^="/block/"]').first().click()
+  await page.locator('.block-transactions .frame-action').first().waitFor()
+  assert.equal(network(), devnet)
+  await capture('block')
+  const filter = page.locator('.frame-filter')
+  if (await filter.count()) {
+    await filter.click()
+    assert.equal(await page.locator('.block-transactions tbody tr:not(:has(.frame-action))').count(), 0)
+    await filter.click()
+  }
+  await page.locator('.frame-action .address-link').first().click()
+  await page.locator('.details .value-ghost').first().waitFor({ state: 'detached' })
+  assert.equal(network(), devnet)
+  await page.getByRole('link', { name: 'View network activity' }).click()
+  assert.equal(network(), devnet)
+  await toggle.click()
+  await page.locator('.chain-activity:not(.hegota-activity)').waitFor()
+  await rows.first().waitFor()
+  assert.equal(network(), null)
+  assert.equal(await toggle.isChecked(), false)
+
+  // Optional live examples from the first devnet, while its RPC is available.
+  if (process.env.HEGOTA_EXAMPLES) {
+    const sponsored = '0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f'
+    const failed = '0x5f676d00c5784a74b348ccc32bfb8df0f0188d79edbec473de4d3ed34dd2f1b4'
+    await page.goto(base + '/tx/' + sponsored + '?network=hegota-devnet-0')
+    await page.locator('.frame-summary').nth(5).waitFor()
+    assert.match(await page.locator('.details').first().innerText(), /Fee payer/)
+    await page.locator('.frame-activity strong', { hasText: 'sponsored' }).waitFor()
+    await capture('sponsored')
+    await page.getByRole('button', { name: 'Gas', exact: true }).click()
+    await page.locator('.frame-gas li').nth(5).waitFor()
+    await capture('sponsored-gas')
+    await page.getByRole('search').locator('input').fill(failed)
+    await page.locator('.suggestions button').first().click()
+    await page.getByText('Rolled back', { exact: true }).waitFor()
+    assert.equal(network(), 'hegota-devnet-0')
+    assert.deepEqual(await page.locator('.frame-status').allTextContents(),
+      ['Success', 'Success', 'Rolled back', 'Failed', 'Skipped'])
+    await page.locator('.details time').waitFor()
+    await capture('batch')
+    await page.locator('.frame-summary').nth(2).click()
+    await capture('expanded')
+    for (const width of [1024, 720, 390, 320]) {
+      await size(width)
+      await page.locator('.frame-mode').first().scrollIntoViewIfNeeded()
+      await capture('batch-' + width)
+      await page.getByText('Expand all').click()
+      assert.equal(await page.locator('.frame-details').count(), 5)
+      await capture('expanded-' + width)
+      await page.getByText('Collapse all').click()
+    }
+  }
+  // Simulate a sparse hash lookup plus a temporarily incomplete receipt.
+  // Recovery must match both hashes and leave the raw response unchanged.
+  const hash = '0x' + 'a'.repeat(64)
+  const from = '0x' + 'c'.repeat(40)
+  const tx = { type: '0x6', hash, from, blockHash: '0x' + 'b'.repeat(64), blockNumber: '0xa', nonce: '0x1' }
+  const frame = { mode: '0x1', flags: '0x3', data: '0x', value: '0x0', executionGas: '0x5000', stateGas: '0x0' }
+  let complete = false
+  await page.route('**/api/**', route => {
+    const request = route.request()
+    assert.equal(new URL(request.url()).searchParams.get('network'), devnet)
+    const { method, params } = request.postDataJSON()
+    if (method === 'eth_getTransactionByHash') return route.fulfill({ json: tx })
+    if (method === 'eth_getTransactionReceipt') {
+      const receipt = { type: '0x6', status: '0x0', gasUsed: '0x500', logs: [] }
+      if (complete) Object.assign(receipt, { payer: from, frameReceipts: [{ status: '0x1', logs: [] }] })
+      return route.fulfill({ json: receipt })
+    }
+    if (method === 'eth_getBlockByNumber') {
+      assert.deepEqual(params, [tx.blockNumber, true])
+      const block = { hash: tx.blockHash, transactions: [{ ...tx, frames: [frame] }] }
+      return route.fulfill({ json: block })
+    }
+    assert.equal(method, 'eth_getBlockByHash')
+    return route.fulfill({ json: { timestamp: '0x1' } })
+  })
+  await page.goto(base + '/tx/' + hash + '?network=' + devnet)
+  await page.locator('.frame-status', { hasText: 'Unknown' }).waitFor()
+  complete = true
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await page.locator('.frame-status', { hasText: 'Success' }).waitFor()
+  await page.getByRole('button', { name: 'Raw', exact: true }).click()
+  assert.deepEqual(JSON.parse(await page.locator('.chain-tabs pre').innerText()), tx)
+  assert.deepEqual(errors, [])
+  console.log('Hegota checks passed')
+} finally {
+  if (out) await page.screenshot({ path: out + '/last.png' })
+  await browser.close()
+}

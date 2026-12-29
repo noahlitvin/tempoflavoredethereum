@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Box, BookText, Activity, Wallet, Coins, ChartLine, CornerDownLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { usePreviewToast } from './PreviewToast'
+import { networks, onChain, useChain, type Network } from './useChain'
 import { docsUrl } from './project'
 import { catalog } from './catalog'
 import { snapshot } from './snapshots'
@@ -15,7 +16,8 @@ type Option = {
   token?: (typeof catalog)[number]
   answer?: () => Promise<string>
 }
-function suggestions(input: string) {
+function suggestions(input: string, network: Network) {
+  const devnet = network !== 'mainnet'
   const q = input.trim().toLowerCase()
   const options: Option[] = []
   const hash = q.match(/\b0x[a-f\d]{64}\b/)?.[0]
@@ -28,7 +30,7 @@ function suggestions(input: string) {
     )
     if (q.includes('block')) options.reverse()
   } else if (addr) {
-    const token = catalog.find((t) => t.address === addr)
+    const token = !devnet ? catalog.find((t) => t.address === addr) : undefined
     options.push(
       { label: 'Address', detail: short(addr), path: '/address/' + addr, icon: Wallet },
       {
@@ -46,7 +48,7 @@ function suggestions(input: string) {
         detail: short(addr),
         path: '/address/' + addr,
         icon: Wallet,
-        answer: async () => units(await rpc('eth_getBalance', [addr, 'latest']), 18, 10) + ' ETH',
+        answer: async () => units(await rpc('eth_getBalance', [addr, 'latest'], network), 18, 10) + ' ETH',
       })
   } else if (height) {
     options.push({
@@ -59,18 +61,18 @@ function suggestions(input: string) {
     if (/\bgas\b/.test(q))
       options.push({
         label: 'Current gas price',
-        detail: 'Ethereum',
+        detail: devnet ? networks[network] : 'Ethereum',
         path: '/blocks',
         icon: Box,
-        answer: async () => units(await rpc('eth_gasPrice'), 9, 5) + ' Gwei',
+        answer: async () => units(await rpc('eth_gasPrice', [], network), 9, 5) + ' Gwei',
       })
     if (/\bblocks?\b/.test(q))
       options.push({
         label: 'Latest block',
-        detail: 'Mainnet',
+        detail: devnet ? networks[network] : 'Mainnet',
         path: '/blocks',
         icon: Box,
-        answer: async () => '#' + Number(await rpc('eth_blockNumber')).toLocaleString(),
+        answer: async () => '#' + Number(await rpc('eth_blockNumber', [], network)).toLocaleString(),
       })
     if (/\b(tvl|locked)\b/.test(q))
       options.push({
@@ -113,7 +115,12 @@ function suggestions(input: string) {
       })
     }
   }
-  return options.slice(0, 5)
+  if (!devnet) return options.slice(0, 5)
+  return options.filter(item => !item.path.startsWith('/token/')).slice(0, 5).map(item =>
+    /^\/(activity|blocks|block|tx|address)(\/|$)/.test(item.path)
+      ? { ...item, path: onChain(item.path, network) }
+      : item,
+  )
 }
 function dollars(n: number | null | undefined) {
   return n == null
@@ -130,7 +137,8 @@ export default function Search({ footer = false }: { footer?: boolean }) {
   const [active, select] = useState(0)
   const [response, answer] = useState('')
   const version = useRef(0)
-  const options = suggestions(query)
+  const network = useChain()
+  const options = suggestions(query, network)
   const selected = options[active]
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -219,7 +227,7 @@ export default function Search({ footer = false }: { footer?: boolean }) {
         autoComplete="off"
         spellCheck="false"
         placeholder={
-          footer || compact
+          network !== 'mainnet' ? 'Search ' + networks[network] + '…' : footer || compact
             ? 'Search or ask...'
             : 'Search address, transaction, block, or token, or ask a question'
         }

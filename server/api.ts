@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { activityPage, recent, rpc } from './rpc.ts'
+import { isNetwork } from '../src/network.ts'
+import { activityPage, hegotaNetwork, recent, rpc } from './rpc.ts'
 
 const address = /^0x[0-9a-f]{40}$/i
 const hash = /^0x[0-9a-f]{64}$/i
@@ -81,10 +82,22 @@ function route(req: Request) {
 
 export async function handle(req: Request, url = route(req)) {
   const path = url.pathname
+  const networks = url.searchParams.getAll('network')
+  const network = networks[0] ?? 'mainnet'
+  if (networks.length > 1 || !isNetwork(network)) throw new BadRequest('Unsupported network.')
   if (path === '/rpc' && req.method === 'POST') {
     const { method, params } = (await requestBody(req, 2048)) as { method: string; params: unknown[] }
-    if (valid(method, params)) return rpc(method, params)
+    if (valid(method, params)) return rpc(method, params, network)
   }
+  if (req.method === 'GET' && path === '/recent') {
+    const h = url.searchParams.get('height')
+    if (h === null || /^\d{1,10}$/.test(h))
+      return recent(h === null ? undefined : Number(h), network, url.searchParams.get('activity') === '1')
+  }
+  const page = path.match(/^\/activity\/(\d{1,10})\/(\d{1,6})\/(0x[0-9a-f]{64})$/)
+  if (req.method === 'GET' && page) return activityPage(Number(page[1]), Number(page[2]), page[3], network)
+  if (network !== 'mainnet') throw new BadRequest('Unsupported request for this network.')
+  if (req.method === 'GET' && path === '/hegota') return hegotaNetwork()
   const target = path.match(/^\/contract\/(0x[0-9a-f]{40})$/i)
   if (target && (req.method === 'GET' || req.method === 'POST')) {
     const body = req.method === 'POST' ? await requestBody(req, 65536) : null
@@ -99,12 +112,6 @@ export async function handle(req: Request, url = route(req)) {
     return { ...metadata, functions, fallback }
   }
   if (req.method !== 'GET') throw new BadRequest('Unsupported request.')
-  if (path === '/recent') {
-    const h = url.searchParams.get('height')
-    if (h === null || /^\d{1,10}$/.test(h)) return recent(h === null ? undefined : Number(h))
-  }
-  const page = path.match(/^\/activity\/(\d{1,10})\/(\d{1,6})\/(0x[0-9a-f]{64})$/)
-  if (page) return activityPage(Number(page[1]), Number(page[2]), page[3])
   const detail = path.match(/^\/address\/(0x[0-9a-f]{40})\/([a-z-]+)$/i)
   if (detail) {
     const { addressData } = await import('./address.ts')
@@ -116,6 +123,7 @@ export async function handle(req: Request, url = route(req)) {
 // Only public, successful GETs are reusable by the CDN. Never cache calls with a
 // request body or error replies. Keep the head cache shorter than one block.
 function cacheSeconds(url: URL) {
+  if (url.pathname === '/hegota') return 10
   if (url.pathname === '/recent') return url.searchParams.has('height') ? 60 : 4
   if (url.pathname.startsWith('/activity/')) return 60
   if (url.pathname.startsWith('/contract/')) return 60

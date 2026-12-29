@@ -6,8 +6,9 @@ import { Tokens, Protocols } from './Directory'
 import Token from './Token'
 import { lazy, Suspense, useEffect, useLayoutEffect, ViewTransition } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useChain } from './useChain'
 import Shell from './Shell'
-import { Activity, Blocks, Block, Tx } from './Chain'
+import { ChainFeed, Block, Tx } from './Chain'
 import AddressPage from './Address'
 import Search from './Search'
 
@@ -55,6 +56,7 @@ function TerminalLoadError() {
 // Only a new pathname swaps the page. Keep polling, pagination and filters local.
 export default function App() {
   const { pathname, search, hash } = useLocation()
+  const network = useChain()
   const home = pathname === '/'
   const login = pathname === '/login' || pathname === '/login/'
   useLayoutEffect(() => {
@@ -93,9 +95,9 @@ export default function App() {
           </main>
         ) : (
           <main id="explorer-content" className="page">
-            <Routes>
-              <Route path="/blocks" element={<Blocks />} />
-              <Route path="/activity" element={<Activity />} />
+            <Routes key={network}>
+              <Route path="/blocks" element={<ChainFeed title="Blocks" />} />
+              <Route path="/activity" element={<ChainFeed title="Activity" />} />
               <Route path="/block/:id" element={<Block />} />
               <Route path="/tx/:id" element={<Tx />} />
               <Route path="/tokens" element={<Tokens />} />
@@ -108,7 +110,7 @@ export default function App() {
           </main>
         )}
       </ViewTransition>
-      {!login && !home && <Search footer key={'search' + pathname} />}
+      {!login && !home && <Search footer key={'search' + pathname + network} />}
     </>
   )
 }
